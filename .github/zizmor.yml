@@ -1,10 +1,10 @@
-# `uvx zizmor --offline .github`. Actions are pinned by exact tag and locked to
-# commits by .github/workflows/actions.lock.
+# `uvx zizmor --offline .github`.
 rules:
   dependabot-cooldown:
     config:
       days: 1
+  # Every action is pinned to a full commit SHA, with its version in a comment.
   unpinned-uses:
     config:
       policies:
-        "*": ref-pin
+        "*": hash-pin
