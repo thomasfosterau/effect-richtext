@@ -1809,8 +1809,9 @@ export class DOMSerializer {
     structure: DOMOutputSpec,
     xmlNS: string | null = null,
     blockArraysIn?: { [name: string]: any }
-  ): { dom: globalThis.Node; contentDOM?: HTMLElement } {
-    // SAFETY: the core's rendered spec, whose `contentDOM` may be explicitly `undefined`.
+  ): { dom: HTMLElement; contentDOM?: HTMLElement } {
+    // SAFETY: the core's rendered spec, whose `contentDOM` may be explicitly `undefined`; ProseMirror declares `dom` an
+    // element although a string spec renders a text node.
     return guard(() => M.DOMSerializer.renderSpecUnsafe(doc, structure, xmlNS ?? undefined, blockArraysIn)) as any
   }
 
