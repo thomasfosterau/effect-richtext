@@ -30,6 +30,8 @@ catalog:
   "@vitest/browser-playwright": 5.1.1
   "@vitest/coverage-istanbul": 5.1.1
   effect: 4.1.6
+  # HTML entity decoding for /Html's DOM-free parser; markdown-it depends on it too.
+  entities: ^8.1.0
   fallow: 3.48.0
   happy-dom: ^21.0.4
   markdown-it: ^15.0.3

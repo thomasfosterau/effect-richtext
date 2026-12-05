@@ -312,6 +312,21 @@ export default defineConfig({
           "effect/no-unknown-returns": "off"
         }
       },
+      // The standalone DOM (`Html.makeDocument`) implements the DOM API that
+      // the model's serializer and parser call: `null` for absent nodes and
+      // attributes, `setAttribute` taking any value, and the DOM's thrown
+      // errors. Its tokenizer and selector matcher scan characters and walk
+      // the tree with loops, and look names up in native `Set`s and `Map`s.
+      {
+        files: ["src/html/**"],
+        rules: {
+          "effect/prefer-option-over-null": "off",
+          "effect/no-unknown-parameters": "off",
+          "effect/avoid-untagged-errors": "off",
+          "effect/imperative-loops": "off",
+          "effect/avoid-native-object-helpers": "off"
+        }
+      },
       // These run commands, handlers and input rules whose types are erased
       // at run time (the editor's command maps, the view's handler results,
       // effectful input rules, the ported test helpers that take any

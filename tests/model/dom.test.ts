@@ -327,13 +327,19 @@ describe("DOMParser", () => {
       // '<svg xmlns="http://www.w3.org/2000/svg"><use xmlns:ns1="http://www.w3.org/1999/xlink" ns1:href="#svg-id"/></svg>'
       // parsed in an XML document. happy-dom parses `innerHTML` as HTML
       // even in XML documents and serializes namespaced nodes without
-      // namespace declarations, so we compare against happy-dom's
-      // serialization and check the namespaces explicitly below.
+      // namespace declarations, so we compare against HTML serialization
+      // (happy-dom drops the `xlink:` prefix that browsers and
+      // `Html.makeDocument()` write) and check the namespaces explicitly
+      // below.
       const derivedDOM = xmlDocument.createElement("div")
       derivedDOM.appendChild(
         DOMSerializer.fromSchema(xmlnsSchema).serializeFragment(d.content, { document: xmlDocument })
       )
-      ist(derivedDOM.innerHTML, '<svg><use href="#svg-id"></use></svg>')
+      ist(
+        ['<svg><use href="#svg-id"></use></svg>', '<svg><use xlink:href="#svg-id"></use></svg>'].includes(
+          derivedDOM.innerHTML
+        )
+      )
       ist(DOMParser.fromSchema(xmlnsSchema).parseUnsafe(derivedDOM), d, eq)
 
       const dom = xmlDocument.createElement("div")

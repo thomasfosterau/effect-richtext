@@ -230,6 +230,9 @@ catalogs:
     '@vitest/coverage-istanbul':
       specifier: 5.1.1
       version: 5.1.1
+    entities:
+      specifier: ^8.1.0
+      version: 8.1.0
     fallow:
       specifier: 3.48.0
       version: 3.48.0
@@ -299,6 +302,9 @@ importers:
 
   .:
     dependencies:
+      entities:
+        specifier: 'catalog:'
+        version: 8.1.0
       markdown-it:
         specifier: 'catalog:'
         version: 15.0.3

@@ -242,6 +242,7 @@
     "prepare": "vp config && effect-tsgo patch --typescript --oxlint --tsrs"
   },
   "dependencies": {
+    "entities": "catalog:",
     "markdown-it": "catalog:",
     "rope-sequence": "catalog:",
     "w3c-keyname": "catalog:"

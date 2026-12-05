@@ -2,11 +2,13 @@
  * Small helpers converting between documents and HTML strings, built
  * on the model's `DOMParser` and `DOMSerializer`.
  *
- * The helpers need a DOM implementation. In the browser the global
- * `document` is used; elsewhere (for example in Node with `happy-dom`
- * or `jsdom`), pass a `document` in the options, or use the Effect
- * variants (`serialize`, `parse`, `parseSlice`), which read the
- * document from the `HtmlEnvironment` service.
+ * In the browser the global `document` is used. Where there is none
+ * (Node, Cloudflare Workers, Deno), the helpers use a small built-in
+ * DOM (`makeDocument`), so serializing and parsing need no DOM
+ * library. To use another DOM implementation, pass its `document` in
+ * the options, or use the Effect variants (`serialize`, `parse`,
+ * `parseSlice`), which read the document from the `HtmlEnvironment`
+ * service.
  *
  * @since 0.1.0
  */
@@ -15,6 +17,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Option from "effect/Option"
 import * as Schema from "effect/Schema"
+import { createStandaloneDocument } from "./html/dom.ts"
 import { attempt } from "./internal/attempt.ts"
 import {
   type AnySchema,
@@ -29,9 +32,10 @@ import {
 } from "./Model.ts"
 
 /**
- * Raised (as a defect) when no DOM `document` is available: neither one
- * passed in the options nor a global `document`.
+ * Raised (as a defect) when no DOM `document` is available. The
+ * helpers now fall back to `makeDocument`, so it is no longer raised.
  *
+ * @deprecated The helpers fall back to the built-in DOM instead.
  * @since 0.1.0
  * @category errors
  */
@@ -41,6 +45,43 @@ export class MissingDocumentError extends Schema.TaggedError<MissingDocumentErro
     message: Schema.String
   }
 ) {}
+
+/**
+ * Create a standalone HTML `Document` that needs no browser or DOM
+ * library: enough of the DOM for the model's `DOMSerializer` and
+ * `DOMParser`, including `innerHTML` in both directions and
+ * `matches` / `querySelector` for parse rules. The helpers in this
+ * module use one when there is no global `document`.
+ *
+ * Its HTML parser handles the implied end tags of paragraphs, list
+ * items, headings and table parts, but not the standard's error
+ * recovery for misnested formatting elements or content outside table
+ * cells; CSS selectors support type, class, id and attribute
+ * selectors, `:not()`, the child-position pseudo-classes and all four
+ * combinators. Inline styles keep their declarations as written,
+ * without the browser's expansion of shorthands.
+ *
+ * @example
+ * ```ts
+ * import * as assert from "node:assert"
+ * import { fromHTMLUnsafe, makeDocument, toHTML } from "@thomasfosterau/effect-richtext/Html"
+ * import { doc, p, schema, strong } from "@thomasfosterau/effect-richtext/TestBuilder"
+ *
+ * const document = makeDocument()
+ * const start = doc(p("Hello ", strong("world")))
+ *
+ * const html = toHTML(start, { document })
+ * assert.strictEqual(html, "<p>Hello <strong>world</strong></p>")
+ * assert.ok(fromHTMLUnsafe(schema, html, { document }).eq(start))
+ * ```
+ *
+ * @since 0.5.0
+ * @category constructors
+ */
+export const makeDocument = (): Document =>
+  // SAFETY: the standalone document implements the part of `Document` that the model's serializer and parser use.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion, effect/avoid-any, effect/no-chained-type-assertions
+  createStandaloneDocument() as unknown as Document
 
 /**
  * Something that can parse an HTML string into a document, like the
@@ -86,14 +127,14 @@ export interface FromHTMLOptions<Sc extends AnySchema = AnySchema> extends Parse
   readonly parser?: DOMParser<Sc>
 }
 
+let fallbackDocument = Option.none<Document>()
+
 const resolveDocument = (document?: Document): Document => {
   const result = document ?? ("document" in globalThis ? globalThis.document : undefined)
-  if (!result) {
-    throw new MissingDocumentError({
-      message: "No DOM document available: pass a `document` option or provide an HtmlEnvironment"
-    })
-  }
-  return result
+  if (result) return result
+  const fallback = Option.getOrElse(fallbackDocument, makeDocument)
+  fallbackDocument = Option.some(fallback)
+  return fallback
 }
 
 /**
@@ -102,24 +143,21 @@ const resolveDocument = (document?: Document): Document => {
  * other nodes are serialized including their own wrapper element (and
  * marks).
  *
- * Throws a `MissingDocumentError` when no document is available, and a
- * `DOMSpecError` for invalid `toDOM` output specs (both programming
- * errors).
+ * Throws a `DOMSpecError` for invalid `toDOM` output specs (a
+ * programming error).
  *
  * @example
  * ```ts
  * import * as assert from "node:assert"
- * import { Window } from "happy-dom"
  * import { fromHTMLUnsafe, toHTML } from "@thomasfosterau/effect-richtext/Html"
  * import { doc, p, schema, strong } from "@thomasfosterau/effect-richtext/TestBuilder"
  *
- * // Outside a browser, pass a DOM `document` (here from happy-dom).
- * const document = new Window().document as unknown as Document
+ * // Outside a browser, the built-in DOM is used.
  * const start = doc(p("Hello ", strong("world")))
  *
- * const html = toHTML(start, { document })
+ * const html = toHTML(start)
  * assert.strictEqual(html, "<p>Hello <strong>world</strong></p>")
- * assert.ok(fromHTMLUnsafe(schema, html, { document }).eq(start))
+ * assert.ok(fromHTMLUnsafe(schema, html).eq(start))
  * ```
  *
  * @since 0.1.0
@@ -227,14 +265,25 @@ export class HtmlEnvironment extends Context.Service<
     Layer.succeed(HtmlEnvironment, { document })
 
   /**
-   * A layer reading `globalThis.document` when built. Dies with a
-   * `MissingDocumentError` when there is no global document.
+   * A layer reading `globalThis.document` when built, or a document
+   * from `makeDocument` where there is no global document.
    *
    * @since 0.1.0
    */
   static readonly layerGlobal: Layer.Layer<HtmlEnvironment> = Layer.effect(
     HtmlEnvironment,
     Effect.sync(() => ({ document: resolveDocument() }))
+  )
+
+  /**
+   * A layer providing a new document from `makeDocument`, for
+   * serializing and parsing without a DOM.
+   *
+   * @since 0.5.0
+   */
+  static readonly layerStandalone: Layer.Layer<HtmlEnvironment> = Layer.effect(
+    HtmlEnvironment,
+    Effect.sync(() => ({ document: makeDocument() }))
   )
 }
 
