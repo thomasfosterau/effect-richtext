@@ -60,6 +60,24 @@ const { nodes } = editor
 yield * editor.setContent(nodes.doc(nodes.heading({ level: 2 }, "Hello"), nodes.paragraph("world")))
 ```
 
+## Stored documents and migrations
+
+When an extension changes the stored JSON of its own nodes or marks (a renamed node, a reshaped attribute), it exports the rewrites for that change, and the app folds them into the step for its next document version alongside its own:
+
+```ts
+// In the extension's package, for its 2.0 release:
+export const mentionMigrations = [Migration.renameNode("mention", "entityMention")]
+
+// In the app, which owns the version number:
+const documents = Migration.versioned({
+  version: 7,
+  steps: [Migration.step(7, ...mentionMigrations, Migration.renameMark("hl", "highlight"))],
+  document: DocFromJSON(editor.schema)
+})
+```
+
+`Migration.versioned` decodes `{ version, doc }` stored at any version its steps still reach and always encodes at the current one. Drop the first step once no stored document is older than it.
+
 ## Priorities and merging
 
 `Priority.lowest` … `Priority.highest` and `withPriority` order facets, highest first and then by declaration order. The order decides the schema's node and mark order, the plugin and keymap order, and which command wins a name clash. Inner priorities win over outer ones. Specs with the same name are shallow-merged: attributes are merged, and the higher priority wins a conflict. Each keymap facet becomes its own keymap plugin; `defineBaseKeymap` is `low`, and `defineParagraph` is `highest` so the paragraph is the default block.
