@@ -1,5 +1,6 @@
 import { recommended } from "@effect/tsgo/oxlint-presets"
 import effect from "@enfect/oxlint"
+import { svelte } from "@sveltejs/vite-plugin-svelte"
 import * as R from "effect/Record"
 import { defineConfig } from "vite-plus"
 import { playwright } from "vite-plus/test/browser-playwright"
@@ -29,6 +30,7 @@ const entries = [
   "SchemaBasic",
   "SchemaList",
   "State",
+  "Svelte",
   "TestBuilder",
   "Transform",
   "View",
@@ -738,9 +740,15 @@ export default defineConfig({
             "@effect/vitest",
             "markdown-it",
             "rope-sequence",
+            "svelte",
+            "svelte/internal/client",
+            "svelte/internal/disclose-version",
+            "svelte/reactivity",
             "w3c-keyname"
           ]
         },
+        // Compiles the components of the /Svelte tests.
+        plugins: [svelte()],
         test: {
           name: "browser",
           include: ["tests/view/**/*.test.ts", "tests/**/*.browser.test.ts"],

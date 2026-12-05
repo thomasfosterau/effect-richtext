@@ -105,6 +105,10 @@
       "types": "./dist/State.d.ts",
       "default": "./dist/State.js"
     },
+    "./Svelte": {
+      "types": "./dist/Svelte.d.ts",
+      "default": "./dist/Svelte.js"
+    },
     "./TestBuilder": {
       "types": "./dist/TestBuilder.d.ts",
       "default": "./dist/TestBuilder.js"
@@ -263,6 +267,7 @@
     "@prosekit/basic": "catalog:",
     "@prosekit/core": "catalog:",
     "@prosekit/extensions": "catalog:",
+    "@sveltejs/vite-plugin-svelte": "catalog:",
     "@tiptap/core": "catalog:",
     "@tiptap/extensions": "catalog:",
     "@tiptap/pm": "catalog:",
@@ -285,13 +290,20 @@
     "prosemirror-test-builder": "catalog:",
     "prosemirror-transform": "catalog:",
     "prosemirror-view": "catalog:",
+    "svelte": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "effect": "catalog:peers"
+    "effect": "catalog:peers",
+    "svelte": "catalog:peers"
+  },
+  "peerDependenciesMeta": {
+    "svelte": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=22"
