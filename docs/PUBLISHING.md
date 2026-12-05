@@ -15,5 +15,5 @@ Releases use [Changesets](https://github.com/changesets/changesets) and npm [tru
 1. **Settings → Actions → General**: allow GitHub Actions to create pull requests.
 2. **Bootstrap the package**: a trusted publisher needs an existing package, so publish the first version by hand from a clean `trunk`: `vp install --frozen-lockfile`, `vp run release:dry-run`, then `vp run release`, then `git push origin --tags`.
 3. **npm → package → Settings → Trusted Publisher**: GitHub Actions, `thomasfosterau/effect-richtext`, workflow `release.yml`, environment `release`. Remove any automation tokens.
-4. **Settings → Environments → `release`**: required reviewer, deployments from `trunk` only.
+4. **Settings → Environments → `release`**: deployments from `trunk` only; no required reviewers (merging the version PR is the approval).
 5. **Protect `trunk`**: require PRs and the `ci (node lts)` and `ci (node latest)` checks.
