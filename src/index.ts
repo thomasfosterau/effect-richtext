@@ -6,6 +6,13 @@
  */
 
 /**
+ * Trigger-based autocomplete: track a query typed after a trigger such as `@` or `[[`, and replace it.
+ *
+ * @since 0.5.0
+ */
+export * as Autocomplete from "./Autocomplete.ts"
+
+/**
  * Editing commands and base keymaps, ported from `prosemirror-commands`.
  *
  * @since 0.3.0

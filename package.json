@@ -41,6 +41,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./Autocomplete": {
+      "types": "./dist/Autocomplete.d.ts",
+      "default": "./dist/Autocomplete.js"
+    },
     "./Commands": {
       "types": "./dist/Commands.d.ts",
       "default": "./dist/Commands.js"

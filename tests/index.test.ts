@@ -31,7 +31,9 @@ describe("exports map", () => {
   it("points each deprecated lowercase subpath at its PascalCase module", () => {
     const deprecated = Arr.filter(subpaths, (key) => /^\.\/[a-z]/.test(key) && !key.startsWith("./compat/"))
     const aliased = Arr.filter(deprecated, (key) => key !== "./package.json")
-    assert.strictEqual(aliased.length, modules.length)
+    // Modules added after 0.2 have no lowercase alias.
+    const newer = ["./Autocomplete"]
+    assert.strictEqual(aliased.length, modules.length - newer.length)
     const pascal = Arr.map(aliased, (key) =>
       Option.map(
         Arr.findFirst(modules, (m) => m.toLowerCase() === key.replaceAll("-", "")),
