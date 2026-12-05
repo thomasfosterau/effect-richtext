@@ -35,6 +35,9 @@ type _modelDOMSerializerStatic = Expect<
   Equals<Missing<typeof PmModel.DOMSerializer, typeof model.DOMSerializer>, never>
 >
 type _modelDOMSerializer = Expect<Equals<Missing<PmModel.DOMSerializer, model.DOMSerializer>, never>>
+type _modelDOMSerializerRenderSpec = Expect<
+  Equals<ReturnType<typeof model.DOMSerializer.renderSpec>, ReturnType<typeof PmModel.DOMSerializer.renderSpec>>
+>
 type _modelFragmentStatic = Expect<Equals<Missing<typeof PmModel.Fragment, typeof model.Fragment>, never>>
 type _modelFragment = Expect<Equals<Missing<PmModel.Fragment, model.Fragment>, never>>
 type _modelMarkStatic = Expect<Equals<Missing<typeof PmModel.Mark, typeof model.Mark>, never>>
