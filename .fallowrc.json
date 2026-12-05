@@ -2,6 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
   "entry": [
     "src/index.ts",
+    "src/Autocomplete.ts",
     "src/Commands.ts",
     "src/DropCursor.ts",
     "src/Extensions.ts",
@@ -140,6 +141,10 @@
         "patterns": ["src/DropCursor.ts", "src/dropcursor/**"]
       },
       {
+        "name": "autocomplete",
+        "patterns": ["src/Autocomplete.ts", "src/autocomplete/**"]
+      },
+      {
         "name": "placeholder",
         "patterns": ["src/Placeholder.ts", "src/placeholder/**"]
       },
@@ -230,6 +235,10 @@
         "allow": ["internal", "model", "state", "transform", "view"]
       },
       {
+        "from": "autocomplete",
+        "allow": ["internal", "model", "state", "transform", "view"]
+      },
+      {
         "from": "placeholder",
         "allow": ["internal", "model", "state", "view"]
       },
@@ -248,6 +257,7 @@
       {
         "from": "extensions",
         "allow": [
+          "autocomplete",
           "commands",
           "dropcursor",
           "gapcursor",
@@ -295,6 +305,7 @@
       {
         "from": "tests",
         "allow": [
+          "autocomplete",
           "internal",
           "model",
           "transform",
