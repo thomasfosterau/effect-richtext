@@ -104,4 +104,15 @@ describe("HtmlEnvironment", () => {
       })
     )
   })
+
+  it.layer(Html.HtmlEnvironment.layerStandalone)("layerStandalone", (standalone) => {
+    standalone.effect("provides a standalone document", () =>
+      Effect.gen(function* () {
+        const env = yield* Html.HtmlEnvironment
+        assert.notStrictEqual(env.document, document)
+        ist(yield* Html.serialize(doc(p("a"))), "<p>a</p>")
+        ist(yield* Html.parse(schema, "<p>a</p>"), doc(p("a")), eq)
+      })
+    )
+  })
 })
