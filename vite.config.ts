@@ -31,6 +31,7 @@ const entries = [
   "SchemaList",
   "State",
   "Svelte",
+  "Tables",
   "TestBuilder",
   "Transform",
   "View",
@@ -315,6 +316,19 @@ export default defineConfig({
           "effect/no-unknown-returns": "off"
         }
       },
+      // The table algorithms are prosemirror-tables', ported loop for loop
+      // (they run per transaction, in `appendTransaction`), with native
+      // sets of positions; cell attributes keep its JSON, where
+      // `colwidth` is `null` when unset, and the DOM walks follow its
+      // nullable links.
+      {
+        files: ["src/tables/**"],
+        rules: {
+          "effect/imperative-loops": "off",
+          "effect/avoid-native-object-helpers": "off",
+          "effect/prefer-option-over-null": "off"
+        }
+      },
       // The standalone DOM (`Html.makeDocument`) implements the DOM API that
       // the model's serializer and parser call: `null` for absent nodes and
       // attributes, `setAttribute` taking any value, and the DOM's thrown
@@ -340,7 +354,8 @@ export default defineConfig({
           "src/extensions/editor.ts",
           "src/view/view.ts",
           "tests/commands/apply.ts",
-          "tests/inputrules/inputrules.test.ts"
+          "tests/inputrules/inputrules.test.ts",
+          "tests/tables/build.ts"
         ],
         rules: {
           "effecttsgo/any-unknown-in-error-context": "off"
@@ -374,6 +389,7 @@ export default defineConfig({
           "src/transform/step.ts",
           "src/view/decoration.ts",
           "src/view/view.ts",
+          "src/tables/schema.ts",
           "tests/compat/keymap/keymap.test.ts",
           "tests/keymap/keymap.test.ts"
         ],
@@ -407,7 +423,9 @@ export default defineConfig({
           "src/state/selection.ts",
           "src/state/state.ts",
           "src/state/transaction.ts",
-          "src/extensions/editor.ts"
+          "src/extensions/editor.ts",
+          "src/tables/commands.ts",
+          "src/tables/schema.ts"
         ],
         rules: {
           "effect/no-unknown-parameters": "off"
@@ -507,6 +525,7 @@ export default defineConfig({
           "tests/keymap/keymap.test.ts",
           "tests/model/dom.test.ts",
           "tests/state/state.ts",
+          "tests/tables/build.ts",
           "tests/view/inputrules.test.ts",
           "tests/readme-example.types.ts"
         ],

@@ -11,7 +11,7 @@ The [ProseMirror](https://prosemirror.net) toolkit reimplemented on [Effect](htt
 pnpm add @thomasfosterau/effect-richtext effect
 ```
 
-`effect` (4.x) is a peer dependency. ESM only. As in Effect, each module has a PascalCase subpath (`@thomasfosterau/effect-richtext/Model`) and is re-exported as a namespace from the root (`import { Model } from "@thomasfosterau/effect-richtext"`), except `GapCursor` and `TestBuilder`, which register state on import, and `Svelte`, which needs the optional `svelte` peer. The lowercase subpaths of 0.2 (`/model`, `/schema-basic`, …) still resolve, but are deprecated and will be removed in the next breaking release.
+`effect` (4.x) is a peer dependency. ESM only. As in Effect, each module has a PascalCase subpath (`@thomasfosterau/effect-richtext/Model`) and is re-exported as a namespace from the root (`import { Model } from "@thomasfosterau/effect-richtext"`), except `GapCursor`, `Tables` and `TestBuilder`, which register state on import, and `Svelte`, which needs the optional `svelte` peer. The lowercase subpaths of 0.2 (`/model`, `/schema-basic`, …) still resolve, but are deprecated and will be removed in the next breaking release.
 
 ## Usage
 
@@ -52,6 +52,7 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 | `/GapCursor`, `/DropCursor`, `/Placeholder` | cursors and placeholder decorations |
 | `/Autocomplete` | trigger-based autocomplete queries (`@`, `[[`) for a UI's suggestion menu |
 | `/SchemaBasic`, `/SchemaList`, `/TestBuilder` | the matching prosemirror-\* package |
+| `/Tables` | prosemirror-tables: table nodes, cell selections, commands, column resizing |
 | `/Markdown`, `/Html` | prosemirror-markdown; HTML string helpers |
 | `/Reactive` | `SubscriptionRef` / `Stream` bindings |
 | `/Svelte` | Svelte 5 bindings: a reactive editor mounted by an attachment, and node views as components |
