@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@effect/docgen/schema.json",
   "runExamples": true,
   "outDir": "docs/api",
-  "exclude": ["src/internal/**/*.ts", "src/compat/internal/**/*.ts"],
+  "exclude": ["src/internal/**/*.ts", "src/compat/internal/**/*.ts", "src/html/**/*.ts"],
   "srcLink": "https://github.com/thomasfosterau/effect-richtext/tree/trunk/src/",
   "parseCompilerOptions": {
     "noEmit": true,
@@ -18,6 +18,7 @@
   },
   "examplesCompilerOptions": {
     "noEmit": true,
+    "types": ["node"],
     "strict": true,
     "skipLibCheck": true,
     "module": "esnext",
