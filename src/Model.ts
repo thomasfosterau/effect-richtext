@@ -39,6 +39,8 @@ export * from "./model/from_dom.ts"
 export * from "./model/json.ts"
 /** @since 0.1.0 */
 export * from "./model/mark.ts"
+/** @since 0.5.0 */
+export * as Migration from "./model/migration.ts"
 /** @since 0.1.0 */
 export * from "./model/node.ts"
 /** @since 0.1.0 */
