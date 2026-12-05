@@ -37,6 +37,8 @@ export * from "./model/fragment.ts"
 export * from "./model/from_dom.ts"
 /** @since 0.1.0 */
 export * from "./model/json.ts"
+/** @since 0.5.0 */
+export * from "./model/json_schema.ts"
 /** @since 0.1.0 */
 export * from "./model/mark.ts"
 /** @since 0.1.0 */
