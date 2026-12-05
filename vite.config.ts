@@ -735,6 +735,7 @@ export default defineConfig({
             "effect/Stream",
             "effect/SubscriptionRef",
             "@effect/vitest",
+            "entities/decode",
             "markdown-it",
             "rope-sequence",
             "w3c-keyname"
