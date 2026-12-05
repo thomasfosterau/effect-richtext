@@ -22,6 +22,8 @@ export * from "./tables/copypaste.ts"
 /** @since 0.5.0 */
 export * from "./tables/editing.ts"
 /** @since 0.5.0 */
+export * from "./tables/extension.ts"
+/** @since 0.5.0 */
 export * from "./tables/fixtables.ts"
 /** @since 0.5.0 */
 export * from "./tables/query.ts"

@@ -266,7 +266,7 @@
       },
       {
         "from": "tables",
-        "allow": ["internal", "keymap", "model", "state", "transform", "view"]
+        "allow": ["extensions", "internal", "keymap", "model", "state", "transform", "view"]
       },
       {
         "from": "test-builder",

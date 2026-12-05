@@ -425,6 +425,7 @@ export default defineConfig({
           "src/state/transaction.ts",
           "src/extensions/editor.ts",
           "src/tables/commands.ts",
+          "src/tables/extension.ts",
           "src/tables/schema.ts"
         ],
         rules: {

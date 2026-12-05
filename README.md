@@ -52,7 +52,7 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 | `/GapCursor`, `/DropCursor`, `/Placeholder` | cursors and placeholder decorations |
 | `/Autocomplete` | trigger-based autocomplete queries (`@`, `[[`) for a UI's suggestion menu |
 | `/SchemaBasic`, `/SchemaList`, `/TestBuilder` | the matching prosemirror-\* package |
-| `/Tables` | prosemirror-tables: table nodes, cell selections, commands, column resizing |
+| `/Tables` | prosemirror-tables: table nodes, cell selections, commands, column resizing; `defineTable` for `/Extensions` |
 | `/Markdown`, `/Html` | prosemirror-markdown; HTML string helpers |
 | `/Reactive` | `SubscriptionRef` / `Stream` bindings |
 | `/Svelte` | Svelte 5 bindings: a reactive editor mounted by an attachment, and node views as components |
