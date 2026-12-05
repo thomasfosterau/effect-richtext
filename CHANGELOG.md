@@ -1,5 +1,11 @@
 # @thomasfosterau/effect-richtext
 
+## 0.5.0
+
+### Minor Changes
+
+- [#174](https://github.com/thomasfosterau/effect-richtext/pull/174) [`2df5a9c`](https://github.com/thomasfosterau/effect-richtext/commit/2df5a9c27ee03f03f1f3fc603fb75c62d074711e) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - `/Html` serializes and parses HTML without a DOM. `Html.makeDocument()` returns a small built-in `Document` (an HTML parser, the standard's HTML serialization and CSS selector matching), and `toHTML`, `fromHTML` and `HtmlEnvironment.layerGlobal` fall back to it where there is no global `document`, so they run in Cloudflare Workers, Node and Deno without linkedom or happy-dom. `HtmlEnvironment.layerStandalone` provides one. `MissingDocumentError` is no longer raised and is deprecated.
+
 ## 0.4.0
 
 ### Minor Changes
