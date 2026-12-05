@@ -720,6 +720,7 @@ export default defineConfig({
             "effect/HashSet",
             "effect/Layer",
             "effect/Match",
+            "effect/MutableHashMap",
             "effect/Number",
             "effect/Option",
             "effect/Order",
