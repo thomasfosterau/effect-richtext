@@ -1,5 +1,45 @@
 # @thomasfosterau/effect-richtext
 
+## 0.5.0
+
+### Minor Changes
+
+- [#178](https://github.com/thomasfosterau/effect-richtext/pull/178) [`b5decb3`](https://github.com/thomasfosterau/effect-richtext/commit/b5decb39ebd3c738a262de8386272cd030f5c8f0) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Add `/Autocomplete`: an `autocomplete` plugin that tracks a query typed after a trigger such as `@` or `[[` (`charTrigger`, or `trigger` with a pattern), decorates it, and hands the menu keys to the UI while it is open, with `getQuery`, `closeQuery` and `replaceQuery`.
+
+- [#176](https://github.com/thomasfosterau/effect-richtext/pull/176) [`e6131c2`](https://github.com/thomasfosterau/effect-richtext/commit/e6131c20a6e4ec14deb5710b0b6abbfe6e68fc9b) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - `Model.DocJSONSchema(schema)` derives a structural Effect `Schema` for a document schema's JSON: nodes and marks typed by name (`TypedDocJSON`, `TypedNodeJSON`), attributes checked and decoded by their Schemas, content checked against each content expression, and marks checked against the parent and the mark set. It is built lazily, cached per schema, and converts to a JSON Schema with `Schema.toJsonSchemaDocument`. `Model.NodeJSONSchemaOf(schema, name)` does the same for one node type.
+
+- [#177](https://github.com/thomasfosterau/effect-richtext/pull/177) [`c64ed15`](https://github.com/thomasfosterau/effect-richtext/commit/c64ed155ec5a00474f02880de9b715b0894cd484) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - `Model.Migration` versions stored documents. `Migration.versioned({ version, steps, document })` pairs a document codec with the consumer's integer version and the steps from older versions: its `codec` decodes `{ version, doc }` stored at any version the steps reach and encodes at the current one, and `at(version)` gives the codec for one version. A step (`Migration.step`) is an Effect Schema transformation, or a list of node rewrites (`renameNode`, `renameMark`, `mapAttrs`, `mapMarks`), so extensions can export the rewrites for their own nodes. It is plain JSON and runs without a DOM.
+
+- [#184](https://github.com/thomasfosterau/effect-richtext/pull/184) [`27e19a5`](https://github.com/thomasfosterau/effect-richtext/commit/27e19a5087d2a8a94de815bff91ad7e18ad6198b) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - `/Extensions` adds `requireRoles(roles, extension)`, which declares the roles an extension needs. `createEditor` and `createEditorUnsafe` reject at compile time an extension whose schema plays none of the types for a required role, and fail with `SchemaDefinitionError("Missing role: …")` at runtime when the check was widened away.
+
+- [#174](https://github.com/thomasfosterau/effect-richtext/pull/174) [`2df5a9c`](https://github.com/thomasfosterau/effect-richtext/commit/2df5a9c27ee03f03f1f3fc603fb75c62d074711e) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - `/Html` serializes and parses HTML without a DOM. `Html.makeDocument()` returns a small built-in `Document` (an HTML parser, the standard's HTML serialization and CSS selector matching), and `toHTML`, `fromHTML` and `HtmlEnvironment.layerGlobal` fall back to it where there is no global `document`, so they run in Cloudflare Workers, Node and Deno without linkedom or happy-dom. `HtmlEnvironment.layerStandalone` provides one. `MissingDocumentError` is no longer raised and is deprecated.
+
+- [#183](https://github.com/thomasfosterau/effect-richtext/pull/183) [`5a6ecfd`](https://github.com/thomasfosterau/effect-richtext/commit/5a6ecfd08c5673c8f32d617431bffdec3cd7e283) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - The Markdown serializer can serialize node and mark types by the roles they play.
+  
+  - `MarkdownSerializerOptions.roles` takes entries built with `nodeRole` and `markRole`. A type with no entry of its own by name is serialized by the entry for the first role it plays.
+  - `defaultMarkdownSerializer` falls back on `defaultRoleSerializers`, so a schema whose types play the core roles serializes whatever it names them. A node that plays `Role.link` (a note link, say) is written as `[title](href)`.
+  - Nodes that play `Role.hardBreak` count as hard breaks, beside `hardBreakNodeName`.
+
+- [#181](https://github.com/thomasfosterau/effect-richtext/pull/181) [`c08fe68`](https://github.com/thomasfosterau/effect-richtext/commit/c08fe68f055258a39a63e492324353bfb724826b) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Add roles and typed groups to `/Model`.
+  
+  - `Role`: a role is a named contract with a typed view, such as `Role.link` (`{ href, title }`). A node or mark spec plays roles through `roles: [Role.play(role, { get, set })]`, and a role can extend another (`Role.extend`). Generic code reads types through the roles they play (`Role.get`, `Role.plays`, `Role.typesOf`, `Role.find`) and creates them (`Role.primary`, `Role.build`). It never names a type. `SchemaBasic`'s nodes and marks play the core roles (`paragraph`, `heading`, `link`, `strong`, …).
+  - `/Extensions`: `defineNodeRoles` and `defineMarkRoles` add roles to a type that another extension defines.
+  - Typed groups: `NodeGroupNames` / `MarkGroupNames`, `schema.groups` / `schema.markGroups`, and `isInGroup` on nodes, node types and mark types. `isInGroup` now narrows to the group's types and rejects names that aren't groups of the schema.
+
+- [#179](https://github.com/thomasfosterau/effect-richtext/pull/179) [`58f1af2`](https://github.com/thomasfosterau/effect-richtext/commit/58f1af21348b3d42cd9ec2313b7adb1fbbe64bb2) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Add `/Svelte`, Svelte 5 bindings behind an optional `svelte` peer (5.29 or later): `Editor.make({ state, props?, context? })` mounts a view with its `attach` attachment and exposes `state` and `view` as reactive values, and `nodeView(Component, options?)` renders nodes with a Svelte component, placing editable content with the `content` attachment.
+
+- [#182](https://github.com/thomasfosterau/effect-richtext/pull/182) [`364270b`](https://github.com/thomasfosterau/effect-richtext/commit/364270b8e62f76569a1dd1f29fbfbf98cd18c3be) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - `/Tables` finds table node types by role, so a schema can name its table nodes anything.
+  
+  - The core role catalog gains `Role.table`, `Role.tableRow`, `Role.tableCell` and `Role.tableHeader`.
+  - A spec's `tableRole` (as prosemirror-tables specs give it) counts as playing the matching role.
+  - `/Tables`' commands, plugins and `tableNodeTypes` read roles rather than `tableRole`, so node types that only declare `roles` work with them.
+
+- [#180](https://github.com/thomasfosterau/effect-richtext/pull/180) [`cf2ee85`](https://github.com/thomasfosterau/effect-richtext/commit/cf2ee85d9e318c5dbc980fa8f55214c3c470d0a9) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Add `/Tables`, a port of prosemirror-tables 1.8.5: `tableNodes` (the same `table`, `table_row`, `table_cell` and `table_header` JSON, with `colspan`, `rowspan` and `colwidth`), `TableMap`, `CellSelection`, the table commands (add, delete and move rows and columns, merge and split cells, toggle headers, `goToNextCell`, `deleteTable`), pasting cells, `fixTables`, `columnResizing`, `tableEditing` and `tablesCSS`, and `defineTable`, which adds all of it (with an `insertTable` command) to an `/Extensions` editor. Like `GapCursor`, it registers a selection class on import, so it is a subpath only and not re-exported from the root. Unlike prosemirror-tables, `addRowBefore` and `addRowAfter` fill the new row correctly next to a cell that spans rows and columns.
+
+### Patch Changes
+
+- [#172](https://github.com/thomasfosterau/effect-richtext/pull/172) [`69b3c52`](https://github.com/thomasfosterau/effect-richtext/commit/69b3c52657c49e75dbe08af61779f1e151e97ca8) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - `compat/model`: `DOMSerializer.renderSpec` declares `dom: HTMLElement`, as prosemirror-model does, so code written against ProseMirror compiles against the facade.
+
 ## 0.4.0
 
 ### Minor Changes
