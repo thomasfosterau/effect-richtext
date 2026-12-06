@@ -18,6 +18,7 @@
     "src/SchemaBasic.ts",
     "src/SchemaList.ts",
     "src/State.ts",
+    "src/Svelte.ts",
     "src/TestBuilder.ts",
     "src/Transform.ts",
     "src/View.ts",
@@ -153,6 +154,10 @@
         "patterns": ["src/Reactive.ts", "src/reactive/**"]
       },
       {
+        "name": "svelte",
+        "patterns": ["src/Svelte.ts", "src/svelte/**"]
+      },
+      {
         "name": "view-css",
         "patterns": ["src/ViewCss.ts", "src/view-css/**"]
       },
@@ -247,6 +252,10 @@
         "allow": ["internal", "model", "state", "view"]
       },
       {
+        "from": "svelte",
+        "allow": ["internal", "model", "state", "view"]
+      },
+      {
         "from": "view-css",
         "allow": []
       },
@@ -323,6 +332,7 @@
           "dropcursor",
           "placeholder",
           "reactive",
+          "svelte",
           "view-css",
           "test-builder",
           "extensions",

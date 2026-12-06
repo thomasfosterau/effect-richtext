@@ -25,6 +25,8 @@ catalog:
   "@tiptap/extensions": ^3.35.0
   "@tiptap/pm": ^3.35.0
   "@tiptap/starter-kit": ^3.35.0
+  # Compiles the Svelte components of the /Svelte tests.
+  "@sveltejs/vite-plugin-svelte": ^7.3.3
   "@types/node": ^26.6.11
   # Both peer on the exact `vitest` version.
   "@vitest/browser-playwright": 5.1.1
@@ -49,6 +51,7 @@ catalog:
   prosemirror-transform: ^1.12.7
   prosemirror-view: ^1.44.0
   rope-sequence: ^1.3.4
+  svelte: ^5.60.2
   # TS7 (native `tsc`) has no JS API yet, so JS-API consumers (the language
   # service, tsdown's declaration bundler, docgen) get TS6 as `typescript`.
   typescript: "npm:@typescript/typescript6@6.0.2"
@@ -64,6 +67,8 @@ catalog:
 catalogs:
   peers:
     effect: ^4.0.0
+    # /Svelte only: attachments (5.29) and `createSubscriber` (5.7).
+    svelte: ^5.29.0
 
 overrides:
   # Two copies of `effect` break Context / Layer / Schema identity.
