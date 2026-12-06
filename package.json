@@ -33,6 +33,7 @@
   "sideEffects": [
     "./dist/TestBuilder.js",
     "./dist/GapCursor.js",
+    "./dist/Tables.js",
     "./dist/compat/*.js"
   ],
   "exports": {
@@ -108,6 +109,10 @@
     "./Svelte": {
       "types": "./dist/Svelte.d.ts",
       "default": "./dist/Svelte.js"
+    },
+    "./Tables": {
+      "types": "./dist/Tables.d.ts",
+      "default": "./dist/Tables.js"
     },
     "./TestBuilder": {
       "types": "./dist/TestBuilder.d.ts",

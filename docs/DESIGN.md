@@ -46,7 +46,7 @@ src/
   internal/*.ts     not exported
 ```
 
-Each public module `src/<Name>.ts` (PascalCase, as in Effect) re-exports its implementation from `src/<name>/*.ts`. Modules import each other through relative paths (`../Model.ts`). `index.ts` re-exports each module as a namespace, except `GapCursor` and `TestBuilder`, which register state on import.
+Each public module `src/<Name>.ts` (PascalCase, as in Effect) re-exports its implementation from `src/<name>/*.ts`. Modules import each other through relative paths (`../Model.ts`). `index.ts` re-exports each module as a namespace, except `GapCursor`, `Tables` and `TestBuilder`, which register state on import.
 
 ## Conventions
 

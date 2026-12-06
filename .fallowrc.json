@@ -19,6 +19,7 @@
     "src/SchemaList.ts",
     "src/State.ts",
     "src/Svelte.ts",
+    "src/Tables.ts",
     "src/TestBuilder.ts",
     "src/Transform.ts",
     "src/View.ts",
@@ -162,6 +163,10 @@
         "patterns": ["src/ViewCss.ts", "src/view-css/**"]
       },
       {
+        "name": "tables",
+        "patterns": ["src/Tables.ts", "src/tables/**"]
+      },
+      {
         "name": "test-builder",
         "patterns": ["src/TestBuilder.ts", "src/test-builder/**"]
       },
@@ -260,6 +265,10 @@
         "allow": []
       },
       {
+        "from": "tables",
+        "allow": ["extensions", "internal", "keymap", "model", "state", "transform", "view"]
+      },
+      {
         "from": "test-builder",
         "allow": ["internal", "model", "schema-basic", "schema-list"]
       },
@@ -334,6 +343,7 @@
           "reactive",
           "svelte",
           "view-css",
+          "tables",
           "test-builder",
           "extensions",
           "compat"
