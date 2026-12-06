@@ -8,8 +8,9 @@
  *
  * @since 0.1.0
  */
+import * as Option from "effect/Option"
 import * as S from "effect/Schema"
-import { Content, DocSchema, type DOMOutputSpec, markSpec, nodeSpec } from "./Model.ts"
+import { Content, DocSchema, type DOMOutputSpec, markSpec, nodeSpec, Role } from "./Model.ts"
 
 const pDOM: DOMOutputSpec = ["p", 0],
   blockquoteDOM: DOMOutputSpec = ["blockquote", 0],
@@ -33,6 +34,7 @@ export const nodes = {
   paragraph: nodeSpec({
     content: Content.zeroOrMore("inline"),
     group: "block",
+    roles: [Role.play(Role.paragraph)],
     parseDOM: [{ tag: "p" }],
     toDOM() {
       return pDOM
@@ -44,6 +46,7 @@ export const nodes = {
     content: Content.oneOrMore("block"),
     group: "block",
     defining: true,
+    roles: [Role.play(Role.blockquote)],
     parseDOM: [{ tag: "blockquote" }],
     toDOM() {
       return blockquoteDOM
@@ -53,6 +56,7 @@ export const nodes = {
   /** A horizontal rule (`<hr>`). */
   horizontal_rule: nodeSpec({
     group: "block",
+    roles: [Role.play(Role.horizontalRule)],
     parseDOM: [{ tag: "hr" }],
     toDOM() {
       return hrDOM
@@ -68,6 +72,7 @@ export const nodes = {
     content: Content.zeroOrMore("inline"),
     group: "block",
     defining: true,
+    roles: [Role.play(Role.heading)],
     parseDOM: [
       { tag: "h1", attrs: { level: 1 } },
       { tag: "h2", attrs: { level: 2 } },
@@ -92,6 +97,8 @@ export const nodes = {
     group: "block",
     code: true,
     defining: true,
+    // No language attribute to set, so generic code can read code blocks but not build them.
+    roles: [Role.play(Role.codeBlock, { get: () => ({ language: Option.none() }) })],
     parseDOM: [{ tag: "pre", preserveWhitespace: "full" }],
     toDOM() {
       return preDOM
@@ -116,6 +123,12 @@ export const nodes = {
     },
     group: "inline",
     draggable: true,
+    roles: [
+      Role.play(Role.image, {
+        set: ({ alt, src, title }) => ({ src, alt: Option.getOrNull(alt), title: Option.getOrNull(title) }),
+        get: ({ alt, src, title }) => ({ src, alt: Option.fromNullOr(alt), title: Option.fromNullOr(title) })
+      })
+    ],
     parseDOM: [
       {
         tag: "img[src]",
@@ -139,6 +152,7 @@ export const nodes = {
     inline: true,
     group: "inline",
     selectable: false,
+    roles: [Role.play(Role.hardBreak)],
     parseDOM: [{ tag: "br" }],
     toDOM() {
       return brDOM
@@ -167,6 +181,12 @@ export const marks = {
       title: { schema: S.NullOr(S.String), default: null }
     },
     inclusive: false,
+    roles: [
+      Role.play(Role.link, {
+        set: ({ href, title }) => ({ href, title: Option.getOrNull(title) }),
+        get: ({ href, title }) => ({ href, title: Option.fromNullOr(title) })
+      })
+    ],
     parseDOM: [
       {
         tag: "a[href]",
@@ -183,6 +203,7 @@ export const marks = {
 
   /** An emphasis mark. Rendered as an `<em>` element. */
   em: markSpec({
+    roles: [Role.play(Role.emphasis)],
     parseDOM: [
       { tag: "i" },
       { tag: "em" },
@@ -196,6 +217,7 @@ export const marks = {
 
   /** A strong mark. Rendered as `<strong>`, parse rules also match `<b>` and `font-weight: bold`. */
   strong: markSpec({
+    roles: [Role.play(Role.strong)],
     parseDOM: [
       { tag: "strong" },
       // This works around a Google Docs misbehavior where pasted
@@ -213,6 +235,7 @@ export const marks = {
   /** Code font mark. Represented as a `<code>` element. */
   code: markSpec({
     code: true,
+    roles: [Role.play(Role.code)],
     parseDOM: [{ tag: "code" }],
     toDOM() {
       return codeDOM

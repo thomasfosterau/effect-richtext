@@ -13,7 +13,7 @@ import * as Order from "effect/Order"
 import * as Predicate from "effect/Predicate"
 import * as Rec from "effect/Record"
 import { type Bindings, type BindingsError, type BindingsRequirements, keymap } from "../Keymap.ts"
-import type { AnySchema, MarkSpec, MarkSpecs, NodeSpec, NodeSpecs } from "../Model.ts"
+import type { AnySchema, MarkSpec, MarkSpecs, NodeSpec, NodeSpecs, Role } from "../Model.ts"
 import type { AnyPlugin, Command, Plugin } from "../State.ts"
 
 // -----------------------------------------------------------------------------
@@ -435,6 +435,35 @@ export const defineMarkSpec = <const Name extends string, const Spec extends Mar
   new Extension(Option.some({ marks: { [name]: spec } }), [], Option.none())
 
 /**
+ * Define an extension that makes a node type, defined by another
+ * extension, play more roles: the bindings are added to its spec's
+ * `roles`. Use it to give a role to a node you don't own.
+ *
+ * @since 0.5.0
+ * @category constructors
+ */
+export const defineNodeRoles = <const Name extends string, const B extends ReadonlyArray<Role.Binding>>(
+  name: Name,
+  ...roles: B
+): Extension<
+  SpecTypes<{ readonly [K in Name]: Role.AddedRoles<Role.BindingIds<B>> }, NoKeys, readonly [], NoKeys, NoKeys>
+> => new Extension(Option.some({ nodes: { [name]: { roles } } }), [], Option.none())
+
+/**
+ * Define an extension that makes a mark type, defined by another
+ * extension, play more roles (see `defineNodeRoles`).
+ *
+ * @since 0.5.0
+ * @category constructors
+ */
+export const defineMarkRoles = <const Name extends string, const B extends ReadonlyArray<Role.Binding>>(
+  name: Name,
+  ...roles: B
+): Extension<
+  SpecTypes<NoKeys, { readonly [K in Name]: Role.AddedRoles<Role.BindingIds<B>> }, readonly [], NoKeys, NoKeys>
+> => new Extension(Option.some({ marks: { [name]: { roles } } }), [], Option.none())
+
+/**
  * Define an extension adding plugins: a plugin, an array of plugins, or
  * a function creating them from the editor's schema.
  *
@@ -515,7 +544,12 @@ const mergeSpec = <S extends NodeSpec | MarkSpec>(prev: Option.Option<S>, over: 
   if (Option.isNone(prev)) return over
   const base = prev.value
   const attrs = base.attrs || over.attrs ? { ...base.attrs, ...over.attrs } : undefined
-  const merged = { ...base, ...over }
+  // Roles add up; where both play a role, the higher priority's binding wins.
+  const roles =
+    base.roles && over.roles
+      ? [...over.roles, ...base.roles.filter((binding) => !over.roles?.some((o) => o.role.id === binding.role.id))]
+      : undefined
+  const merged = { ...base, ...over, ...(roles && { roles }) }
   return attrs ? { ...merged, attrs } : merged
 }
 

@@ -365,6 +365,10 @@
       "exports": ["make"]
     },
     {
+      "file": "src/model/role.ts",
+      "exports": ["make"]
+    },
+    {
       "file": "tests/view/compat-view.ts",
       "exports": ["*"]
     }
