@@ -49,12 +49,18 @@ final class EffectRichTextTests: XCTestCase {
       let range = try XCTUnwrap(text.range(of: substring))
       return try XCTUnwrap(text[range].runs.first)
     }
+    XCTAssertEqual(try run("strong")[DocRolesAttribute.self], ["strong"])
+    XCTAssertEqual(try run("emphasised")[DocRolesAttribute.self], ["emphasis"])
+    XCTAssertEqual(try run("code")[DocRolesAttribute.self], ["code"])
+    #if canImport(Darwin)
     XCTAssertEqual(try run("strong").inlinePresentationIntent, .stronglyEmphasized)
     XCTAssertEqual(try run("emphasised").inlinePresentationIntent, .emphasized)
     XCTAssertEqual(try run("code").inlinePresentationIntent, .code)
+    XCTAssertNil(try run("highlight").inlinePresentationIntent)
+    #endif
     XCTAssertEqual(try run("link").link, URL(string: "https://effect.website"))
     XCTAssertEqual(try run("highlight")[DocMarksAttribute.self], [DocMark(type: "highlight")])
-    XCTAssertNil(try run("highlight").inlinePresentationIntent)
+    XCTAssertNil(try run("highlight")[DocRolesAttribute.self])
     // The note link's projection onto `link` is JavaScript-only: without a native one it is just its label.
     XCTAssertNil(try run("Roles").link)
     XCTAssertEqual(try run("Roles")[DocAtomAttribute.self], "note_link")

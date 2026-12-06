@@ -52,14 +52,23 @@ public struct InlineRenderer {
 
   private func apply(_ marks: [DocMark], to attributes: inout AttributeContainer) {
     guard !marks.isEmpty else { return }
-    var intent = InlinePresentationIntent()
+    var played: [RoleID] = []
     for mark in marks {
-      if roles.plays(mark.type, .strong) { intent.insert(.stronglyEmphasized) }
-      if roles.plays(mark.type, .emphasis) { intent.insert(.emphasized) }
-      if roles.plays(mark.type, .code) { intent.insert(.code) }
-      if let link = roles.view(.link, of: mark), let url = url(link) { attributes.link = url }
+      for role in [RoleID.strong, .emphasis, .code] where roles.plays(mark.type, role) { played.append(role) }
+      if let link = roles.view(.link, of: mark), let url = url(link) {
+        attributes.link = url
+        played.append(.link)
+      }
     }
+    if !played.isEmpty { attributes[DocRolesAttribute.self] = played.map(\.rawValue) }
+    #if canImport(Darwin)
+    // `Text` draws these; swift-corelibs-foundation has no InlinePresentationIntent.
+    var intent = InlinePresentationIntent()
+    if played.contains(.strong) { intent.insert(.stronglyEmphasized) }
+    if played.contains(.emphasis) { intent.insert(.emphasized) }
+    if played.contains(.code) { intent.insert(.code) }
     if !intent.isEmpty { attributes.inlinePresentationIntent = intent }
+    #endif
     attributes[DocMarksAttribute.self] = marks
     for mark in marks {
       markStyles[mark.type]?(mark, &attributes)

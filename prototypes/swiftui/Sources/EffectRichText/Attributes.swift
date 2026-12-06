@@ -18,3 +18,9 @@ public enum DocAtomAttribute: CodableAttributedStringKey {
   public typealias Value = String
   public static let name = "effectRichText.atom"
 }
+
+/// The core roles a run's marks play (`strong`, `emphasis`, `code`, `link`), as role ids.
+public enum DocRolesAttribute: CodableAttributedStringKey {
+  public typealias Value = [String]
+  public static let name = "effectRichText.roles"
+}
