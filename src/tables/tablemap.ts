@@ -3,6 +3,7 @@
 // table node, so they store table-relative positions.
 import * as Option from "effect/Option"
 import { type Attrs, type Node, PositionError } from "../Model.ts"
+import { hasRole } from "./schema.ts"
 
 /**
  * Column widths, one per spanned column (0 where unset).
@@ -179,7 +180,7 @@ export class TableMap {
 
 // fallow-ignore-next-line complexity -- ported as is from prosemirror-tables
 function computeMap(table: Node<any>): TableMap {
-  if (table.type.spec.tableRole !== "table") {
+  if (!hasRole(table, "table")) {
     throw new PositionError({ message: "Not a table node: " + table.type.name })
   }
   const width = findWidth(table)

@@ -4,7 +4,7 @@ import * as Predicate from "effect/Predicate"
 import { type Attrs, type Node, type NodeType, PositionError, type ResolvedPos } from "../Model.ts"
 import { type EditorState, NodeSelection, PluginKey, type Selection } from "../State.ts"
 import type { CellSelection } from "./cellselection.ts"
-import { isCellNode, tableNodeTypes } from "./schema.ts"
+import { hasRole, isCellNode, tableNodeTypes } from "./schema.ts"
 import { type CellAttrs, cellAt, type Rect, TableMap } from "./tablemap.ts"
 
 /**
@@ -24,8 +24,7 @@ export const tableEditingKey = new PluginKey<Option.Option<number>>("selectingCe
  */
 export const cellAround = ($pos: ResolvedPos<any>): Option.Option<ResolvedPos<any>> => {
   for (let d = $pos.depth - 1; d > 0; d--) {
-    if ($pos.node(d).type.spec.tableRole === "row")
-      return Option.some($pos.node(0).resolveUnsafe($pos.beforeUnsafe(d + 1)))
+    if (hasRole($pos.node(d), "row")) return Option.some($pos.node(0).resolveUnsafe($pos.beforeUnsafe(d + 1)))
   }
   return Option.none()
 }
@@ -50,7 +49,7 @@ export const cellWrapping = ($pos: ResolvedPos<any>): Option.Option<Node<any>> =
  */
 export const isInTable = (state: EditorState<any, any, any>): boolean => {
   const $head = state.selection.$head
-  for (let d = $head.depth; d > 0; d--) if ($head.node(d).type.spec.tableRole === "row") return true
+  for (let d = $head.depth; d > 0; d--) if (hasRole($head.node(d), "row")) return true
   return false
 }
 
@@ -69,7 +68,7 @@ const isCellSelection = (selection: Selection<any>): selection is CellSelection 
 export const selectionCell = (state: EditorState<any, any, any>): ResolvedPos<any> => {
   const sel = state.selection
   if (isCellSelection(sel)) return sel.$anchorCell.pos > sel.$headCell.pos ? sel.$anchorCell : sel.$headCell
-  if (sel instanceof NodeSelection && sel.node.type.spec.tableRole === "cell") return sel.$anchor
+  if (sel instanceof NodeSelection && hasRole(sel.node, "cell")) return sel.$anchor
   return Option.getOrElse(
     Option.orElse(cellAround(sel.$head), () => cellNear(sel.$head)),
     () => {
@@ -102,7 +101,7 @@ export const cellNear = ($pos: ResolvedPos<any>): Option.Option<ResolvedPos<any>
  * @category utils
  */
 export const pointsAtCell = ($pos: ResolvedPos<any>): boolean =>
-  $pos.parent.type.spec.tableRole === "row" && Option.isSome($pos.nodeAfter)
+  hasRole($pos.parent, "row") && Option.isSome($pos.nodeAfter)
 
 /**
  * The cell after `$pos`, which must point at one.

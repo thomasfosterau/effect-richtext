@@ -1,4 +1,5 @@
 // Ported from prosemirror-tables (MIT, Marijn Haverbeke and others).
+import * as Arr from "effect/Array"
 import * as Option from "effect/Option"
 import * as Rec from "effect/Record"
 import * as S from "effect/Schema"
@@ -11,7 +12,8 @@ import {
   type ContentInput,
   type Node,
   type NodeType,
-  nodeSpec
+  nodeSpec,
+  Role
 } from "../Model.ts"
 
 /**
@@ -76,10 +78,10 @@ const rowSpec = nodeSpec({
   toDOM: () => ["tr", 0]
 })
 
-type CellSpec<Refs extends string> = {
+type CellSpec<Refs extends string, Role extends "cell" | "header_cell"> = {
   readonly content: ContentExpr<Refs> | ContentInput<Refs>
   readonly attrs: typeof cellAttrs
-  readonly tableRole: "cell" | "header_cell"
+  readonly tableRole: Role
   readonly isolating: true
 }
 
@@ -92,8 +94,8 @@ type CellSpec<Refs extends string> = {
 export type TableNodes<Refs extends string, Group extends string = never> = {
   readonly table: typeof tableSpec & ([Group] extends [never] ? unknown : { readonly group: Group })
   readonly table_row: typeof rowSpec
-  readonly table_cell: CellSpec<Refs>
-  readonly table_header: CellSpec<Refs>
+  readonly table_cell: CellSpec<Refs, "cell">
+  readonly table_header: CellSpec<Refs, "header_cell">
 }
 
 const getCellAttrs = (dom: HTMLElement, extra: Readonly<Record<string, CellAttributeSpec>>): Attrs => {
@@ -165,8 +167,34 @@ export const tableNodes = <const Refs extends string, const Group extends string
  */
 export type TableNodeTypes<Sc extends AnySchema = AnySchema> = Readonly<Record<TableRole, NodeType<Sc, any>>>
 
+// The role each table role name stands for.
+const roles = {
+  table: Role.table,
+  row: Role.tableRow,
+  cell: Role.tableCell,
+  header_cell: Role.tableHeader
+} as const satisfies Record<TableRole, Role.Any>
+
+const tableRoles: ReadonlyArray<TableRole> = ["table", "row", "cell", "header_cell"]
+
 /**
- * A schema's node types by table role (the `tableRole` in their specs).
+ * Whether a node type plays a table role, through its spec's `roles` or
+ * its `tableRole`.
+ *
+ * @internal
+ */
+export const typeHasRole = (type: NodeType<any, any>, role: TableRole): boolean => Rec.has(type.roles, roles[role].id)
+
+/**
+ * Whether a node plays a table role (see `typeHasRole`).
+ *
+ * @internal
+ */
+export const hasRole = (node: Node<any>, role: TableRole): boolean => typeHasRole(node.type, role)
+
+/**
+ * A schema's node types by table role: the first type, in schema order,
+ * that plays each (through its spec's `roles` or its `tableRole`).
  *
  * @since 0.5.0
  * @category models
@@ -179,13 +207,9 @@ export const tableNodeTypes = <Sc extends AnySchema>(schema: Sc): TableNodeTypes
     return cached as TableNodeTypes<Sc>
   }
   const result: Partial<Record<TableRole, NodeType<Sc, any>>> = {}
-  // SAFETY: a schema's `nodes` holds its node types.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  const nodes = schema.nodes as Record<string, NodeType<Sc, any>>
-  for (const type of Rec.values(nodes)) {
-    const role = type.spec.tableRole
-    if (isTableRole(role)) result[role] = type
-  }
+  tableRoles.forEach((role) =>
+    Option.map(Arr.head(Role.typesOf(schema, roles[role]).nodes), (type) => (result[role] = type))
+  )
   // SAFETY: a schema with tables has a node type for every role.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const types = result as TableNodeTypes<Sc>
@@ -193,25 +217,17 @@ export const tableNodeTypes = <Sc extends AnySchema>(schema: Sc): TableNodeTypes
   return types
 }
 
-const isTableRole = (role: unknown): role is TableRole =>
-  role === "table" || role === "row" || role === "cell" || role === "header_cell"
-
 /**
  * The table role of a node, if it has one.
  *
  * @internal
  */
-export const roleOf = (node: Node<any>): Option.Option<TableRole> => {
-  const role = node.type.spec.tableRole
-  return isTableRole(role) ? Option.some(role) : Option.none()
-}
+export const roleOf = (node: Node<any>): Option.Option<TableRole> =>
+  Arr.findFirst(tableRoles, (role) => hasRole(node, role))
 
 /**
  * Whether a node is a table cell or header cell.
  *
  * @internal
  */
-export const isCellNode = (node: Node<any>): boolean => {
-  const role = node.type.spec.tableRole
-  return role === "cell" || role === "header_cell"
-}
+export const isCellNode = (node: Node<any>): boolean => hasRole(node, "cell") || hasRole(node, "header_cell")

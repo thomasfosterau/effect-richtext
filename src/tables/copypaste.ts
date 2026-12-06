@@ -8,7 +8,7 @@ import type { EditorState, Transaction } from "../State.ts"
 import type { EditorView } from "../View.ts"
 import { Transform } from "../Transform.ts"
 import { CellSelection } from "./cellselection.ts"
-import { roleOf, tableNodeTypes } from "./schema.ts"
+import { hasRole, roleOf, tableNodeTypes } from "./schema.ts"
 import { cellAttrs, cellAt, type Rect, TableMap } from "./tablemap.ts"
 import { fillCell, isInTable, removeColSpan, selectionCell, tableAt } from "./util.ts"
 
@@ -35,10 +35,7 @@ export interface Area {
 export const pastedCells = (slice: Slice<any>): Option.Option<Area> => {
   if (slice.size === 0) return Option.none()
   let { content, openStart, openEnd } = slice
-  while (
-    content.childCount === 1 &&
-    ((openStart > 0 && openEnd > 0) || content.childUnsafe(0).type.spec.tableRole === "table")
-  ) {
+  while (content.childCount === 1 && ((openStart > 0 && openEnd > 0) || hasRole(content.childUnsafe(0), "table"))) {
     openStart--
     openEnd--
     content = content.childUnsafe(0).content

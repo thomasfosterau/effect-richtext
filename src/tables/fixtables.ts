@@ -5,7 +5,7 @@ import * as Arr from "effect/Array"
 import * as Option from "effect/Option"
 import type { AnySchema, Node } from "../Model.ts"
 import { type EditorState, PluginKey, type Transaction } from "../State.ts"
-import { roleOf, tableNodeTypes } from "./schema.ts"
+import { hasRole, roleOf, tableNodeTypes } from "./schema.ts"
 import { type CellAttrs, cellAttrs, TableMap } from "./tablemap.ts"
 import { removeColSpan } from "./util.ts"
 
@@ -58,7 +58,7 @@ export const fixTables = <Sc extends AnySchema>(
 ): Option.Option<Transaction<Sc>> => {
   let tr = Option.none<Transaction<Sc>>()
   const check = (node: Node<any>, pos: number) => {
-    if (node.type.spec.tableRole === "table") tr = fixTable(state, node, pos, tr)
+    if (hasRole(node, "table")) tr = fixTable(state, node, pos, tr)
   }
   if (!oldState) state.doc.descendants(check)
   else if (oldState.doc !== state.doc) changedDescendants(oldState.doc, state.doc, 0, check)
