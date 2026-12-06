@@ -1,0 +1,45 @@
+import Foundation
+
+/// A node in effect-richtext's (ProseMirror's) JSON format, as `Node.toJSON` writes it.
+public struct DocNode: Codable, Hashable, Sendable {
+  public var type: String
+  public var attrs: Attrs?
+  public var content: [DocNode]?
+  public var marks: [DocMark]?
+  public var text: String?
+
+  public init(type: String, attrs: Attrs? = nil, content: [DocNode]? = nil, marks: [DocMark]? = nil, text: String? = nil) {
+    self.type = type
+    self.attrs = attrs
+    self.content = content
+    self.marks = marks
+    self.text = text
+  }
+
+  public var children: [DocNode] { content ?? [] }
+  public var isText: Bool { type == "text" }
+
+  /// The node's size in document positions: text counts UTF-16 code units, as JavaScript strings do;
+  /// a leaf counts 1; any other node 2 plus its content.
+  public func nodeSize(in schema: DocumentSchema) -> Int {
+    if let text { return text.utf16.count }
+    if schema.node(type)?.leaf ?? children.isEmpty { return 1 }
+    return 2 + children.reduce(0) { $0 + $1.nodeSize(in: schema) }
+  }
+
+  /// The text of the node and its descendants, without separators.
+  public var textContent: String {
+    text ?? children.map(\.textContent).joined()
+  }
+}
+
+/// A mark in effect-richtext's JSON format.
+public struct DocMark: Codable, Hashable, Sendable {
+  public var type: String
+  public var attrs: Attrs?
+
+  public init(type: String, attrs: Attrs? = nil) {
+    self.type = type
+    self.attrs = attrs
+  }
+}

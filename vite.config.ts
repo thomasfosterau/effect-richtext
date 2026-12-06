@@ -456,6 +456,23 @@ export default defineConfig({
       // provides its platform layer where it runs the program, and the core
       // adapter runs each command synchronously (as tests/commands/apply.ts
       // does) so that it is timed like ProseMirror's.
+      // Exploratory prototypes: scripts that write fixtures for code in
+      // other languages, never shipped. One that is adopted moves into src/
+      // and meets every rule.
+      {
+        files: ["prototypes/**"],
+        rules: {
+          "effect/avoid-direct-json": "off",
+          "effect/avoid-native-object-helpers": "off",
+          "effect/avoid-sync-fs": "off",
+          "effect/no-conditional-empty-object-spread": "off",
+          "effect/prefer-option-over-null": "off",
+          "effect/require-safety-comment-for-type-assertion": "off",
+          "effect/use-console-service": "off",
+          "effect/use-filesystem-service": "off",
+          "typescript/no-unsafe-type-assertion": "off"
+        }
+      },
       {
         files: ["tests/bench/run.ts", "tests/bench/core.ts"],
         rules: {

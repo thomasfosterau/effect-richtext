@@ -1,0 +1,34 @@
+name: Swift prototype
+
+# Builds and tests the exploratory SwiftUI renderer in prototypes/swiftui.
+
+on:
+  pull_request:
+    paths: [prototypes/swiftui/**, .github/workflows/swift-prototype.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  swift:
+    name: swift (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    defaults:
+      run:
+        working-directory: prototypes/swiftui
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: swift test
+      - name: Build the SwiftUI views for iOS
+        if: runner.os == 'macOS'
+        run: xcodebuild build -scheme EffectRichText-Package -destination 'generic/platform=iOS Simulator' -quiet
