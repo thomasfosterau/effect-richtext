@@ -15,6 +15,8 @@ let package = Package(
     .target(name: "EffectRichTextUI", dependencies: ["EffectRichText", "EffectRichTextFixtures"]),
     // The manifest and document written by manifest/emit.ts.
     .target(name: "EffectRichTextFixtures", resources: [.copy("Resources")]),
+    // Renders the fixture document to a PNG on macOS.
+    .executableTarget(name: "RenderSnapshot", dependencies: ["EffectRichText", "EffectRichTextUI", "EffectRichTextFixtures"]),
     .testTarget(name: "EffectRichTextTests", dependencies: ["EffectRichText", "EffectRichTextFixtures"])
   ]
 )
