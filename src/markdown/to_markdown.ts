@@ -9,8 +9,9 @@ import * as Arr from "effect/Array"
 import type * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Order from "effect/Order"
+import * as Rec from "effect/Record"
 import { attempt } from "../internal/attempt.ts"
-import { type AnySchema, type Attrs, Mark, type Node } from "../Model.ts"
+import { type AnySchema, type Attrs, Mark, type MarkType, type Node, type NodeType, Role } from "../Model.ts"
 import { isMarkdownError, MarkdownError } from "./errors.ts"
 
 /**
@@ -82,8 +83,17 @@ export interface MarkdownSerializerOptions {
    * a backslash.
    */
   readonly escapeExtraCharacters?: RegExp
-  /** Specify the node name of hard breaks. Defaults to `"hard_break"`. */
+  /**
+   * Specify the node name of hard breaks. Defaults to `"hard_break"`.
+   * Nodes that play `Role.hardBreak` are hard breaks too.
+   */
   readonly hardBreakNodeName?: string
+  /**
+   * Serializers for the node and mark types that have no entry of their
+   * own, by the roles they play (see `nodeRole` and `markRole`). A
+   * type's entry by name always wins.
+   */
+  readonly roles?: RoleSerializers
   /**
    * By default, the serializer throws a `MarkdownError` when it finds a
    * node or mark type for which no serializer is defined. Set this to
@@ -132,6 +142,135 @@ export interface EnclosingWhitespace {
 }
 
 const blankMark: MarkSerializerSpec<any> = { open: "", close: "", mixable: true }
+
+// -----------------------------------------------------------------------------
+// Serializers by role
+// -----------------------------------------------------------------------------
+
+/**
+ * Serializes a node that plays role `R`, given the node's view as the
+ * role.
+ *
+ * @since 0.5.0
+ * @category models
+ */
+export type RoleNodeSerializer<R extends Role.Any> = (
+  state: MarkdownSerializerState<any>,
+  node: Node<any, any>,
+  view: Role.ViewOf<R>,
+  parent: Node<any, any>,
+  index: number
+) => void
+
+/**
+ * How to serialize a mark that plays role `R`: like a
+ * `MarkSerializerSpec`, with the mark's view as the role passed to
+ * `open` and `close`.
+ *
+ * @since 0.5.0
+ * @category models
+ */
+export interface RoleMarkSerializerSpec<R extends Role.Any> extends Omit<MarkSerializerSpec<any>, "open" | "close"> {
+  readonly open:
+    | string
+    | ((
+        state: MarkdownSerializerState<any>,
+        view: Role.ViewOf<R>,
+        mark: Mark<any, any>,
+        parent: Node<any, any>,
+        index: number
+      ) => string)
+  readonly close:
+    | string
+    | ((
+        state: MarkdownSerializerState<any>,
+        view: Role.ViewOf<R>,
+        mark: Mark<any, any>,
+        parent: Node<any, any>,
+        index: number
+      ) => string)
+}
+
+/**
+ * A node serializer for the node types that play a role.
+ *
+ * @since 0.5.0
+ * @category models
+ */
+export interface RoleNodeEntry {
+  readonly role: Role.Any
+  readonly serialize: NodeSerializer<any>
+}
+
+/**
+ * A mark serializer for the mark types that play a role.
+ *
+ * @since 0.5.0
+ * @category models
+ */
+export interface RoleMarkEntry {
+  readonly role: Role.Any
+  readonly spec: MarkSerializerSpec<any>
+}
+
+/**
+ * Serializers by role, for `MarkdownSerializerOptions.roles`. Where a
+ * type plays several roles with entries, the role its spec names first
+ * wins.
+ *
+ * @since 0.5.0
+ * @category models
+ */
+export interface RoleSerializers {
+  readonly nodes?: ReadonlyArray<RoleNodeEntry>
+  readonly marks?: ReadonlyArray<RoleMarkEntry>
+}
+
+const viewOf = <R extends Role.Any>(carrier: Node<any, any> | Mark<any, any>, role: R): Role.ViewOf<R> =>
+  Option.getOrThrowWith(
+    Role.get(carrier, role),
+    () => new MarkdownError({ message: `${carrier.type.name} does not play role ${role.id}` })
+  )
+
+/**
+ * Serialize the node types that play `role` with `serialize`.
+ *
+ * @since 0.5.0
+ * @category constructors
+ */
+export const nodeRole = <R extends Role.Any>(role: R, serialize: RoleNodeSerializer<R>): RoleNodeEntry => ({
+  role,
+  serialize: (state, node, parent, index) => serialize(state, node, viewOf(node, role), parent, index)
+})
+
+/**
+ * Serialize the mark types that play `role` with `spec`.
+ *
+ * @since 0.5.0
+ * @category constructors
+ */
+export const markRole = <R extends Role.Any>(role: R, spec: RoleMarkSerializerSpec<R>): RoleMarkEntry => {
+  const { close, open } = spec
+  return {
+    role,
+    spec: {
+      ...spec,
+      open: Predicate.isString(open)
+        ? open
+        : (state, mark, parent, index) => open(state, viewOf(mark, role), mark, parent, index),
+      close: Predicate.isString(close)
+        ? close
+        : (state, mark, parent, index) => close(state, viewOf(mark, role), mark, parent, index)
+    }
+  }
+}
+
+// The entry for the first role a type plays that has one.
+const byRole = <A extends { readonly role: Role.Any }>(
+  entries: ReadonlyArray<A>,
+  type: NodeType<any, any> | MarkType<any, any>
+): Option.Option<A> =>
+  Arr.findFirst(Rec.keys(type.roles), (id) => Arr.findFirst(entries, (entry) => entry.role.id === id))
 
 /**
  * A specification for serializing a document as Markdown/CommonMark
@@ -182,11 +321,110 @@ function backticksFor(node: Node<any, any>, side: number): string {
 }
 
 function isPlainURL(link: Mark<any, any>, parent: Node<any, any>, index: number): boolean {
-  if (link.attrs.title || !/^\w+:/.test(link.attrs.href)) return false
+  return isPlainLink(link, link.attrs.href, !!link.attrs.title, parent, index)
+}
+
+// Whether a link is written as its URL, so it can be an autolink.
+function isPlainLink(
+  link: Mark<any, any>,
+  href: string,
+  hasTitle: boolean,
+  parent: Node<any, any>,
+  index: number
+): boolean {
+  if (hasTitle || !/^\w+:/.test(href)) return false
   const content = parent.childUnsafe(index)
-  if (!content.isTextNode() || content.text != link.attrs.href || content.marks[content.marks.length - 1] != link)
-    return false
+  if (!content.isTextNode() || content.text != href || content.marks[content.marks.length - 1] != link) return false
   return index == parent.childCount - 1 || !link.isInSet(parent.childUnsafe(index + 1).marks)
+}
+
+const fenceFor = (text: string): string => {
+  // Make sure the fence is longer than any backtick run inside the block.
+  const backticks = text.match(/`{3,}/gm)
+  return backticks ? Arr.sort(backticks, Order.String).slice(-1)[0] + "`" : "```"
+}
+
+const linkDestination = (href: string, title: Option.Option<string>): string =>
+  "(" +
+  href.replace(/[()"]/g, "\\$&") +
+  Option.match(title, { onNone: () => "", onSome: (t) => ` "${t.replace(/"/g, '\\"')}"` }) +
+  ")"
+
+/**
+ * Serializers for the core roles (see `Role`), which
+ * `defaultMarkdownSerializer` falls back on for types it has no entry
+ * for by name: a schema whose types play the core roles serializes
+ * whatever it names them. A node that plays `Role.link` (such as a note
+ * link) is written as a link whose text is its title, or else its
+ * `href`.
+ *
+ * @since 0.5.0
+ * @category serializers
+ */
+export const defaultRoleSerializers: RoleSerializers = {
+  nodes: [
+    nodeRole(Role.paragraph, (state, node) => {
+      state.renderInline(node)
+      state.closeBlock(node)
+    }),
+    nodeRole(Role.heading, (state, node, { level }) => {
+      state.write(state.repeat("#", level) + " ")
+      state.renderInline(node, false)
+      state.closeBlock(node)
+    }),
+    nodeRole(Role.blockquote, (state, node) => {
+      state.wrapBlock("> ", Option.none(), node, () => state.renderContent(node))
+    }),
+    nodeRole(Role.codeBlock, (state, node, { language }) => {
+      const fence = fenceFor(node.textContent)
+      state.write(fence + Option.getOrElse(language, () => "") + "\n")
+      state.text(node.textContent, false)
+      state.write("\n")
+      state.write(fence)
+      state.closeBlock(node)
+    }),
+    nodeRole(Role.horizontalRule, (state, node) => {
+      state.write("---")
+      state.closeBlock(node)
+    }),
+    nodeRole(Role.image, (state, _node, { alt, src, title }) => {
+      state.write(
+        "![" +
+          state.esc(Option.getOrElse(alt, () => "")) +
+          "](" +
+          src.replace(/[()]/g, "\\$&") +
+          Option.match(title, { onNone: () => "", onSome: (t) => ' "' + t.replace(/"/g, '\\"') + '"' }) +
+          ")"
+      )
+    }),
+    nodeRole(Role.hardBreak, (state, node, _view, parent, index) => {
+      if (parent.content.content.slice(index + 1).some((next) => next.type != node.type)) state.write("\\\n")
+    }),
+    nodeRole(Role.link, (state, _node, { href, title }) => {
+      state.write("[" + state.esc(Option.getOrElse(title, () => href)) + "]" + linkDestination(href, Option.none()))
+    })
+  ],
+  marks: [
+    markRole(Role.emphasis, { open: "*", close: "*", mixable: true, expelEnclosingWhitespace: true }),
+    markRole(Role.strong, { open: "**", close: "**", mixable: true, expelEnclosingWhitespace: true }),
+    markRole(Role.link, {
+      open(state, { href, title }, mark, parent, index) {
+        state.inAutolink = isPlainLink(mark, href, Option.isSome(title), parent, index)
+        return state.inAutolink ? "<" : "["
+      },
+      close(state, { href, title }) {
+        const { inAutolink } = state
+        state.inAutolink = false
+        return inAutolink ? ">" : "]" + linkDestination(href, title)
+      },
+      mixable: true
+    }),
+    markRole(Role.code, {
+      open: (_state, _view, _mark, parent, index) => backticksFor(parent.childUnsafe(index), -1),
+      close: (_state, _view, _mark, parent, index) => backticksFor(parent.childUnsafe(index - 1), 1),
+      escape: false
+    })
+  ]
 }
 
 /**
@@ -215,9 +453,7 @@ export const defaultMarkdownSerializer: MarkdownSerializer = new MarkdownSeriali
       state.wrapBlock("> ", Option.none(), node, () => state.renderContent(node))
     },
     code_block(state, node) {
-      // Make sure the front matter fences are longer than any dash sequence within it
-      const backticks = node.textContent.match(/`{3,}/gm)
-      const fence = backticks ? Arr.sort(backticks, Order.String).slice(-1)[0] + "`" : "```"
+      const fence = fenceFor(node.textContent)
 
       state.write(fence + (node.attrs.params || "") + "\n")
       state.text(node.textContent, false)
@@ -302,7 +538,8 @@ export const defaultMarkdownSerializer: MarkdownSerializer = new MarkdownSeriali
       },
       escape: false
     }
-  }
+  },
+  { roles: defaultRoleSerializers }
 )
 
 /**
@@ -360,15 +597,20 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
   }
 
   /** @internal */
-  getMark(name: string): MarkSerializerSpec<Sc> {
-    let info = this.marks[name]
-    if (!info) {
-      if (this.options.strict !== false) {
-        throw new MarkdownError({ message: `Mark type \`${name}\` not supported by Markdown renderer` })
-      }
-      info = blankMark
+  getMark(type: MarkType<any, any>): MarkSerializerSpec<Sc> {
+    const info = Option.orElse(Option.fromUndefinedOr(this.marks[type.name]), () =>
+      Option.map(byRole(this.options.roles?.marks ?? [], type), (entry) => entry.spec)
+    )
+    if (Option.isSome(info)) return info.value
+    if (this.options.strict !== false) {
+      throw new MarkdownError({ message: `Mark type \`${type.name}\` not supported by Markdown renderer` })
     }
-    return info
+    return blankMark
+  }
+
+  /** @internal */
+  isHardBreak(node: Node<any, any>): boolean {
+    return node.type.name === this.options.hardBreakNodeName || Role.plays(node, Role.hardBreak)
   }
 
   /**
@@ -431,9 +673,11 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
    * `MarkdownError` for node types without a serializer.
    */
   render(node: Node<Sc, any>, parent: Node<Sc, any>, index: number): void {
-    const serializer = this.nodes[node.type.name]
-    if (serializer) {
-      serializer(this, node, parent, index)
+    const serializer = Option.orElse(Option.fromUndefinedOr(this.nodes[node.type.name]), () =>
+      Option.map(byRole(this.options.roles?.nodes ?? [], node.type), (entry) => entry.serialize)
+    )
+    if (Option.isSome(serializer)) {
+      serializer.value(this, node, parent, index)
     } else {
       if (this.options.strict !== false) {
         throw new MarkdownError({ message: "Token type `" + node.type.name + "` not supported by Markdown renderer" })
@@ -463,7 +707,7 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
       // Remove marks from `hard_break` that are the last node inside
       // that mark to prevent parser edge cases with new lines just
       // before closing marks.
-      if (Option.isSome(node) && node.value.type.name === this.options.hardBreakNodeName) {
+      if (Option.isSome(node) && this.isHardBreak(node.value)) {
         marks = marks.filter((m) => {
           if (index + 1 == parent.childCount) return false
           const next = parent.childUnsafe(index + 1)
@@ -472,7 +716,7 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
       }
 
       const inner = Arr.last(marks)
-      const noEsc = Option.exists(inner, (mark) => this.getMark(mark.type.name).escape === false)
+      const noEsc = Option.exists(inner, (mark) => this.getMark(mark.type).escape === false)
       const len = marks.length - (noEsc ? 1 : 0)
 
       // Try to reorder 'mixable' marks, such as em and strong, which
@@ -482,11 +726,11 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
       // oxlint-disable-next-line effect/imperative-loops
       outer: for (let i = 0; i < len; i++) {
         const mark = marks[i]
-        if (!this.getMark(mark.type.name).mixable) break
+        if (!this.getMark(mark.type).mixable) break
         // oxlint-disable-next-line effect/imperative-loops
         for (let j = 0; j < active.length; j++) {
           const other = active[j]
-          if (!this.getMark(other.type.name).mixable) break
+          if (!this.getMark(other.type).mixable) break
           if (mark.eq(other)) {
             if (i > j) {
               marks = marks
@@ -522,7 +766,7 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
       if (
         Option.isSome(text) &&
         marks.some((mark) => {
-          const info = this.getMark(mark.type.name)
+          const info = this.getMark(mark.type)
           return info && info.expelEnclosingWhitespace && !active.some((m, i) => i < keep && m.eq(mark))
         })
       ) {
@@ -538,7 +782,7 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
       if (
         Option.isSome(textAfter) &&
         marks.some((mark, i) => {
-          const info = this.getMark(mark.type.name)
+          const info = this.getMark(mark.type)
           return info && info.expelEnclosingWhitespace && !this.isMarkAhead(parent, index + 1, marks.slice(0, i + 1))
         })
       ) {
@@ -653,7 +897,7 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
 
   /** Get the markdown string for a given opening or closing mark. */
   markString(mark: Mark<Sc, any>, open: boolean, parent: Node<Sc, any>, index: number): string {
-    const info = this.getMark(mark.type.name)
+    const info = this.getMark(mark.type)
     const value = open ? info.open : info.close
     return Predicate.isString(value) ? value : value(this, mark, parent, index)
   }
@@ -673,7 +917,7 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
   isMarkAhead(parent: Node<Sc, any>, index: number, marks: ReadonlyArray<Mark<Sc, any>>): boolean {
     if (index >= parent.childCount) return false
     const next = parent.childUnsafe(index)
-    if (next.type.name != this.options.hardBreakNodeName) {
+    if (!this.isHardBreak(next)) {
       return next.marks.length >= marks.length && Mark.sameSet(next.marks.slice(0, marks.length), marks)
     }
     return this.isMarkAhead(parent, index + 2, marks)
