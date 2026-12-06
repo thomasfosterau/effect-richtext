@@ -96,6 +96,10 @@ export {
   type MergeTypes,
   /** @since 0.1.0 */
   type PluginInput,
+  /** @since 0.5.0 */
+  requireRoles,
+  /** @since 0.5.0 */
+  type RequiredRoles,
   /** @since 0.1.0 */
   Priority,
   /** @since 0.1.0 */

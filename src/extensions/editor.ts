@@ -5,6 +5,7 @@
  * @since 0.1.0
  */
 import type * as Cause from "effect/Cause"
+import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Predicate from "effect/Predicate"
 import * as Rec from "effect/Record"
@@ -13,6 +14,7 @@ import type * as Scope from "effect/Scope"
 import { fromHTMLUnsafe } from "../Html.ts"
 import { attempt } from "../internal/attempt.ts"
 import {
+  type AnySchema,
   type Attrs,
   type AttrsOptional,
   type ChildNames,
@@ -29,7 +31,8 @@ import {
   type NodeJSON,
   type NodeNames,
   type NodeSpecOf,
-  type SchemaDefinitionError,
+  Role,
+  SchemaDefinitionError,
   type TextNode
 } from "../Model.ts"
 import {
@@ -53,6 +56,7 @@ import {
   type Extension,
   type ExtensionTypes,
   flatten,
+  type RequiredRoles,
   resolvePlugins
 } from "./extension.ts"
 
@@ -569,6 +573,40 @@ const parseContent = <Sc extends DocSchema<any, any>>(schema: Sc, content: Edito
 // -----------------------------------------------------------------------------
 
 /**
+ * The roles an extension requires that no type of its schema plays.
+ *
+ * @since 0.5.0
+ * @category type-level
+ */
+export type MissingRoles<T extends ExtensionTypes> = Exclude<RequiredRoles<T>, Role.RolesOf<SchemaOf<T>>>
+
+/**
+ * What `createEditor` checks statically: a property named for each
+ * required role no type plays, so the compiler reports "Property
+ * 'Missing role: link' is missing".
+ *
+ * @since 0.5.0
+ * @category type-level
+ */
+export type RoleCheck<T extends ExtensionTypes> = [RequiredRoles<T>] extends [never]
+  ? unknown
+  : [MissingRoles<T>] extends [never]
+    ? unknown
+    : { readonly [Id in MissingRoles<T> as `Missing role: ${Id}`]: true }
+
+const checkRoles = (schema: AnySchema, roles: ReadonlyArray<Role.Any>): Effect.Effect<void, SchemaDefinitionError> =>
+  Option.match(
+    Arr.findFirst(roles, (role) => {
+      const types = Role.typesOf(schema, role)
+      return Arr.isReadonlyArrayEmpty(types.nodes) && Arr.isReadonlyArrayEmpty(types.marks)
+    }),
+    {
+      onNone: () => Effect.void,
+      onSome: (role) => Effect.fail(new SchemaDefinitionError({ message: `Missing role: ${role.id}` }))
+    }
+  )
+
+/**
  * Create an editor from an extension: builds the schema from the merged
  * node and mark specs (ordered by priority, then declaration), resolves
  * the plugins (keymaps included, same order) and creates the initial
@@ -578,7 +616,7 @@ const parseContent = <Sc extends DocSchema<any, any>>(schema: Sc, content: Edito
  * @category constructors
  */
 export const createEditor = <T extends ExtensionTypes>(
-  extension: Extension<T>,
+  extension: Extension<T> & NoInfer<RoleCheck<T>>,
   options: EditorOptions<SchemaOf<T>> = {}
 ): Effect.Effect<Editor<T>, CreateEditorError | T["E"], T["R"]> =>
   // SAFETY: the plugins are the extension's, with its errors and requirements.
@@ -590,6 +628,7 @@ export const createEditor = <T extends ExtensionTypes>(
       SchemaOf<T>,
       SchemaDefinitionError
     >
+    yield* checkRoles(schema, flat.requires)
     const plugins: ReadonlyArray<AnyPlugin> = resolvePlugins(flat.plugins, schema)
     const content = options.doc
     const doc = content === undefined ? undefined : yield* attempt(() => parseContent(schema, content), isModelError)
@@ -612,7 +651,7 @@ export const createEditor = <T extends ExtensionTypes>(
  * @category constructors
  */
 export const createEditorUnsafe = <T extends ExtensionTypes & { readonly R: never }>(
-  extension: Extension<T>,
+  extension: Extension<T> & NoInfer<RoleCheck<T>>,
   options: EditorOptions<SchemaOf<T>> = {}
 ): Editor<T> =>
   // SAFETY: `T["R"]` is `never`.

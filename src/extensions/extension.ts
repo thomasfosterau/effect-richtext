@@ -102,7 +102,17 @@ export interface ExtensionTypes {
   readonly commands: CommandTypes
   readonly E: unknown
   readonly R: unknown
+  /** The ids of the roles the extension needs some type of the editor's schema to play (see `requireRoles`). */
+  readonly requires?: string
 }
+
+/**
+ * The ids of the roles an extension's types say it requires.
+ *
+ * @since 0.5.0
+ * @category type-level
+ */
+export type RequiredRoles<T> = T extends { readonly requires: infer Ids extends string } ? Ids : never
 
 /**
  * The types of an extension that contributes nothing.
@@ -135,6 +145,7 @@ export type MergeTypes<T extends ExtensionTypes> = {
   readonly commands: Cast<Types.Simplify<UnionToIntersection<T["commands"]>>, CommandTypes>
   readonly E: T["E"]
   readonly R: T["R"]
+  readonly requires: RequiredRoles<T>
 }
 
 /**
@@ -210,6 +221,8 @@ export type PluginInput =
 export interface ExtensionSpec {
   readonly nodes?: NodeSpecs
   readonly marks?: MarkSpecs
+  /** Roles some type of the editor's schema must play. */
+  readonly requires?: ReadonlyArray<Role.Any>
   readonly plugins?: ReadonlyArray<PluginInput>
   readonly keymap?: Bindings
   readonly commands?: CommandCreators
@@ -464,6 +477,21 @@ export const defineMarkRoles = <const Name extends string, const B extends Reado
 > => new Extension(Option.some({ marks: { [name]: { roles } } }), [], Option.none())
 
 /**
+ * Make an extension require roles: an editor whose schema has no type
+ * playing one of them doesn't compile, and `createEditor` fails with a
+ * `SchemaDefinitionError` naming it. Use it for plugins and commands
+ * that work on any schema through roles.
+ *
+ * @since 0.5.0
+ * @category combinators
+ */
+export const requireRoles = <T extends ExtensionTypes, const Rs extends ReadonlyArray<Role.Any>>(
+  roles: Rs,
+  extension: Extension<T>
+): Extension<T & { readonly requires: RequiredRoles<T> | Rs[number]["id"] }> =>
+  new Extension(Option.some({ requires: roles }), [extension], Option.none())
+
+/**
  * Define an extension adding plugins: a plugin, an array of plugins, or
  * a function creating them from the editor's schema.
  *
@@ -534,6 +562,7 @@ export type CommandsExtension<C extends CommandTypes, E = never, R = never> = Ex
  * @internal
  */
 export interface Flattened {
+  readonly requires: ReadonlyArray<Role.Any>
   readonly nodes: Record<string, NodeSpec>
   readonly marks: Record<string, MarkSpec>
   readonly plugins: ReadonlyArray<PluginInput>
@@ -618,6 +647,7 @@ export const flatten = (extension: AnyExtension): Flattened => {
   const facets = Arr.sort(collected, byPriorityDesc)
 
   return {
+    requires: Arr.flatMap(facets, ({ spec }) => spec.requires ?? []),
     nodes: mergeSpecs(Arr.map(facets, ({ spec }) => spec.nodes ?? {})),
     marks: mergeSpecs(Arr.map(facets, ({ spec }) => spec.marks ?? {})),
     plugins: Arr.flatMap(facets, ({ spec }) => spec.plugins ?? []),

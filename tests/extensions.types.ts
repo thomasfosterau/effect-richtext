@@ -22,10 +22,12 @@ import {
   type ExtensionCommands,
   type ExtensionMarks,
   type ExtensionNodes,
+  type RequiredRoles,
+  requireRoles,
   type TypesOf,
   union
 } from "@thomasfosterau/effect-richtext/Extensions"
-import type { Mark, Node as PMNode, NodeNames } from "@thomasfosterau/effect-richtext/Model"
+import { type Mark, type Node as PMNode, type NodeNames, Role } from "@thomasfosterau/effect-richtext/Model"
 import { type Command, Plugin, type Transaction } from "@thomasfosterau/effect-richtext/State"
 import type { Equals, Expect } from "./utils/types.ts"
 
@@ -202,3 +204,10 @@ const note = noteEditor.nodes.note({ id: "a" }, "text")
 void noteEditor.nodes.note()
 
 export { doc, image, link, note, pluginProgram, userProgram }
+
+// An extension that requires a role compiles only with a schema whose types play it.
+const needsLinks = requireRoles([Role.link], defineCommands({}))
+export type NeedsLinks = Expect<Equals<RequiredRoles<TypesOf<typeof needsLinks>>, "link">>
+createEditorUnsafe(union(defineBasicExtension(), needsLinks))
+// @ts-expect-error Missing role: link
+createEditorUnsafe(union(defineDoc(), defineText(), defineParagraph(), needsLinks))
