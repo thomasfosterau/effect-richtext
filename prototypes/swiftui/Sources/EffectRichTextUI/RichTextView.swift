@@ -1,5 +1,6 @@
 #if canImport(SwiftUI)
 import EffectRichText
+import EffectRichTextFixtures
 import SwiftUI
 
 /// A read-only view of an effect-richtext document. Blocks are SwiftUI views; each textblock's inline
@@ -164,7 +165,11 @@ struct RichTextView_Previews: PreviewProvider {
     let schema = try! DocumentSchema(json: Fixtures.data("manifest"))
     let doc = try! JSONDecoder().decode(DocNode.self, from: Fixtures.data("doc"))
     var renderer = DocumentRenderer(schema: schema)
-    renderer.roles.projections[.link] = ["note_link": { attrs in ["href": .string("/notes/" + (attrs["noteId"]?.stringValue ?? ""))] }]
+    let noteLink: (Attrs) -> Attrs = { attrs in
+      let id = attrs["noteId"]?.stringValue ?? ""
+      return ["href": .string("/notes/" + id)]
+    }
+    renderer.roles.projections[.link] = ["note_link": noteLink]
     return ScrollView { RichTextView(doc: doc, renderer: renderer).padding() }
   }
 }
