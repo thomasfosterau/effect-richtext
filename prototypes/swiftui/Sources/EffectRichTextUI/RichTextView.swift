@@ -33,6 +33,18 @@ extension DocumentRenderer {
   }
 }
 
+private struct ScrollsCodeBlocksKey: EnvironmentKey {
+  static let defaultValue = true
+}
+
+public extension EnvironmentValues {
+  /// Whether code blocks scroll sideways (the default) or wrap. `ImageRenderer` draws no `ScrollView`.
+  var scrollsCodeBlocks: Bool {
+    get { self[ScrollsCodeBlocksKey.self] }
+    set { self[ScrollsCodeBlocksKey.self] = newValue }
+  }
+}
+
 struct BlockList: View {
   let parent: DocNode
   let contentStart: Int
@@ -53,7 +65,11 @@ struct BlockView: View {
   let position: Int
   let renderer: DocumentRenderer
 
-  var inlineText: Text { Text(renderer.inline.render(node, contentStart: position + 1)) }
+  @Environment(\.scrollsCodeBlocks) var scrollsCodeBlocks
+
+  var inlineText: some View {
+    Text(renderer.inline.render(node, contentStart: position + 1)).fixedSize(horizontal: false, vertical: true)
+  }
 
   var body: some View {
     // Recursion through BlockList needs a concrete type.
@@ -67,15 +83,21 @@ struct BlockView: View {
     case let .heading(level):
       inlineText.font(Self.headingFont(level)).bold()
     case .codeBlock:
-      ScrollView(.horizontal) {
-        inlineText.font(.system(.body, design: .monospaced)).padding(10)
+      Group {
+        if scrollsCodeBlocks {
+          ScrollView(.horizontal) { inlineText.padding(10) }
+        } else {
+          inlineText.padding(10).frame(maxWidth: .infinity, alignment: .leading)
+        }
       }
+      .font(.system(.body, design: .monospaced))
       .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
     case .blockquote:
       HStack(alignment: .top, spacing: 10) {
         Rectangle().fill(Color.secondary.opacity(0.5)).frame(width: 3)
         children.foregroundStyle(.secondary)
       }
+      .fixedSize(horizontal: false, vertical: true)
     case .bulletList:
       list { _ in "•" }
     case let .orderedList(start):

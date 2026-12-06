@@ -21,6 +21,7 @@ MainActor.assumeIsolated {
     .frame(width: 560)
     .background(Color.white)
     .environment(\.colorScheme, .light)
+    .environment(\.scrollsCodeBlocks, false)
   let image = ImageRenderer(content: view)
   image.scale = 2
   guard let tiff = image.nsImage?.tiffRepresentation,
