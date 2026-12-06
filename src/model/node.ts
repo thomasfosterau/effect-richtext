@@ -19,7 +19,17 @@ import { Fragment, type NodeVisitor } from "./fragment.ts"
 import { Mark, type MarkJSON } from "./mark.ts"
 import { replace, Slice } from "./replace.ts"
 import { ResolvedPos } from "./resolvedpos.ts"
-import type { AnySchema, Attrs, ChildNames, MarkType, NodeAttrs, NodeNames, NodeType } from "./schema.ts"
+import type {
+  AnySchema,
+  Attrs,
+  ChildNames,
+  MarkType,
+  NodeAttrs,
+  NodeGroupNames,
+  NodeNames,
+  NodesInGroup,
+  NodeType
+} from "./schema.ts"
 
 const emptyAttrs: Attrs = Object.create(null)
 
@@ -119,6 +129,11 @@ export class Node<Sc extends AnySchema = AnySchema, out N extends NodeNames<Sc> 
   is<K extends NodeNames<Sc>>(...names: ReadonlyArray<K>): this is Node<Sc, K> {
     const all: ReadonlyArray<string> = names
     return all.indexOf(this.type.name) > -1
+  }
+
+  /** Whether this node's type is part of the given group, narrowing it to the group's types. */
+  isInGroup<G extends NodeGroupNames<Sc>>(group: G): this is Node<Sc, Extract<N, NodesInGroup<Sc, G>>> {
+    return this.type.groups.indexOf(group) > -1
   }
 
   /** Narrow this node to a text node. */

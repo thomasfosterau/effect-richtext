@@ -64,8 +64,12 @@ export {
   defineExtension,
   /** @since 0.1.0 */
   defineKeymap,
+  /** @since 0.5.0 */
+  defineMarkRoles,
   /** @since 0.1.0 */
   defineMarkSpec,
+  /** @since 0.5.0 */
+  defineNodeRoles,
   /** @since 0.1.0 */
   defineNodeSpec,
   /** @since 0.1.0 */

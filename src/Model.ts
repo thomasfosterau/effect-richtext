@@ -47,6 +47,8 @@ export * as Migration from "./model/migration.ts"
 export * from "./model/node.ts"
 /** @since 0.1.0 */
 export * from "./model/replace.ts"
+/** @since 0.5.0 */
+export * as Role from "./model/role.ts"
 /** @since 0.1.0 */
 export * from "./model/resolvedpos.ts"
 /** @since 0.1.0 */

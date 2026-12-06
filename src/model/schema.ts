@@ -35,6 +35,7 @@ import { Fragment } from "./fragment.ts"
 import * as json from "./json.ts"
 import { Mark } from "./mark.ts"
 import { Node, TextNode } from "./node.ts"
+import { type Binding, checkKinds, type PlayedRoles, resolve as resolveRoles } from "./role.ts"
 
 // -----------------------------------------------------------------------------
 // Spec types
@@ -145,6 +146,8 @@ export interface NodeSpec {
   readonly leafText?: (node: Node<any, any>) => string
   /** Marks this (inline leaf) node as the schema's linebreak equivalent. */
   readonly linebreakReplacement?: boolean
+  /** The roles this node type plays (see `Role.play`). */
+  readonly roles?: ReadonlyArray<Binding>
   /** Node specs may include arbitrary extra properties. */
   readonly [key: string]: unknown
 }
@@ -172,6 +175,8 @@ export interface MarkSpec {
   readonly toDOM?: (mark: Mark<any, any>, inline: boolean) => DOMOutputSpec
   /** DOM parser rules for this mark type. */
   readonly parseDOM?: ReadonlyArray<ParseRule>
+  /** The roles this mark type plays (see `Role.play`). */
+  readonly roles?: ReadonlyArray<Binding>
   /** Mark specs may include arbitrary extra properties. */
   readonly [key: string]: unknown
 }
@@ -325,6 +330,46 @@ export type ResolveRefs<Sc, R extends string> = string extends R
   : {
       [C in NodeNames<Sc>]: C extends R ? C : [GroupsOf<NodeSpecOf<Sc, C>> & R] extends [never] ? never : C
     }[NodeNames<Sc>]
+
+/**
+ * The names of the groups a schema's node specs declare. `string` for a
+ * schema whose node names are not known statically.
+ *
+ * @since 0.5.0
+ * @category type-level
+ */
+export type NodeGroupNames<Sc> =
+  string extends NodeNames<Sc> ? string : { [K in NodeNames<Sc>]: GroupsOf<NodeSpecOf<Sc, K>> }[NodeNames<Sc>]
+
+/**
+ * The names of the groups a schema's mark specs declare. `string` for a
+ * schema whose mark names are not known statically.
+ *
+ * @since 0.5.0
+ * @category type-level
+ */
+export type MarkGroupNames<Sc> =
+  string extends MarkNames<Sc> ? string : { [K in MarkNames<Sc>]: GroupsOf<MarkSpecOf<Sc, K>> }[MarkNames<Sc>]
+
+/**
+ * A schema's node types by group, in schema order.
+ *
+ * @since 0.5.0
+ * @category type-level
+ */
+export type NodeGroups<Sc extends AnySchema> = {
+  readonly [G in NodeGroupNames<Sc>]: ReadonlyArray<NodeType<Sc, NodesInGroup<Sc, G>>>
+}
+
+/**
+ * A schema's mark types by group, in schema order.
+ *
+ * @since 0.5.0
+ * @category type-level
+ */
+export type MarkGroups<Sc extends AnySchema> = {
+  readonly [G in MarkGroupNames<Sc>]: ReadonlyArray<MarkType<Sc, MarksInGroup<Sc, G>>>
+}
 
 /**
  * The names of node types in schema `Sc` that belong to group `G`.
@@ -792,6 +837,8 @@ export function checkAttrs(attrs: Record<string, Attribute>, values: Attrs, type
 export class NodeType<Sc extends AnySchema = AnySchema, out N extends NodeNames<Sc> = NodeNames<Sc>> {
   /** @internal */
   readonly groups: ReadonlyArray<string>
+  /** The roles this node type plays, directly or through roles that extend them, by role id. */
+  readonly roles: PlayedRoles
   /** @internal */
   readonly attrs: Record<string, Attribute>
   /** @internal */
@@ -819,6 +866,7 @@ export class NodeType<Sc extends AnySchema = AnySchema, out N extends NodeNames<
     readonly spec: NodeSpecOf<Sc, N> & NodeSpec
   ) {
     this.groups = spec.group ? spec.group.split(" ") : []
+    this.roles = resolveRoles(name, spec.roles)
     this.attrs = initAttrs(name, spec.attrs)
     this.defaultAttrs = defaultAttrs(this.attrs)
     this.identityAttrs = identityAttrs(this.attrs)
@@ -846,8 +894,8 @@ export class NodeType<Sc extends AnySchema = AnySchema, out N extends NodeNames<
     return this.isLeaf || !!this.spec.atom
   }
 
-  /** Return true when this node type is part of the given group. */
-  isInGroup(group: string): boolean {
+  /** Return true when this node type is part of the given group, narrowing it to the group's types. */
+  isInGroup<G extends NodeGroupNames<Sc>>(group: G): this is NodeType<Sc, Extract<N, NodesInGroup<Sc, G>>> {
     return this.groups.indexOf(group) > -1
   }
 
@@ -1119,6 +1167,10 @@ export class MarkType<Sc extends AnySchema = AnySchema, out M extends MarkNames<
   excluded!: ReadonlyArray<MarkType<Sc>>
   /** @internal */
   readonly instance: Option.Option<Mark<Sc, M>>
+  /** @internal */
+  readonly groups: ReadonlyArray<string>
+  /** The roles this mark type plays, directly or through roles that extend them, by role id. */
+  readonly roles: PlayedRoles
 
   /** @internal */
   constructor(
@@ -1134,6 +1186,14 @@ export class MarkType<Sc extends AnySchema = AnySchema, out M extends MarkNames<
     this.attrs = initAttrs(name, spec.attrs)
     this.identityAttrs = identityAttrs(this.attrs)
     this.instance = Option.map(defaultAttrs(this.attrs), (defaults) => this.build(defaults))
+    this.groups = spec.group ? spec.group.split(" ") : []
+    this.roles = resolveRoles(name, spec.roles)
+    checkKinds(this.roles, { isMark: true, isInline: true, isTextblock: false }, name)
+  }
+
+  /** Return true when this mark type is part of the given group, narrowing it to the group's types. */
+  isInGroup<G extends MarkGroupNames<Sc>>(group: G): this is MarkType<Sc, Extract<M, MarksInGroup<Sc, G>>> {
+    return this.groups.indexOf(group) > -1
   }
 
   /**
@@ -1209,6 +1269,15 @@ export class MarkType<Sc extends AnySchema = AnySchema, out M extends MarkNames<
 // DocSchema
 // -----------------------------------------------------------------------------
 
+// Types by the groups they name, in the order given.
+const byGroup = <T extends { readonly groups: ReadonlyArray<string> }>(
+  types: ReadonlyArray<T>
+): Readonly<Record<string, ReadonlyArray<T>>> => {
+  const groups: Record<string, Array<T>> = Object.create(null)
+  types.forEach((type) => type.groups.forEach((group) => (groups[group] ??= []).push(type)))
+  return groups
+}
+
 type NodeTypes<Sc extends AnySchema, N extends NodeSpecs> = {
   readonly [K in keyof N & string]: NodeType<Sc, K>
 }
@@ -1273,6 +1342,12 @@ export class DocSchema<N extends NodeSpecs = NodeSpecs, M extends MarkSpecs = Ma
   readonly nodes: NodeTypes<DocSchema<N, M>, N> & Readonly<Partial<Record<string, NodeType<DocSchema<N, M>>>>>
   /** A map from mark names to mark type objects. */
   readonly marks: MarkTypes<DocSchema<N, M>, M> & Readonly<Partial<Record<string, MarkType<DocSchema<N, M>>>>>
+  /** The schema's node types by group, in schema order. */
+  readonly groups: NodeGroups<DocSchema<N, M>> &
+    Readonly<Partial<Record<string, ReadonlyArray<NodeType<DocSchema<N, M>>>>>>
+  /** The schema's mark types by group, in schema order. */
+  readonly markGroups: MarkGroups<DocSchema<N, M>> &
+    Readonly<Partial<Record<string, ReadonlyArray<MarkType<DocSchema<N, M>>>>>>
   /** The linebreak replacement node defined in this schema, if any. */
   readonly linebreakReplacement: Option.Option<NodeType<DocSchema<N, M>>>
   /** The type of the default top node for this schema. */
@@ -1319,6 +1394,7 @@ export class DocSchema<N extends NodeSpecs = NodeSpecs, M extends MarkSpecs = Ma
       type.contentMatch = ContentMatch.compile(Option.fromUndefinedOr(type.spec.content), nodes, prop)
 
       type.inlineContent = type.contentMatch.inlineContent
+      checkKinds(type.roles, { isMark: false, isInline: type.isInline, isTextblock: type.isTextblock }, prop)
       if (type.spec.linebreakReplacement) {
         if (Option.isSome(linebreak)) throw new SchemaDefinitionError({ message: "Multiple linebreak nodes defined" })
         if (!type.isInline || !type.isLeaf) {
@@ -1341,6 +1417,12 @@ export class DocSchema<N extends NodeSpecs = NodeSpecs, M extends MarkSpecs = Ma
     })
     this.linebreakReplacement = linebreak
     this.topNodeType = topNodeType
+    // SAFETY: each group holds the types whose specs name it.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    this.groups = byGroup(Rec.values(nodes)) as DocSchema<N, M>["groups"]
+    // SAFETY: as above.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    this.markGroups = byGroup(Rec.values(marks)) as DocSchema<N, M>["markGroups"]
   }
 
   /**
