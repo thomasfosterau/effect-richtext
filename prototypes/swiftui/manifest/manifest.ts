@@ -1,10 +1,12 @@
 // Prototype: describe a DocSchema as a JSON "schema manifest" that a
 // native renderer (Swift, Kotlin, C#) can load at runtime. Not part of
 // the package; see ../README.md.
+import * as Arr from "effect/Array"
 import * as Option from "effect/Option"
 import * as S from "effect/Schema"
 import { identity } from "effect/Function"
-import type { AnySchema, ContentMatch, MarkType, NodeType, Role } from "../../../src/Model.ts"
+import type { AnySchema, ContentMatch, Mark, MarkType, Node, NodeJSON, NodeType } from "../../../src/Model.ts"
+import { Role } from "../../../src/Model.ts"
 
 type Json = null | boolean | number | string | ReadonlyArray<Json> | { readonly [k: string]: Json }
 
@@ -199,5 +201,47 @@ export const toManifest = (schema: AnySchema): SchemaManifest => {
       // Views hold `Option`s; describe their JSON encoding.
       view: jsonSchemaOf(S.toCodecJson(role.view))
     }))
+  }
+}
+
+// A role view as JSON: `Option` fields become their value or null, the
+// shape the Android and Windows prototypes also read.
+const viewJSON = (view: Role.AnyView): Json =>
+  Object.fromEntries(
+    Object.entries(view).map(([key, value]) => [
+      key,
+      (Option.isOption(value) ? Option.getOrNull(value) : value) as Json
+    ])
+  )
+
+const rolesJSON = (carrier: Node | Mark): Record<string, Json> | undefined => {
+  const entries = Object.values(carrier.type.roles).flatMap(({ role }) =>
+    Arr.fromOption(Option.map(Role.get(carrier, role), (view) => [role.id, viewJSON(view)] as const))
+  )
+  return entries.length ? Object.fromEntries(entries) : undefined
+}
+
+/**
+ * A document's JSON for rendering: `toJSON` plus, on each node and mark
+ * that plays roles, `roles` mapping each role id to its view. A derived
+ * copy: never store it, and strip `roles` before reading it back.
+ */
+export const toRenderJSON = (node: Node): NodeJSON & { readonly roles?: Record<string, Json> } => {
+  const json = node.toJSON()
+  const roles = rolesJSON(node)
+  const content: Array<ReturnType<typeof toRenderJSON>> = []
+  node.forEach((child) => content.push(toRenderJSON(child)))
+  return {
+    ...json,
+    ...(roles ? { roles } : {}),
+    ...(content.length ? { content } : {}),
+    ...(json.marks
+      ? {
+          marks: node.marks.map((mark) => {
+            const markRoles = rolesJSON(mark)
+            return { ...mark.toJSON(), ...(markRoles ? { roles: markRoles } : {}) }
+          })
+        }
+      : {})
   }
 }

@@ -7,13 +7,19 @@ public struct DocNode: Codable, Hashable, Sendable {
   public var content: [DocNode]?
   public var marks: [DocMark]?
   public var text: String?
+  /// Role views computed by TypeScript (`toRenderJSON`), by role id. Absent in stored documents.
+  public var roles: [String: Attrs]?
 
-  public init(type: String, attrs: Attrs? = nil, content: [DocNode]? = nil, marks: [DocMark]? = nil, text: String? = nil) {
+  public init(
+    type: String, attrs: Attrs? = nil, content: [DocNode]? = nil, marks: [DocMark]? = nil, text: String? = nil,
+    roles: [String: Attrs]? = nil
+  ) {
     self.type = type
     self.attrs = attrs
     self.content = content
     self.marks = marks
     self.text = text
+    self.roles = roles
   }
 
   public var children: [DocNode] { content ?? [] }
@@ -37,9 +43,12 @@ public struct DocNode: Codable, Hashable, Sendable {
 public struct DocMark: Codable, Hashable, Sendable {
   public var type: String
   public var attrs: Attrs?
+  /// Role views computed by TypeScript, by role id.
+  public var roles: [String: Attrs]?
 
-  public init(type: String, attrs: Attrs? = nil) {
+  public init(type: String, attrs: Attrs? = nil, roles: [String: Attrs]? = nil) {
     self.type = type
     self.attrs = attrs
+    self.roles = roles
   }
 }

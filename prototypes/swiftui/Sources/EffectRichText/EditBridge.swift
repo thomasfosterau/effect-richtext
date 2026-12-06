@@ -72,6 +72,8 @@ public enum EditBridge {
   private static func marks(in rendered: AttributedString, before offset: Int) -> [DocMark] {
     guard offset > 0 else { return [] }
     let index = rendered.characters.index(rendered.startIndex, offsetBy: offset - 1)
-    return rendered[index ..< rendered.characters.index(after: index)].runs.first?[DocMarksAttribute.self] ?? []
+    let marks = rendered[index ..< rendered.characters.index(after: index)].runs.first?[DocMarksAttribute.self] ?? []
+    // Role views are render-only; steps carry stored JSON.
+    return marks.map { DocMark(type: $0.type, attrs: $0.attrs) }
   }
 }

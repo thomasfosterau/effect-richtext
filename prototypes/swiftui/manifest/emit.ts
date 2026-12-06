@@ -7,7 +7,7 @@ import { Content, DocSchema, Role } from "../../../src/Model.ts"
 import { marks, nodes } from "../../../src/SchemaBasic.ts"
 import { addListNodes } from "../../../src/SchemaList.ts"
 import { tableNodes } from "../../../src/Tables.ts"
-import { toManifest } from "./manifest.ts"
+import { toManifest, toRenderJSON } from "./manifest.ts"
 
 // An app-defined inline atom that is "really" a link, with a custom projection.
 const noteLink = Role.make("website/note-link", {
@@ -109,3 +109,4 @@ const out = new URL("../Sources/EffectRichTextFixtures/Resources/", import.meta.
 mkdirSync(out, { recursive: true })
 writeFileSync(new URL("manifest.json", out), JSON.stringify(toManifest(schema), null, 2) + "\n")
 writeFileSync(new URL("doc.json", out), JSON.stringify(doc.toJSON(), null, 2) + "\n")
+writeFileSync(new URL("doc.render.json", out), JSON.stringify(toRenderJSON(doc), null, 2) + "\n")

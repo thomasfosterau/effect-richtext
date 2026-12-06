@@ -74,6 +74,16 @@ final class EffectRichTextTests: XCTestCase {
     XCTAssertEqual(text[range].runs.first?.link, URL(string: "/notes/abc"))
   }
 
+  func testRenderJSONCarriesViewsNativeCodeCannotProject() throws {
+    let rendered = try JSONDecoder().decode(DocNode.self, from: Fixtures.data("doc.render"))
+    XCTAssertEqual(schema.validate(rendered), [])
+    let paragraph = renderer.children(of: rendered, contentStart: 0)[1]
+    let text = renderer.inline.render(paragraph.node, contentStart: paragraph.position + 1)
+    let range = try XCTUnwrap(text.range(of: "Roles"))
+    XCTAssertEqual(text[range].runs.first?.link, URL(string: "/notes/abc"))
+    XCTAssertEqual(paragraph.node.children.first { $0.type == "note_link" }?.roles?["link"]?["title"], .string("Roles"))
+  }
+
   func testRunsCarryDocumentPositions() throws {
     // doc content starts at 0; the heading's 23 characters make it 25 long.
     XCTAssertEqual(paragraph.position, 25)

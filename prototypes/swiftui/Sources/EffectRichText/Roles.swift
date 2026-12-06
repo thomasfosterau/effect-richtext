@@ -34,12 +34,13 @@ public struct RoleViews {
     self.schema = schema
   }
 
+  /// A node's view of a role: the one TypeScript embedded in render JSON, else projected here.
   public func view(_ role: RoleID, of node: DocNode) -> Attrs? {
-    view(role, typeName: node.type, attrs: schema.attrs(of: node))
+    node.roles?[role.rawValue] ?? view(role, typeName: node.type, attrs: schema.attrs(of: node))
   }
 
   public func view(_ role: RoleID, of mark: DocMark) -> Attrs? {
-    view(role, typeName: mark.type, attrs: schema.attrs(of: mark))
+    mark.roles?[role.rawValue] ?? view(role, typeName: mark.type, attrs: schema.attrs(of: mark))
   }
 
   public func plays(_ typeName: String, _ role: RoleID) -> Bool {
