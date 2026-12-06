@@ -27,7 +27,7 @@ import {
 } from "../State.ts"
 import type { Mappable } from "../Transform.ts"
 import { Decoration, DecorationSet } from "../View.ts"
-import { isCellNode, roleOf } from "./schema.ts"
+import { hasRole, isCellNode, roleOf } from "./schema.ts"
 import { cellAttrs, cellAt, TableMap } from "./tablemap.ts"
 import { cellAfter, fillCell, inSameTable, pointsAtCell, removeColSpan } from "./util.ts"
 
@@ -289,8 +289,8 @@ export class CellBookmark<Sc extends AnySchema = AnySchema> implements Selection
     const $anchorCell = doc.resolveUnsafe(this.anchor)
     const $headCell = doc.resolveUnsafe(this.head)
     if (
-      $anchorCell.parent.type.spec.tableRole === "row" &&
-      $headCell.parent.type.spec.tableRole === "row" &&
+      hasRole($anchorCell.parent, "row") &&
+      hasRole($headCell.parent, "row") &&
       $anchorCell.index() < $anchorCell.parent.childCount &&
       $headCell.index() < $headCell.parent.childCount &&
       inSameTable($anchorCell, $headCell)

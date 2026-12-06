@@ -7,7 +7,7 @@ import { type Command, type EditorState, TextSelection, type Transaction } from 
 import type { EditorView } from "../View.ts"
 import { CellSelection } from "./cellselection.ts"
 import { moveColumn, moveRow } from "./move.ts"
-import { roleOf, type TableRole, tableNodeTypes } from "./schema.ts"
+import { hasRole, roleOf, type TableRole, tableNodeTypes } from "./schema.ts"
 import { cellAttrs, cellAt, type Rect, TableMap } from "./tablemap.ts"
 import {
   addColSpan,
@@ -712,7 +712,7 @@ export const goToNextCell = (direction: Direction): Command =>
 export const deleteTable: Command = syncCommand((state, dispatch) => {
   const $pos = state.selection.$anchor
   for (let d = $pos.depth; d > 0; d--) {
-    if ($pos.node(d).type.spec.tableRole === "table") {
+    if (hasRole($pos.node(d), "table")) {
       if (dispatch) dispatch(state.tr.deleteUnsafe($pos.beforeUnsafe(d), $pos.afterUnsafe(d)).scrollIntoView())
       return true
     }

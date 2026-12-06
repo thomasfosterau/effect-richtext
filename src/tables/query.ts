@@ -3,6 +3,7 @@ import * as Option from "effect/Option"
 import type { Node, ResolvedPos } from "../Model.ts"
 import type { Selection } from "../State.ts"
 import { CellSelection } from "./cellselection.ts"
+import { hasRole } from "./schema.ts"
 import { cellAt, TableMap } from "./tablemap.ts"
 import { cellAround, cellNear, inSameTable } from "./util.ts"
 
@@ -29,7 +30,7 @@ export interface FindNodeResult {
 export const findTable = ($pos: ResolvedPos<any>): Option.Option<FindNodeResult> => {
   for (let depth = $pos.depth; depth >= 0; depth--) {
     const node = $pos.node(depth)
-    if (node.type.spec.tableRole === "table") {
+    if (hasRole(node, "table")) {
       return Option.some({ node, pos: depth === 0 ? 0 : $pos.beforeUnsafe(depth), start: $pos.start(depth), depth })
     }
   }

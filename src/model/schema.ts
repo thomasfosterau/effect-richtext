@@ -35,7 +35,7 @@ import { Fragment } from "./fragment.ts"
 import * as json from "./json.ts"
 import { Mark } from "./mark.ts"
 import { Node, TextNode } from "./node.ts"
-import { type Binding, checkKinds, type PlayedRoles, resolve as resolveRoles } from "./role.ts"
+import { type Binding, checkKinds, type PlayedRoles, resolve as resolveRoles, specBindings } from "./role.ts"
 
 // -----------------------------------------------------------------------------
 // Spec types
@@ -866,7 +866,7 @@ export class NodeType<Sc extends AnySchema = AnySchema, out N extends NodeNames<
     readonly spec: NodeSpecOf<Sc, N> & NodeSpec
   ) {
     this.groups = spec.group ? spec.group.split(" ") : []
-    this.roles = resolveRoles(name, spec.roles)
+    this.roles = resolveRoles(name, specBindings(spec))
     this.attrs = initAttrs(name, spec.attrs)
     this.defaultAttrs = defaultAttrs(this.attrs)
     this.identityAttrs = identityAttrs(this.attrs)

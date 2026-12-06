@@ -391,6 +391,15 @@ export type BindingIds<B> = B extends ReadonlyArray<infer X> ? (X extends Bindin
 type SpecRoleIds<Spec> =
   | (Spec extends { readonly roles: infer B } ? BindingIds<B> : never)
   | (Spec extends AddedRoles<infer Ids> ? Ids : never)
+  | (Spec extends { readonly tableRole: infer T extends keyof TableRoleIds } ? TableRoleIds[T] : never)
+
+// The role ids a prosemirror-tables `tableRole` stands for.
+interface TableRoleIds {
+  readonly table: "table"
+  readonly row: "table_row"
+  readonly cell: "table_cell"
+  readonly header_cell: "table_header"
+}
 
 /**
  * The names of the node types in schema `Sc` that play role `R`.
@@ -760,3 +769,78 @@ export const emphasis = make("emphasis", { kind: "mark", view: S.Struct({}) })
  * @category catalog
  */
 export const code = make("code", { kind: "mark", view: S.Struct({}) })
+
+const cellView = S.Struct({ colspan: S.Int, rowspan: S.Int, colwidth: S.Option(S.Array(S.Int)) })
+
+/**
+ * A table: a block holding `tableRow`s.
+ *
+ * @since 0.5.0
+ * @category catalog
+ */
+export const table = make("table", { kind: "block", view: S.Struct({}) })
+
+/**
+ * A row of a table, holding `tableCell`s and `tableHeader`s.
+ *
+ * @since 0.5.0
+ * @category catalog
+ */
+export const tableRow = make("table_row", { kind: "block", view: S.Struct({}) })
+
+/**
+ * A table cell, with the columns and rows it spans and its column
+ * widths, if set.
+ *
+ * @since 0.5.0
+ * @category catalog
+ */
+export const tableCell = make("table_cell", { kind: "block", view: cellView })
+
+/**
+ * A table header cell (see `tableCell`).
+ *
+ * @since 0.5.0
+ * @category catalog
+ */
+export const tableHeader = make("table_header", { kind: "block", view: cellView })
+
+const readCell = (attrs: Attrs) => ({
+  colspan: attrs.colspan,
+  rowspan: attrs.rowspan,
+  colwidth: Option.fromNullOr(attrs.colwidth)
+})
+
+const writeCell = (view: (typeof cellView)["Type"]): Attrs => ({
+  colspan: view.colspan,
+  rowspan: view.rowspan,
+  colwidth: Option.getOrNull(view.colwidth)
+})
+
+const tableRoleBindings = {
+  table: play(table),
+  row: play(tableRow),
+  cell: play(tableCell, { set: writeCell, get: readCell }),
+  header_cell: play(tableHeader, { set: writeCell, get: readCell })
+} satisfies Readonly<Record<string, Binding>>
+
+const isTableRoleName = (u: unknown): u is keyof typeof tableRoleBindings =>
+  u === "table" || u === "row" || u === "cell" || u === "header_cell"
+
+/**
+ * A spec's bindings, with the table role its `tableRole` names (as
+ * prosemirror-tables specs do), unless it plays that role already.
+ *
+ * @internal
+ */
+export const specBindings = (spec: {
+  readonly roles?: ReadonlyArray<Binding>
+  readonly tableRole?: unknown
+}): ReadonlyArray<Binding> => {
+  const roles = spec.roles ?? []
+  const fromTableRole = isTableRoleName(spec.tableRole) ? Option.some(tableRoleBindings[spec.tableRole]) : Option.none()
+  return Option.match(fromTableRole, {
+    onNone: () => roles,
+    onSome: (binding) => (roles.some((b) => b.role.id === binding.role.id) ? roles : [...roles, binding])
+  })
+}
