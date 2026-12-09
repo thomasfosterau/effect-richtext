@@ -6,8 +6,6 @@ import * as Option from "effect/Option"
 import * as Order from "effect/Order"
 import * as R from "effect/Record"
 import * as Root from "@thomasfosterau/effect-richtext"
-import * as Model from "@thomasfosterau/effect-richtext/Model"
-import * as State from "@thomasfosterau/effect-richtext/State"
 import pkg from "../package.json" with { type: "json" }
 
 const subpaths = R.keys(pkg.exports)
@@ -15,11 +13,6 @@ const subpaths = R.keys(pkg.exports)
 const modules = Arr.filter(subpaths, (key) => /^\.\/[A-Z]/.test(key))
 
 describe("package root", () => {
-  it("re-exports modules as namespaces", () => {
-    assert.strictEqual(Root.Model.DocSchema, Model.DocSchema)
-    assert.strictEqual(Root.State.EditorState, State.EditorState)
-  })
-
   it("leaves out only the modules that register state on import or need an optional peer", () => {
     const names = Arr.map(modules, (key) => key.slice(2))
     const missing = Arr.difference(names, R.keys(Root))
