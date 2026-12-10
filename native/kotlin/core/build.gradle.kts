@@ -12,7 +12,7 @@ kotlin {
 
     android {
         namespace = "io.github.thomasfosterau.effectrichtext.core"
-        compileSdk = 36
+        compileSdk = 37
         minSdk = 24
     }
 

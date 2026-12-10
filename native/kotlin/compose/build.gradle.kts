@@ -13,7 +13,7 @@ kotlin {
 
     android {
         namespace = "io.github.thomasfosterau.effectrichtext.compose"
-        compileSdk = 36
+        compileSdk = 37
         minSdk = 24
     }
 
@@ -27,11 +27,10 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
-        val desktopTest by getting {
+        named("desktopTest") {
             resources.srcDir(rootDir.resolve("fixtures"))
             dependencies {
                 implementation(libs.compose.ui.test)
-                implementation(compose.desktop.currentOs)
             }
         }
     }
