@@ -26,9 +26,22 @@ public static class Program
     }
 }
 
-sealed partial class App(string[] args) : Application
+sealed partial class App : Application
 {
+    readonly string[] args;
     Window? window;
+
+    public App(string[] args)
+    {
+        this.args = args;
+        // In snapshot mode, record a crash next to the snapshot so CI can print it.
+        if (args.Length == 2 && args[0] == "--snapshot")
+        {
+            var log = args[1] + ".log";
+            UnhandledException += (_, e) => File.AppendAllText(log, $"{e.Message}\n{e.Exception}\n");
+            AppDomain.CurrentDomain.UnhandledException += (_, e) => File.AppendAllText(log, $"{e.ExceptionObject}\n");
+        }
+    }
 
     protected override void OnLaunched(LaunchActivatedEventArgs e)
     {

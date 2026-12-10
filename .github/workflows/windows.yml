@@ -63,6 +63,8 @@ jobs:
           $out = Join-Path $env:RUNNER_TEMP snapshot.png
           $p = Start-Process $exe.FullName -ArgumentList '--snapshot', $out -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "The viewer did not exit." }
+          if (Test-Path "$out.log") { Get-Content "$out.log" }
+          Get-ChildItem $exe.Directory -Filter *.pri | ForEach-Object { "Found $($_.Name)" }
           if (-not (Test-Path $out)) { throw "The viewer wrote no snapshot (exit code $($p.ExitCode))." }
           "-----BEGIN SNAPSHOT-----"
           $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($out))
