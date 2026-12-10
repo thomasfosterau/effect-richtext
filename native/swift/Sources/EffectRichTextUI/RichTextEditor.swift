@@ -27,7 +27,7 @@ public struct RichTextEditor {
     self.styler = styler
   }
 
-  public func makeCoordinator() -> Coordinator { Coordinator(self) }
+  @MainActor public func makeCoordinator() -> Coordinator { Coordinator(self) }
 
   @MainActor
   public final class Coordinator: NSObject {
