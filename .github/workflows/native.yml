@@ -1,0 +1,120 @@
+name: Native
+
+# Keeps the native packages in step with the TypeScript core
+# (native/README.md): native/fixtures must be what the core generates, and
+# each package under native/ must pass its tests against them. A package's
+# job runs once its directory exists.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - ".github/workflows/native.yml"
+      - "native/**"
+      - "src/**"
+      - "tests/native/**"
+      - "tests/transform/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "vite.config.ts"
+  push:
+    branches: [trunk]
+  workflow_dispatch:
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' }}
+
+permissions: {}
+
+jobs:
+  fixtures:
+    name: fixtures up to date
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      swift: ${{ steps.packages.outputs.swift }}
+      android: ${{ steps.packages.outputs.android }}
+      windows: ${{ steps.packages.outputs.windows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          version-file: pnpm-workspace.yaml
+          node-version: lts
+          cache: true
+          run-install: true
+      - name: Regenerate the fixtures
+        run: vp run native:fixtures
+      - name: Fail if they changed
+        run: |
+          git add --intent-to-add native/fixtures
+          git diff --exit-code --stat -- native/fixtures || {
+            echo "::error::native/fixtures is stale: run 'vp run native:fixtures' and commit the result."
+            exit 1
+          }
+      - name: Find the native packages
+        id: packages
+        run: |
+          for package in swift android windows; do
+            if [ -d "native/$package" ]; then echo "$package=true"; else echo "$package=false"; fi >> "$GITHUB_OUTPUT"
+          done
+
+  swift:
+    name: swift
+    needs: fixtures
+    if: needs.fixtures.outputs.swift == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test against the fixtures
+        run: swift test --package-path native/swift
+
+  android:
+    name: android
+    needs: fixtures
+    if: needs.fixtures.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Test against the fixtures
+        working-directory: native/android
+        run: ./gradlew test
+
+  windows:
+    name: windows
+    needs: fixtures
+    if: needs.fixtures.outputs.windows == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: native/windows/global.json
+      - name: Test against the fixtures
+        run: dotnet test native/windows

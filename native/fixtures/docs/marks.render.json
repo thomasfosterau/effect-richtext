@@ -1,0 +1,104 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "roles": {
+        "paragraph": {}
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "bold "
+        },
+        {
+          "type": "text",
+          "text": "bold italic",
+          "marks": [
+            {
+              "type": "em",
+              "roles": {
+                "emphasis": {}
+              }
+            },
+            {
+              "type": "strong",
+              "roles": {
+                "strong": {}
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": " italic link",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com",
+                "title": null
+              },
+              "roles": {
+                "link": {
+                  "href": "https://example.com",
+                  "title": null
+                }
+              }
+            },
+            {
+              "type": "em",
+              "roles": {
+                "emphasis": {}
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": " highlighted code",
+          "marks": [
+            {
+              "type": "code",
+              "roles": {
+                "code": {}
+              }
+            },
+            {
+              "type": "highlight"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "attrs": {
+        "level": 6
+      },
+      "roles": {
+        "heading": {
+          "level": 6
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Marked ",
+          "marks": [
+            {
+              "type": "em",
+              "roles": {
+                "emphasis": {}
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "heading"
+        }
+      ]
+    }
+  ]
+}

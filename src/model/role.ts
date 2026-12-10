@@ -770,6 +770,30 @@ export const emphasis = make("emphasis", { kind: "mark", view: S.Struct({}) })
  */
 export const code = make("code", { kind: "mark", view: S.Struct({}) })
 
+/**
+ * A list whose items are marked with bullets.
+ *
+ * @since 0.6.0
+ * @category catalog
+ */
+export const bulletList = make("bullet_list", { kind: "block", view: S.Struct({}) })
+
+/**
+ * A numbered list, with the number its first item has.
+ *
+ * @since 0.6.0
+ * @category catalog
+ */
+export const orderedList = make("ordered_list", { kind: "block", view: S.Struct({ start: S.Int }) })
+
+/**
+ * An item of a `bulletList` or an `orderedList`.
+ *
+ * @since 0.6.0
+ * @category catalog
+ */
+export const listItem = make("list_item", { kind: "block", view: S.Struct({}) })
+
 const cellView = S.Struct({ colspan: S.Int, rowspan: S.Int, colwidth: S.Option(S.Array(S.Int)) })
 
 /**

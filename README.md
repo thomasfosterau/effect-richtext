@@ -54,6 +54,7 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 | `/SchemaBasic`, `/SchemaList`, `/TestBuilder` | the matching prosemirror-\* package |
 | `/Tables` | prosemirror-tables: table nodes, cell selections, commands, column resizing; `defineTable` for `/Extensions` |
 | `/Markdown`, `/Html` | prosemirror-markdown; HTML string helpers |
+| `/Native` | schema manifests and render JSON for native (Swift, Kotlin, C#) renderers and editors |
 | `/Reactive` | `SubscriptionRef` / `Stream` bindings |
 | `/Svelte` | Svelte 5 bindings: a reactive editor mounted by an attachment, and node views as components |
 | `/Extensions` | typed extensions and chainable commands |

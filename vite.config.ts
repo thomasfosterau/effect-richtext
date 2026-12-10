@@ -25,6 +25,7 @@ const entries = [
   "Keymap",
   "Markdown",
   "Model",
+  "Native",
   "Placeholder",
   "Reactive",
   "SchemaBasic",
@@ -92,7 +93,7 @@ export default defineConfig({
     trailingComma: "none",
     printWidth: 120,
     arrowParens: "always",
-    ignorePatterns: ["**/dist/**", "**/docs/api/**", "**/coverage/**", "CHANGELOG.md"],
+    ignorePatterns: ["**/dist/**", "**/docs/api/**", "**/coverage/**", "CHANGELOG.md", "native/fixtures/**"],
     overrides: [
       {
         files: ["**/*.md"],
@@ -274,6 +275,15 @@ export default defineConfig({
         files: ["src/reactive/atoms.ts"],
         rules: {
           "effecttsgo/unstable-api-usage": "off"
+        }
+      },
+      // The manifest is a wire format read by Swift, Kotlin and C#: its
+      // flags keep the names of ProseMirror's specs (`atom`, `inclusive`, …)
+      // and `ContentMatch.validEnd`, which native ports also use.
+      {
+        files: ["src/native/manifest.ts"],
+        rules: {
+          "effect/require-is-prefix-for-boolean-schema-field": "off"
         }
       },
       {
@@ -641,6 +651,16 @@ export default defineConfig({
         dependsOn: ["browser:install"],
         cache: { env: testEnv, input: cacheInputs, output: ["coverage/**"] }
       },
+      // Regenerates native/fixtures: the recorded steps, then the manifests
+      // and documents (their test writes them with `-u`). CI fails when the
+      // result differs from what is committed (.github/workflows/native.yml).
+      "native:fixtures": {
+        command: [
+          "bash -c 'rm -f native/fixtures/steps/*.json && NATIVE_FIXTURES=record vp test run --project native-steps'",
+          "vp test run tests/native --project node -u"
+        ],
+        cache: false
+      },
       // Resolves the package through `exports` to the built `dist/`.
       bench: {
         command: "vpx --tsconfig tsconfig.base.json tests/bench/run.ts",
@@ -717,6 +737,23 @@ export default defineConfig({
           sequence: { concurrent: true }
         }
       },
+      // Records the steps the transform suites apply, and seeded random
+      // ones, as native/fixtures/steps (`vp run native:fixtures`). Only with
+      // NATIVE_FIXTURES=record, so that no other run writes the fixtures.
+      ...(process.env.NATIVE_FIXTURES === "record"
+        ? [
+            {
+              extends: true,
+              test: {
+                name: "native-steps",
+                include: ["tests/transform/*.test.ts", "tests/native/*.steps.ts"],
+                setupFiles: ["tests/native/record-steps.ts"],
+                environment: "happy-dom",
+                sequence: { concurrent: false }
+              }
+            }
+          ]
+        : []),
       // TipTap and ProseKit with every `prosemirror-*` package the facade
       // covers aliased to it, as a consumer's bundler would (docs/compat.md),
       // and the same suite on ProseMirror itself, which keeps it honest. The

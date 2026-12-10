@@ -86,6 +86,10 @@
       "types": "./dist/Model.d.ts",
       "default": "./dist/Model.js"
     },
+    "./Native": {
+      "types": "./dist/Native.d.ts",
+      "default": "./dist/Native.js"
+    },
     "./Placeholder": {
       "types": "./dist/Placeholder.d.ts",
       "default": "./dist/Placeholder.js"

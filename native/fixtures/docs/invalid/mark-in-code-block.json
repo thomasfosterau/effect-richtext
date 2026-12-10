@@ -1,0 +1,22 @@
+{
+  "reason": "code blocks allow no marks",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "code_block",
+        "content": [
+          {
+            "type": "text",
+            "text": "x",
+            "marks": [
+              {
+                "type": "strong"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

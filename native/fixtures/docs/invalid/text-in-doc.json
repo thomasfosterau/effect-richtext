@@ -1,0 +1,12 @@
+{
+  "reason": "doc holds blocks, not text",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "text",
+        "text": "loose"
+      }
+    ]
+  }
+}
