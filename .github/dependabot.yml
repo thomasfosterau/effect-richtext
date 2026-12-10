@@ -87,3 +87,24 @@ updates:
       prefix: "chore"
     cooldown:
       default-days: 1
+
+  # The C# packages in native/windows: one PR for every NuGet update.
+  - package-ecosystem: "nuget"
+    directory: "/native/windows"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "06:00"
+      timezone: "Australia/Melbourne"
+    assignees:
+      - thomasfosterau
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore"
+    cooldown:
+      default-days: 1
+    groups:
+      nuget:
+        patterns:
+          - "*"

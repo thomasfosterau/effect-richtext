@@ -1,0 +1,2 @@
+p: bold [strong em: bold italic][em link https://example.com:  italic link][code:  highlighted code]
+h6: [em: Marked ]heading

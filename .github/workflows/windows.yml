@@ -1,0 +1,72 @@
+name: Windows
+
+# Builds and tests the C# packages in native/windows: the platform-neutral
+# library and its tests on Linux and Windows, and the WinUI 3 renderer and
+# viewer sample on Windows, which alone has the Windows SDK build tools.
+
+on:
+  pull_request:
+    paths: [native/windows/**, native/fixtures/**, .github/workflows/windows.yml]
+  push:
+    branches: [trunk]
+    paths: [native/windows/**, native/fixtures/**, .github/workflows/windows.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' }}
+
+permissions: {}
+
+jobs:
+  dotnet:
+    name: dotnet (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    defaults:
+      run:
+        working-directory: native/windows
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: native/windows/global.json
+      - name: Test the library
+        run: dotnet test --project tests/EffectRichText.Tests
+      - name: Build the WinUI renderer and the viewer
+        if: runner.os == 'Windows'
+        run: |
+          dotnet build src/EffectRichText.WinUI -c Release
+          dotnet build samples/Viewer -c Release -r win-x64
+      - name: Pack
+        if: runner.os == 'Windows'
+        run: |
+          dotnet pack src/EffectRichText -c Release -o "${{ runner.temp }}/packages"
+          dotnet pack src/EffectRichText.WinUI -c Release -o "${{ runner.temp }}/packages"
+      - name: Render the fixture document
+        if: runner.os == 'Windows'
+        # Printed as base64 between markers, so the picture can be read back from the log.
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Recurse -Filter Viewer.exe samples/Viewer/bin/Release | Select-Object -First 1
+          $out = Join-Path $env:RUNNER_TEMP snapshot.png
+          $p = Start-Process $exe.FullName -ArgumentList '--snapshot', $out -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "The viewer did not exit." }
+          if (Test-Path "$out.log") { Get-Content "$out.log" }
+          Get-ChildItem $exe.Directory -Filter *.pri | ForEach-Object { "Found $($_.Name)" }
+          if (-not (Test-Path $out)) { throw "The viewer wrote no snapshot (exit code $($p.ExitCode))." }
+          "-----BEGIN SNAPSHOT-----"
+          $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($out))
+          for ($i = 0; $i -lt $b64.Length; $i += 4000) { $b64.Substring($i, [Math]::Min(4000, $b64.Length - $i)) }
+          "-----END SNAPSHOT-----"

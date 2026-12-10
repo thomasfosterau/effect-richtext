@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>EffectRichText</RootNamespace>
+    <PackageId>EffectRichText</PackageId>
+    <Description>Reads Effect Rich Text documents and schema manifests, and lays documents out as a platform-neutral render tree.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+</Project>
