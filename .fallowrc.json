@@ -40,7 +40,7 @@
     "tests/native/*.steps.ts",
     "tests/native/record-steps.ts",
     "tests/bench/run.ts",
-    "prototypes/*/manifest/emit.ts",
+    "native/swift/Scripts/emit.ts",
     "vite.config.ts"
   ],
   "ignorePatterns": ["dist/**", "docs/api/**", "coverage/**"],
