@@ -1,0 +1,56 @@
+name: Native (Kotlin)
+
+# Builds and tests the Kotlin packages in native/kotlin: the core on the JVM
+# and Android, the Compose renderer on desktop and Android, and prints a
+# rendered snapshot of the fixture document to the log.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - native/kotlin/**
+      - native/fixtures/**
+      - .github/workflows/native-kotlin.yml
+  push:
+    branches: [trunk]
+    paths:
+      - native/kotlin/**
+      - native/fixtures/**
+      - .github/workflows/native-kotlin.yml
+  workflow_dispatch:
+
+concurrency:
+  group: native-kotlin-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' }}
+
+permissions: {}
+
+jobs:
+  kotlin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: native/kotlin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Restore the Gradle caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('native/kotlin/**/*.gradle.kts', 'native/kotlin/gradle/**') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      - name: Build and test
+        run: ./gradlew --no-daemon build
+      - name: Render the fixture document
+        run: ./gradlew --no-daemon :compose:snapshot
+      - name: Print the snapshot
+        # Decode with `base64 -d > document.png` to review the renderer's output.
+        run: base64 -w0 compose/build/snapshot/document.png

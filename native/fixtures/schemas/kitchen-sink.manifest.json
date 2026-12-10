@@ -1,0 +1,1333 @@
+{
+  "format": "effect-richtext/schema-manifest",
+  "version": 1,
+  "topNode": "doc",
+  "nodes": [
+    {
+      "name": "doc",
+      "kind": "block",
+      "inline": false,
+      "groups": [],
+      "atom": false,
+      "leaf": false,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": false,
+      "defining": false,
+      "linebreakReplacement": false,
+      "content": 0,
+      "contentExpression": "block+",
+      "marks": [],
+      "attrs": {},
+      "roles": []
+    },
+    {
+      "name": "paragraph",
+      "kind": "textblock",
+      "inline": false,
+      "groups": [
+        "block"
+      ],
+      "atom": false,
+      "leaf": false,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": false,
+      "defining": false,
+      "linebreakReplacement": false,
+      "content": 1,
+      "contentExpression": "inline*",
+      "marks": null,
+      "attrs": {},
+      "roles": [
+        {
+          "id": "paragraph",
+          "direct": true,
+          "projection": "identity",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "blockquote",
+      "kind": "block",
+      "inline": false,
+      "groups": [
+        "block"
+      ],
+      "atom": false,
+      "leaf": false,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": false,
+      "defining": true,
+      "linebreakReplacement": false,
+      "content": 0,
+      "contentExpression": "block+",
+      "marks": [],
+      "attrs": {},
+      "roles": [
+        {
+          "id": "blockquote",
+          "direct": true,
+          "projection": "identity",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "horizontal_rule",
+      "kind": "block",
+      "inline": false,
+      "groups": [
+        "block"
+      ],
+      "atom": true,
+      "leaf": true,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": false,
+      "defining": false,
+      "linebreakReplacement": false,
+      "content": 2,
+      "contentExpression": "",
+      "marks": [],
+      "attrs": {},
+      "roles": [
+        {
+          "id": "horizontal_rule",
+          "direct": true,
+          "projection": "identity",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "heading",
+      "kind": "textblock",
+      "inline": false,
+      "groups": [
+        "block"
+      ],
+      "atom": false,
+      "leaf": false,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": false,
+      "defining": true,
+      "linebreakReplacement": false,
+      "content": 1,
+      "contentExpression": "inline*",
+      "marks": null,
+      "attrs": {
+        "level": {
+          "default": 1,
+          "required": false,
+          "jsonSchema": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "roles": [
+        {
+          "id": "heading",
+          "direct": true,
+          "projection": "identity",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "code_block",
+      "kind": "textblock",
+      "inline": false,
+      "groups": [
+        "block"
+      ],
+      "atom": false,
+      "leaf": false,
+      "code": true,
+      "whitespace": "pre",
+      "isolating": false,
+      "defining": true,
+      "linebreakReplacement": false,
+      "content": 3,
+      "contentExpression": "text*",
+      "marks": [],
+      "attrs": {},
+      "roles": [
+        {
+          "id": "code_block",
+          "direct": true,
+          "projection": "custom",
+          "settable": false
+        }
+      ]
+    },
+    {
+      "name": "text",
+      "kind": "text",
+      "inline": true,
+      "groups": [
+        "inline"
+      ],
+      "atom": true,
+      "leaf": true,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": false,
+      "defining": false,
+      "linebreakReplacement": false,
+      "content": 2,
+      "contentExpression": "",
+      "marks": [],
+      "attrs": {},
+      "roles": []
+    },
+    {
+      "name": "image",
+      "kind": "inline",
+      "inline": true,
+      "groups": [
+        "inline"
+      ],
+      "atom": true,
+      "leaf": true,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": false,
+      "defining": false,
+      "linebreakReplacement": false,
+      "content": 2,
+      "contentExpression": "",
+      "marks": [],
+      "attrs": {
+        "src": {
+          "required": true,
+          "jsonSchema": {
+            "type": "string"
+          }
+        },
+        "alt": {
+          "default": null,
+          "required": false,
+          "jsonSchema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": {
+          "default": null,
+          "required": false,
+          "jsonSchema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "roles": [
+        {
+          "id": "image",
+          "direct": true,
+          "projection": "custom",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "hard_break",
+      "kind": "inline",
+      "inline": true,
+      "groups": [
+        "inline"
+      ],
+      "atom": true,
+      "leaf": true,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": false,
+      "defining": false,
+      "linebreakReplacement": false,
+      "content": 2,
+      "contentExpression": "",
+      "marks": [],
+      "attrs": {},
+      "roles": [
+        {
+          "id": "hard_break",
+          "direct": true,
+          "projection": "identity",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "ordered_list",
+      "kind": "block",
+      "inline": false,
+      "groups": [
+        "block"
+      ],
+      "atom": false,
+      "leaf": false,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": false,
+      "defining": false,
+      "linebreakReplacement": false,
+      "content": 4,
+      "contentExpression": "list_item+",
+      "marks": [],
+      "attrs": {
+        "order": {
+          "default": 1,
+          "required": false,
+          "jsonSchema": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "roles": [
+        {
+          "id": "ordered_list",
+          "direct": true,
+          "projection": "custom",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "bullet_list",
+      "kind": "block",
+      "inline": false,
+      "groups": [
+        "block"
+      ],
+      "atom": false,
+      "leaf": false,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": false,
+      "defining": false,
+      "linebreakReplacement": false,
+      "content": 4,
+      "contentExpression": "list_item+",
+      "marks": [],
+      "attrs": {},
+      "roles": [
+        {
+          "id": "bullet_list",
+          "direct": true,
+          "projection": "identity",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "list_item",
+      "kind": "block",
+      "inline": false,
+      "groups": [],
+      "atom": false,
+      "leaf": false,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": false,
+      "defining": true,
+      "linebreakReplacement": false,
+      "content": 5,
+      "contentExpression": "paragraph block*",
+      "marks": [],
+      "attrs": {},
+      "roles": [
+        {
+          "id": "list_item",
+          "direct": true,
+          "projection": "identity",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "table",
+      "kind": "block",
+      "inline": false,
+      "groups": [
+        "block"
+      ],
+      "atom": false,
+      "leaf": false,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": true,
+      "defining": false,
+      "linebreakReplacement": false,
+      "content": 6,
+      "contentExpression": "table_row+",
+      "marks": [],
+      "attrs": {},
+      "roles": [
+        {
+          "id": "table",
+          "direct": true,
+          "projection": "identity",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "table_row",
+      "kind": "block",
+      "inline": false,
+      "groups": [],
+      "atom": false,
+      "leaf": false,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": false,
+      "defining": false,
+      "linebreakReplacement": false,
+      "content": 7,
+      "contentExpression": "(table_cell | table_header)*",
+      "marks": [],
+      "attrs": {},
+      "roles": [
+        {
+          "id": "table_row",
+          "direct": true,
+          "projection": "identity",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "table_cell",
+      "kind": "block",
+      "inline": false,
+      "groups": [],
+      "atom": false,
+      "leaf": false,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": true,
+      "defining": false,
+      "linebreakReplacement": false,
+      "content": 0,
+      "contentExpression": "block+",
+      "marks": [],
+      "attrs": {
+        "colspan": {
+          "default": 1,
+          "required": false,
+          "jsonSchema": {
+            "type": "number"
+          }
+        },
+        "rowspan": {
+          "default": 1,
+          "required": false,
+          "jsonSchema": {
+            "type": "number"
+          }
+        },
+        "colwidth": {
+          "default": null,
+          "required": false,
+          "jsonSchema": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "roles": [
+        {
+          "id": "table_cell",
+          "direct": true,
+          "projection": "custom",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "table_header",
+      "kind": "block",
+      "inline": false,
+      "groups": [],
+      "atom": false,
+      "leaf": false,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": true,
+      "defining": false,
+      "linebreakReplacement": false,
+      "content": 0,
+      "contentExpression": "block+",
+      "marks": [],
+      "attrs": {
+        "colspan": {
+          "default": 1,
+          "required": false,
+          "jsonSchema": {
+            "type": "number"
+          }
+        },
+        "rowspan": {
+          "default": 1,
+          "required": false,
+          "jsonSchema": {
+            "type": "number"
+          }
+        },
+        "colwidth": {
+          "default": null,
+          "required": false,
+          "jsonSchema": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "roles": [
+        {
+          "id": "table_header",
+          "direct": true,
+          "projection": "custom",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "note_link",
+      "kind": "inline",
+      "inline": true,
+      "groups": [
+        "inline"
+      ],
+      "atom": true,
+      "leaf": true,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": false,
+      "defining": false,
+      "linebreakReplacement": false,
+      "content": 2,
+      "contentExpression": "",
+      "marks": [],
+      "attrs": {
+        "noteId": {
+          "required": true,
+          "jsonSchema": {
+            "type": "string"
+          }
+        },
+        "label": {
+          "required": true,
+          "jsonSchema": {
+            "type": "string"
+          }
+        }
+      },
+      "roles": [
+        {
+          "id": "website/note-link",
+          "direct": true,
+          "projection": "identity",
+          "settable": true
+        },
+        {
+          "id": "link",
+          "direct": false,
+          "projection": "custom",
+          "settable": false
+        }
+      ]
+    },
+    {
+      "name": "sidenote",
+      "kind": "block",
+      "inline": false,
+      "groups": [
+        "block"
+      ],
+      "atom": false,
+      "leaf": false,
+      "code": false,
+      "whitespace": "normal",
+      "isolating": false,
+      "defining": false,
+      "linebreakReplacement": false,
+      "content": 8,
+      "contentExpression": "paragraph+",
+      "marks": [],
+      "attrs": {},
+      "roles": []
+    }
+  ],
+  "marks": [
+    {
+      "name": "link",
+      "rank": 0,
+      "groups": [],
+      "inclusive": false,
+      "spanning": true,
+      "code": false,
+      "excludes": [
+        "link"
+      ],
+      "attrs": {
+        "href": {
+          "required": true,
+          "jsonSchema": {
+            "type": "string"
+          }
+        },
+        "title": {
+          "default": null,
+          "required": false,
+          "jsonSchema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "roles": [
+        {
+          "id": "link",
+          "direct": true,
+          "projection": "custom",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "em",
+      "rank": 1,
+      "groups": [],
+      "inclusive": true,
+      "spanning": true,
+      "code": false,
+      "excludes": [
+        "em"
+      ],
+      "attrs": {},
+      "roles": [
+        {
+          "id": "emphasis",
+          "direct": true,
+          "projection": "identity",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "strong",
+      "rank": 2,
+      "groups": [],
+      "inclusive": true,
+      "spanning": true,
+      "code": false,
+      "excludes": [
+        "strong"
+      ],
+      "attrs": {},
+      "roles": [
+        {
+          "id": "strong",
+          "direct": true,
+          "projection": "identity",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "code",
+      "rank": 3,
+      "groups": [],
+      "inclusive": true,
+      "spanning": true,
+      "code": true,
+      "excludes": [
+        "code"
+      ],
+      "attrs": {},
+      "roles": [
+        {
+          "id": "code",
+          "direct": true,
+          "projection": "identity",
+          "settable": true
+        }
+      ]
+    },
+    {
+      "name": "highlight",
+      "rank": 4,
+      "groups": [],
+      "inclusive": true,
+      "spanning": true,
+      "code": false,
+      "excludes": [
+        "highlight"
+      ],
+      "attrs": {},
+      "roles": []
+    }
+  ],
+  "contentMachines": [
+    {
+      "states": [
+        {
+          "validEnd": false,
+          "next": [
+            [
+              "paragraph",
+              1
+            ],
+            [
+              "blockquote",
+              1
+            ],
+            [
+              "horizontal_rule",
+              1
+            ],
+            [
+              "heading",
+              1
+            ],
+            [
+              "code_block",
+              1
+            ],
+            [
+              "ordered_list",
+              1
+            ],
+            [
+              "bullet_list",
+              1
+            ],
+            [
+              "table",
+              1
+            ],
+            [
+              "sidenote",
+              1
+            ]
+          ]
+        },
+        {
+          "validEnd": true,
+          "next": [
+            [
+              "paragraph",
+              1
+            ],
+            [
+              "blockquote",
+              1
+            ],
+            [
+              "horizontal_rule",
+              1
+            ],
+            [
+              "heading",
+              1
+            ],
+            [
+              "code_block",
+              1
+            ],
+            [
+              "ordered_list",
+              1
+            ],
+            [
+              "bullet_list",
+              1
+            ],
+            [
+              "table",
+              1
+            ],
+            [
+              "sidenote",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "states": [
+        {
+          "validEnd": true,
+          "next": [
+            [
+              "text",
+              0
+            ],
+            [
+              "image",
+              0
+            ],
+            [
+              "hard_break",
+              0
+            ],
+            [
+              "note_link",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "states": [
+        {
+          "validEnd": true,
+          "next": []
+        }
+      ]
+    },
+    {
+      "states": [
+        {
+          "validEnd": true,
+          "next": [
+            [
+              "text",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "states": [
+        {
+          "validEnd": false,
+          "next": [
+            [
+              "list_item",
+              1
+            ]
+          ]
+        },
+        {
+          "validEnd": true,
+          "next": [
+            [
+              "list_item",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "states": [
+        {
+          "validEnd": false,
+          "next": [
+            [
+              "paragraph",
+              1
+            ]
+          ]
+        },
+        {
+          "validEnd": true,
+          "next": [
+            [
+              "paragraph",
+              1
+            ],
+            [
+              "blockquote",
+              1
+            ],
+            [
+              "horizontal_rule",
+              1
+            ],
+            [
+              "heading",
+              1
+            ],
+            [
+              "code_block",
+              1
+            ],
+            [
+              "ordered_list",
+              1
+            ],
+            [
+              "bullet_list",
+              1
+            ],
+            [
+              "table",
+              1
+            ],
+            [
+              "sidenote",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "states": [
+        {
+          "validEnd": false,
+          "next": [
+            [
+              "table_row",
+              1
+            ]
+          ]
+        },
+        {
+          "validEnd": true,
+          "next": [
+            [
+              "table_row",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "states": [
+        {
+          "validEnd": true,
+          "next": [
+            [
+              "table_cell",
+              0
+            ],
+            [
+              "table_header",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "states": [
+        {
+          "validEnd": false,
+          "next": [
+            [
+              "paragraph",
+              1
+            ]
+          ]
+        },
+        {
+          "validEnd": true,
+          "next": [
+            [
+              "paragraph",
+              1
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "id": "paragraph",
+      "kind": "textblock",
+      "extends": [],
+      "view": {
+        "not": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "id": "blockquote",
+      "kind": "block",
+      "extends": [],
+      "view": {
+        "not": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "id": "horizontal_rule",
+      "kind": "block",
+      "extends": [],
+      "view": {
+        "not": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "id": "heading",
+      "kind": "textblock",
+      "extends": [],
+      "view": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "level"
+        ],
+        "additionalProperties": true
+      }
+    },
+    {
+      "id": "code_block",
+      "kind": "textblock",
+      "extends": [],
+      "view": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "language"
+        ],
+        "additionalProperties": true
+      }
+    },
+    {
+      "id": "image",
+      "kind": "node",
+      "extends": [],
+      "view": {
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "string"
+          },
+          "alt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "src",
+          "alt",
+          "title"
+        ],
+        "additionalProperties": true
+      }
+    },
+    {
+      "id": "hard_break",
+      "kind": "inline",
+      "extends": [],
+      "view": {
+        "not": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "id": "ordered_list",
+      "kind": "block",
+      "extends": [],
+      "view": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "start"
+        ],
+        "additionalProperties": true
+      }
+    },
+    {
+      "id": "bullet_list",
+      "kind": "block",
+      "extends": [],
+      "view": {
+        "not": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "id": "list_item",
+      "kind": "block",
+      "extends": [],
+      "view": {
+        "not": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "id": "table",
+      "kind": "block",
+      "extends": [],
+      "view": {
+        "not": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "id": "table_row",
+      "kind": "block",
+      "extends": [],
+      "view": {
+        "not": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "id": "table_cell",
+      "kind": "block",
+      "extends": [],
+      "view": {
+        "type": "object",
+        "properties": {
+          "colspan": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "rowspan": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "colwidth": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "colspan",
+          "rowspan",
+          "colwidth"
+        ],
+        "additionalProperties": true
+      }
+    },
+    {
+      "id": "table_header",
+      "kind": "block",
+      "extends": [],
+      "view": {
+        "type": "object",
+        "properties": {
+          "colspan": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "rowspan": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "colwidth": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "colspan",
+          "rowspan",
+          "colwidth"
+        ],
+        "additionalProperties": true
+      }
+    },
+    {
+      "id": "website/note-link",
+      "kind": "inline",
+      "extends": [
+        "link"
+      ],
+      "view": {
+        "type": "object",
+        "properties": {
+          "noteId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "noteId",
+          "label"
+        ],
+        "additionalProperties": true
+      }
+    },
+    {
+      "id": "link",
+      "kind": "inline",
+      "extends": [],
+      "view": {
+        "type": "object",
+        "properties": {
+          "href": {
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "href",
+          "title"
+        ],
+        "additionalProperties": true
+      }
+    },
+    {
+      "id": "emphasis",
+      "kind": "mark",
+      "extends": [],
+      "view": {
+        "not": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "id": "strong",
+      "kind": "mark",
+      "extends": [],
+      "view": {
+        "not": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "id": "code",
+      "kind": "mark",
+      "extends": [],
+      "view": {
+        "not": {
+          "type": "null"
+        }
+      }
+    }
+  ]
+}

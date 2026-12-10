@@ -25,7 +25,7 @@ describe("exports map", () => {
     const deprecated = Arr.filter(subpaths, (key) => /^\.\/[a-z]/.test(key) && !key.startsWith("./compat/"))
     const aliased = Arr.filter(deprecated, (key) => key !== "./package.json")
     // Modules added after 0.2 have no lowercase alias.
-    const newer = ["./Autocomplete", "./Svelte", "./Tables"]
+    const newer = ["./Autocomplete", "./Native", "./Svelte", "./Tables"]
     assert.strictEqual(aliased.length, modules.length - newer.length)
     const pascal = Arr.map(aliased, (key) =>
       Option.map(

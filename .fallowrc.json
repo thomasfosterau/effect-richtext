@@ -13,6 +13,7 @@
     "src/Keymap.ts",
     "src/Markdown.ts",
     "src/Model.ts",
+    "src/Native.ts",
     "src/Placeholder.ts",
     "src/Reactive.ts",
     "src/SchemaBasic.ts",
@@ -36,6 +37,8 @@
     "src/compat/view.ts",
     "tests/**/*.test.ts",
     "tests/**/*.types.ts",
+    "tests/native/*.steps.ts",
+    "tests/native/record-steps.ts",
     "tests/bench/run.ts",
     "vite.config.ts"
   ],
@@ -89,6 +92,10 @@
       {
         "name": "model",
         "patterns": ["src/Model.ts", "src/model/**"]
+      },
+      {
+        "name": "native",
+        "patterns": ["src/Native.ts", "src/native/**"]
       },
       {
         "name": "transform",
@@ -191,6 +198,10 @@
       {
         "from": "model",
         "allow": ["internal"]
+      },
+      {
+        "from": "native",
+        "allow": ["model"]
       },
       {
         "from": "transform",
@@ -346,7 +357,8 @@
           "tables",
           "test-builder",
           "extensions",
-          "compat"
+          "compat",
+          "native"
         ]
       }
     ]

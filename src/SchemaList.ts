@@ -6,7 +6,15 @@
  */
 import * as Predicate from "effect/Predicate"
 import * as S from "effect/Schema"
-import { Content, type ContentExpr, type ContentInput, type DOMOutputSpec, type NodeSpec, nodeSpec } from "./Model.ts"
+import {
+  Content,
+  type ContentExpr,
+  type ContentInput,
+  type DOMOutputSpec,
+  type NodeSpec,
+  nodeSpec,
+  Role
+} from "./Model.ts"
 
 /** @since 0.1.0 */
 export * from "./schema-list/commands.ts"
@@ -18,13 +26,20 @@ const olDOM: DOMOutputSpec = ["ol", 0],
 /**
  * An ordered list node spec. Has a single attribute, `order`, which
  * determines the number at which the list starts counting, and
- * defaults to 1. Represented as an `<ol>` element.
+ * defaults to 1. Represented as an `<ol>` element. Plays
+ * `Role.orderedList`, its `order` as the view's `start`.
  *
  * @since 0.1.0
  * @category specs
  */
 export const orderedList = nodeSpec({
   attrs: { order: { schema: S.Int, default: 1 } },
+  roles: [
+    Role.play(Role.orderedList, {
+      set: (view) => ({ order: view.start }),
+      get: (attrs) => ({ start: attrs.order })
+    })
+  ],
   parseDOM: [
     {
       tag: "ol",
@@ -39,12 +54,14 @@ export const orderedList = nodeSpec({
 })
 
 /**
- * A bullet list node spec, represented in the DOM as `<ul>`.
+ * A bullet list node spec, represented in the DOM as `<ul>`. Plays
+ * `Role.bulletList`.
  *
  * @since 0.1.0
  * @category specs
  */
 export const bulletList = nodeSpec({
+  roles: [Role.play(Role.bulletList)],
   parseDOM: [{ tag: "ul" }],
   toDOM() {
     return ulDOM
@@ -52,12 +69,13 @@ export const bulletList = nodeSpec({
 })
 
 /**
- * A list item (`<li>`) spec.
+ * A list item (`<li>`) spec. Plays `Role.listItem`.
  *
  * @since 0.1.0
  * @category specs
  */
 export const listItem = nodeSpec({
+  roles: [Role.play(Role.listItem)],
   parseDOM: [{ tag: "li" }],
   toDOM() {
     return liDOM

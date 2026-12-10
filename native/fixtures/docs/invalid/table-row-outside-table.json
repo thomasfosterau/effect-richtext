@@ -1,0 +1,28 @@
+{
+  "reason": "table rows belong in tables",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "table_row",
+        "content": [
+          {
+            "type": "table_cell",
+            "attrs": {},
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "x"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

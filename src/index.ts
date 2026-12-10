@@ -76,6 +76,13 @@ export * as Markdown from "./Markdown.ts"
 export * as Model from "./Model.ts"
 
 /**
+ * Schemas and documents as plain JSON for native renderers and editors.
+ *
+ * @since 0.6.0
+ */
+export * as Native from "./Native.ts"
+
+/**
  * Placeholder text for empty documents or empty textblocks.
  *
  * @since 0.3.0
