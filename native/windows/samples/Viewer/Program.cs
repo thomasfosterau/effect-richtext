@@ -26,7 +26,7 @@ public static class Program
     }
 }
 
-sealed partial class App : Application
+public sealed partial class App : Application
 {
     readonly string[] args;
     Window? window;
@@ -34,6 +34,7 @@ sealed partial class App : Application
     public App(string[] args)
     {
         this.args = args;
+        InitializeComponent();
         // In snapshot mode, record a crash next to the snapshot so CI can print it.
         if (args.Length == 2 && args[0] == "--snapshot")
         {
@@ -45,7 +46,6 @@ sealed partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs e)
     {
-        Resources.MergedDictionaries.Add(new XamlControlsResources());
         var snapshot = args.Length == 2 && args[0] == "--snapshot" ? args[1] : null;
         var dir = Path.Combine(AppContext.BaseDirectory, "Fixtures");
         var manifestPath = snapshot is null && args.Length > 0 ? args[0] : Path.Combine(dir, "manifest.json");
