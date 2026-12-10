@@ -1,0 +1,429 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "heading",
+      "attrs": {
+        "level": 1
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Effect Rich Text on iOS"
+        }
+      ],
+      "roles": {
+        "heading": {
+          "level": 1
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Plain, "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "strong",
+              "roles": {
+                "strong": {}
+              }
+            }
+          ],
+          "text": "strong"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "em",
+              "roles": {
+                "emphasis": {}
+              }
+            }
+          ],
+          "text": "emphasised"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "code",
+              "roles": {
+                "code": {}
+              }
+            }
+          ],
+          "text": "code"
+        },
+        {
+          "type": "text",
+          "text": ", a "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://effect.website",
+                "title": null
+              },
+              "roles": {
+                "link": {
+                  "href": "https://effect.website",
+                  "title": null
+                }
+              }
+            }
+          ],
+          "text": "link"
+        },
+        {
+          "type": "text",
+          "text": ", a "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "highlight"
+            }
+          ],
+          "text": "highlight"
+        },
+        {
+          "type": "text",
+          "text": " and a note link: "
+        },
+        {
+          "type": "note_link",
+          "attrs": {
+            "noteId": "abc",
+            "label": "Roles"
+          },
+          "roles": {
+            "website/note-link": {
+              "noteId": "abc",
+              "label": "Roles"
+            },
+            "link": {
+              "href": "/notes/abc",
+              "title": "Roles"
+            }
+          }
+        },
+        {
+          "type": "hard_break",
+          "roles": {
+            "hard_break": {}
+          }
+        },
+        {
+          "type": "text",
+          "text": "After a hard break."
+        }
+      ],
+      "roles": {
+        "paragraph": {}
+      }
+    },
+    {
+      "type": "blockquote",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "A quote."
+            }
+          ],
+          "roles": {
+            "paragraph": {}
+          }
+        }
+      ],
+      "roles": {
+        "blockquote": {}
+      }
+    },
+    {
+      "type": "bullet_list",
+      "content": [
+        {
+          "type": "list_item",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "One"
+                }
+              ],
+              "roles": {
+                "paragraph": {}
+              }
+            }
+          ]
+        },
+        {
+          "type": "list_item",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Two"
+                }
+              ],
+              "roles": {
+                "paragraph": {}
+              }
+            },
+            {
+              "type": "ordered_list",
+              "attrs": {
+                "order": 3
+              },
+              "content": [
+                {
+                  "type": "list_item",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Nested"
+                        }
+                      ],
+                      "roles": {
+                        "paragraph": {}
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code_block",
+      "content": [
+        {
+          "type": "text",
+          "text": "const x = 1\nconsole.log(x)"
+        }
+      ],
+      "roles": {
+        "code_block": {
+          "language": null
+        }
+      }
+    },
+    {
+      "type": "table",
+      "content": [
+        {
+          "type": "table_row",
+          "content": [
+            {
+              "type": "table_header",
+              "attrs": {
+                "colspan": 1,
+                "rowspan": 1,
+                "colwidth": null
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Role"
+                    }
+                  ],
+                  "roles": {
+                    "paragraph": {}
+                  }
+                }
+              ],
+              "roles": {
+                "table_header": {
+                  "colspan": 1,
+                  "rowspan": 1,
+                  "colwidth": null
+                }
+              }
+            },
+            {
+              "type": "table_header",
+              "attrs": {
+                "colspan": 1,
+                "rowspan": 1,
+                "colwidth": null
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Native"
+                    }
+                  ],
+                  "roles": {
+                    "paragraph": {}
+                  }
+                }
+              ],
+              "roles": {
+                "table_header": {
+                  "colspan": 1,
+                  "rowspan": 1,
+                  "colwidth": null
+                }
+              }
+            }
+          ],
+          "roles": {
+            "table_row": {}
+          }
+        },
+        {
+          "type": "table_row",
+          "content": [
+            {
+              "type": "table_cell",
+              "attrs": {
+                "colspan": 1,
+                "rowspan": 1,
+                "colwidth": null
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "strong"
+                    }
+                  ],
+                  "roles": {
+                    "paragraph": {}
+                  }
+                }
+              ],
+              "roles": {
+                "table_cell": {
+                  "colspan": 1,
+                  "rowspan": 1,
+                  "colwidth": null
+                }
+              }
+            },
+            {
+              "type": "table_cell",
+              "attrs": {
+                "colspan": 1,
+                "rowspan": 1,
+                "colwidth": null
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": ".stronglyEmphasized"
+                    }
+                  ],
+                  "roles": {
+                    "paragraph": {}
+                  }
+                }
+              ],
+              "roles": {
+                "table_cell": {
+                  "colspan": 1,
+                  "rowspan": 1,
+                  "colwidth": null
+                }
+              }
+            }
+          ],
+          "roles": {
+            "table_row": {}
+          }
+        }
+      ],
+      "roles": {
+        "table": {}
+      }
+    },
+    {
+      "type": "sidenote",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "A node with no role."
+            }
+          ],
+          "roles": {
+            "paragraph": {}
+          }
+        }
+      ]
+    },
+    {
+      "type": "horizontal_rule",
+      "roles": {
+        "horizontal_rule": {}
+      }
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "https://effect.website/og.png",
+            "alt": "Effect",
+            "title": null
+          },
+          "roles": {
+            "image": {
+              "src": "https://effect.website/og.png",
+              "alt": "Effect",
+              "title": null
+            }
+          }
+        }
+      ],
+      "roles": {
+        "paragraph": {}
+      }
+    }
+  ]
+}

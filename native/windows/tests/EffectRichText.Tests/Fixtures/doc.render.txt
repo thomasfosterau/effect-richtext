@@ -1,0 +1,21 @@
+h1: Effect Rich Text on iOS
+p: Plain, [strong: strong], [em: emphasised], [code: code], a [link https://effect.website: link], a highlight and a note link: [link /notes/abc: Roles]⏎After a hard break.
+  > p: A quote.
+  • p: One
+  • p: Two
+    3. p: Nested
+code: const x = 1\nconsole.log(x)
+table
+  row
+    th
+      p: Role
+    th
+      p: Native
+  row
+    td
+      p: strong
+    td
+      p: .stronglyEmphasized
+p: A node with no role.
+---
+p: <img https://effect.website/og.png "Effect">
