@@ -15,26 +15,14 @@ namespace EffectRichText.Viewer;
 // Shows a document's render JSON: the fixture by default, or the files named on the command line
 // (`Viewer manifest.json doc.render.json`). `Viewer --snapshot out.png` renders the fixture to a
 // PNG and exits, for CI.
-public static class Program
-{
-    [STAThread]
-    public static void Main(string[] args)
-    {
-        WinRT.ComWrappersSupport.InitializeComWrappers();
-        // The application object registers itself as Application.Current.
-        Application.Start(_ => { var app = new App(args); GC.KeepAlive(app); });
-    }
-}
-
 public sealed partial class App : Application
 {
     readonly string[] args;
     Window? window;
 
-    public App(string[] args)
+    public App()
     {
-        this.args = args;
-        InitializeComponent();
+        args = Environment.GetCommandLineArgs()[1..];
         // In snapshot mode, record a crash next to the snapshot so CI can print it.
         if (args.Length == 2 && args[0] == "--snapshot")
         {
@@ -42,6 +30,7 @@ public sealed partial class App : Application
             UnhandledException += (_, e) => File.AppendAllText(log, $"{e.Message}\n{e.Exception}\n");
             AppDomain.CurrentDomain.UnhandledException += (_, e) => File.AppendAllText(log, $"{e.ExceptionObject}\n");
         }
+        InitializeComponent();
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs e)

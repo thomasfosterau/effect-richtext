@@ -9,7 +9,6 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
-    <DisableXamlGeneratedMain>true</DisableXamlGeneratedMain>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
