@@ -54,3 +54,17 @@ jobs:
         run: |
           dotnet pack src/EffectRichText -c Release -o "${{ runner.temp }}/packages"
           dotnet pack src/EffectRichText.WinUI -c Release -o "${{ runner.temp }}/packages"
+      - name: Render the fixture document
+        if: runner.os == 'Windows'
+        # Printed as base64 between markers, so the picture can be read back from the log.
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Recurse -Filter Viewer.exe samples/Viewer/bin/Release | Select-Object -First 1
+          $out = Join-Path $env:RUNNER_TEMP snapshot.png
+          $p = Start-Process $exe.FullName -ArgumentList '--snapshot', $out -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "The viewer did not exit." }
+          if (-not (Test-Path $out)) { throw "The viewer wrote no snapshot (exit code $($p.ExitCode))." }
+          "-----BEGIN SNAPSHOT-----"
+          $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($out))
+          for ($i = 0; $i -lt $b64.Length; $i += 4000) { $b64.Substring($i, [Math]::Min(4000, $b64.Length - $i)) }
+          "-----END SNAPSHOT-----"
