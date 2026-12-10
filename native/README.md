@@ -2,12 +2,12 @@
 
 Renderers and editors for documents of this package in Swift, Kotlin and C#, kept in step with the TypeScript core by shared golden files.
 
-| Directory   | What it holds                                              |
-| ----------- | ---------------------------------------------------------- |
-| `fixtures/` | Golden JSON generated from the core. Never edit by hand.   |
-| `swift/`    | SwiftUI and TextKit package (`swift test`)                 |
-| `android/`  | Kotlin and Compose package (`./gradlew test`)              |
-| `windows/`  | C# and WinUI package (`dotnet test`, with a `global.json`) |
+| Directory   | What it holds                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| `fixtures/` | Golden JSON generated from the core. Never edit by hand.                                        |
+| `swift/`    | SwiftUI and TextKit package; its `Package.swift` is at the repository root (`swift test` there) |
+| `kotlin/`   | Kotlin Multiplatform core and Compose package (`./gradlew test`)                                |
+| `windows/`  | C# core and WinUI package (`dotnet test --project tests/EffectRichText.Tests`)                  |
 
 ## Keeping in step
 
