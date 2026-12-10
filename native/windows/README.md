@@ -6,7 +6,7 @@ C# packages that render Effect Rich Text documents natively on Windows, read-onl
 | --- | --- | --- |
 | `src/EffectRichText` | `net10.0`, any OS | Reads a schema manifest and document JSON, checks a document against its schema, and lays it out as a platform-neutral render tree. |
 | `src/EffectRichText.WinUI` | WinUI 3 (Windows App SDK) | Draws a render tree into one selectable `RichTextBlock`; `RichDocumentView` wraps it as a control. |
-| `samples/Viewer` | WinUI 3, unpackaged | Shows the fixture document, or `Viewer manifest.json doc.render.json`. |
+| `samples/Viewer` | WinUI 3, unpackaged | Shows the fixture documents, or `Viewer manifest.json doc.render.json`; `Viewer --snapshot out.png` saves them as a PNG, which the Windows workflow prints to its log. |
 
 ## The contract
 
@@ -46,6 +46,6 @@ The library and its tests build anywhere with the .NET 10 SDK:
 dotnet test --project tests/EffectRichText.Tests
 ```
 
-The WinUI projects need Windows for a full build (the Windows SDK's `makepri` and `mt` are Windows programs). On other systems, `dotnet build src/EffectRichText.WinUI -p:AppxGeneratePriEnabled=false` still compiles the C#, and so does `dotnet build samples/Viewer -r win-x64 -p:AppxGeneratePriEnabled=false -p:WindowsAppSDKSelfContained=false`. The [Windows workflow](../../.github/workflows/windows.yml) builds everything on `windows-latest`.
+The WinUI projects need Windows for a full build (the Windows SDK's `makepri` and `mt` are Windows programs). On other systems, `dotnet build src/EffectRichText.WinUI -p:AppxGeneratePriEnabled=false` still compiles the C#; the viewer's XAML compiler runs only on Windows. The [Windows workflow](../../.github/workflows/windows.yml) builds everything on `windows-latest`.
 
 `tests/EffectRichText.Tests/Layouts/<name>.txt` is the expected layout of `fixtures/docs/<name>.render.json`; when the fixtures change, update it from the failing test's output.

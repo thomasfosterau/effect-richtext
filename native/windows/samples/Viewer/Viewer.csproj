@@ -19,6 +19,6 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="..\..\..\fixtures\schemas\kitchen-sink.manifest.json" Link="Fixtures\manifest.json" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\..\..\fixtures\docs\kitchen-sink.render.json" Link="Fixtures\doc.render.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\fixtures\docs\*.render.json" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

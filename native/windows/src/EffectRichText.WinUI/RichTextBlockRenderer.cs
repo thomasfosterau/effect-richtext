@@ -160,12 +160,20 @@ public sealed class RichTextBlockRenderer
         return new InlineUIContainer { Child = element };
     }
 
-    // Embedded blocks span the text width, which the control only knows once laid out.
+    // Embedded blocks span the text width, which is known only once laid out. It is read from the
+    // control's parent: the RichTextBlock's own width grows to fit its widest line, embeds included.
     static InlineUIContainer Embed(RichTextBlock target, FrameworkElement element, double indent)
     {
-        void Fit() => element.Width = Math.Max(0, target.ActualWidth - target.Padding.Left - target.Padding.Right - indent);
+        void Fit()
+        {
+            var width = target.Parent is FrameworkElement { ActualWidth: > 0 } parent
+                ? parent.ActualWidth
+                : target.ActualWidth;
+            element.Width = Math.Max(0, width - target.Padding.Left - target.Padding.Right - indent);
+        }
         Fit();
         target.SizeChanged += (_, _) => Fit();
+        if (target.Parent is FrameworkElement container) container.SizeChanged += (_, _) => Fit();
         return new InlineUIContainer { Child = element };
     }
 

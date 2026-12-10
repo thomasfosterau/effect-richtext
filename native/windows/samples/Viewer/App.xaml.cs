@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading.Tasks;
 using EffectRichText;
@@ -38,14 +39,21 @@ public sealed partial class App : Application
         var snapshot = commandLine.Length == 2 && commandLine[0] == "--snapshot" ? commandLine[1] : null;
         var dir = Path.Combine(AppContext.BaseDirectory, "Fixtures");
         var manifestPath = snapshot is null && commandLine.Length > 0 ? commandLine[0] : Path.Combine(dir, "manifest.json");
-        var docPath = snapshot is null && commandLine.Length > 1 ? commandLine[1] : Path.Combine(dir, "doc.render.json");
-        var view = new RichDocumentView
+        var manifest = SchemaManifest.Parse(File.ReadAllText(manifestPath));
+        // The fixture documents, or the one named on the command line.
+        var docPaths = snapshot is null && commandLine.Length > 1
+            ? new[] { commandLine[1] }
+            : new[] { "kitchen-sink", "lists", "marks", "tables" }.Select(n => Path.Combine(dir, $"{n}.render.json")).ToArray();
+        var root = new StackPanel { Padding = new Thickness(24), Spacing = 24 };
+        foreach (var path in docPaths)
         {
-            Manifest = SchemaManifest.Parse(File.ReadAllText(manifestPath)),
-            Document = DocNode.Parse(File.ReadAllText(docPath)),
-            Renderer = new RichTextBlockRenderer { BaseUri = new Uri("https://example.invalid/") },
-        };
-        var root = new Grid { Padding = new Thickness(24), Children = { view } };
+            root.Children.Add(new RichDocumentView
+            {
+                Manifest = manifest,
+                Document = DocNode.Parse(File.ReadAllText(path)),
+                Renderer = new RichTextBlockRenderer { BaseUri = new Uri("https://example.invalid/") },
+            });
+        }
         if (snapshot is not null)
         {
             root.RequestedTheme = ElementTheme.Light;
@@ -54,9 +62,11 @@ public sealed partial class App : Application
         window = new Window
         {
             Title = "Effect Rich Text viewer",
-            Content = snapshot is null ? new ScrollViewer { Content = root } : root,
+            // A snapshot can be taller than the screen: a Canvas lays the page out at its full height.
+            Content = snapshot is null ? new ScrollViewer { Content = root } : new Canvas { Children = { root } },
         };
-        window.AppWindow.Resize(new Windows.Graphics.SizeInt32(900, 1300));
+        if (snapshot is not null) root.Width = 860;
+        window.AppWindow.Resize(new Windows.Graphics.SizeInt32(900, 1000));
         if (snapshot is not null)
         {
             root.Loaded += async (_, _) =>
