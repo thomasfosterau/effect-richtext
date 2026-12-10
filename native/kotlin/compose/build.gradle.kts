@@ -7,8 +7,7 @@ plugins {
 
 kotlin {
     explicitApi()
-    // Bytecode for Java 17, whichever JDK runs Gradle.
-    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+    jvmToolchain(17)
 
     jvm("desktop")
 
