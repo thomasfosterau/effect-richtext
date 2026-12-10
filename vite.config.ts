@@ -456,6 +456,28 @@ export default defineConfig({
       // provides its platform layer where it runs the program, and the core
       // adapter runs each command synchronously (as tests/commands/apply.ts
       // does) so that it is timed like ProseMirror's.
+      // Scripts that write the Swift package's fixtures: Node programs run
+      // by hand, never shipped. The shared exporter will move into src/ and
+      // meet every rule.
+      {
+        files: ["native/swift/Scripts/**"],
+        rules: {
+          // A seeded random walk over ported model code: loops and
+          // try/catch record ProseMirror-style exceptions as fixture data.
+          "effect/avoid-try-catch": "off",
+          "effect/imperative-loops": "off",
+          "effect/no-known-value-widening": "off",
+          "effect/avoid-direct-json": "off",
+          "effect/avoid-native-object-helpers": "off",
+          "effect/avoid-sync-fs": "off",
+          "effect/no-conditional-empty-object-spread": "off",
+          "effect/prefer-option-over-null": "off",
+          "effect/require-safety-comment-for-type-assertion": "off",
+          "effect/use-console-service": "off",
+          "effect/use-filesystem-service": "off",
+          "typescript/no-unsafe-type-assertion": "off"
+        }
+      },
       {
         files: ["tests/bench/run.ts", "tests/bench/core.ts"],
         rules: {
