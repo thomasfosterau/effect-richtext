@@ -21,7 +21,8 @@ public static class Program
     public static void Main(string[] args)
     {
         WinRT.ComWrappersSupport.InitializeComWrappers();
-        Application.Start(_ => _ = new App(args));
+        // The application object registers itself as Application.Current.
+        Application.Start(_ => { var app = new App(args); GC.KeepAlive(app); });
     }
 }
 

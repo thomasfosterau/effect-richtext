@@ -48,6 +48,6 @@ The library and its tests build anywhere with the .NET 10 SDK:
 dotnet test --project tests/EffectRichText.Tests
 ```
 
-The WinUI projects need Windows for a full build (the Windows SDK's `makepri` and `mt` are Windows programs). On other systems, `dotnet build src/EffectRichText.WinUI -p:AppxGeneratePriEnabled=false` still compiles the C#. The [Windows workflow](../../.github/workflows/windows.yml) builds everything on `windows-latest`.
+The WinUI projects need Windows for a full build (the Windows SDK's `makepri` and `mt` are Windows programs). On other systems, `dotnet build src/EffectRichText.WinUI -p:AppxGeneratePriEnabled=false` still compiles the C#, and so does `dotnet build samples/Viewer -r win-x64 -p:AppxGeneratePriEnabled=false -p:WindowsAppSDKSelfContained=false`. The [Windows workflow](../../.github/workflows/windows.yml) builds everything on `windows-latest`.
 
 `tests/EffectRichText.Tests/Fixtures/doc.render.txt` is the expected layout of the fixture document; when the fixtures change, update it from the failing test's output.
