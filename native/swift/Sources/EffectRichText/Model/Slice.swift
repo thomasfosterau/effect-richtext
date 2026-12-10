@@ -22,7 +22,7 @@ public struct Slice: Sendable, CustomStringConvertible {
     guard let inserted = try? insertInto(content, pos + openStart, fragment, openStart + 1, openEnd + 1, nil) else {
       return nil
     }
-    return inserted.map { Slice($0, openStart: openStart, openEnd: openEnd) }
+    return Slice(inserted, openStart: openStart, openEnd: openEnd)
   }
 
   public func removeBetween(_ from: Int, _ to: Int) throws -> Slice {
