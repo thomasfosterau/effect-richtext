@@ -62,7 +62,7 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 
 ## Native packages
 
-[`native/kotlin`](native/kotlin) renders documents with Compose Multiplatform, on Android and desktop. Native packages read a schema manifest and render JSON that this package's TypeScript exports.
+[`native/kotlin`](native/kotlin) renders documents with Compose Multiplatform, on Android and desktop. [`native/swift`](native/swift) renders and edits them with SwiftUI and TextKit 2, on iOS and macOS, over a Swift port of the document model and steps; add the repository with Swift Package Manager. Native packages read a schema manifest and render JSON that this package's TypeScript exports.
 
 ## Documentation
 
