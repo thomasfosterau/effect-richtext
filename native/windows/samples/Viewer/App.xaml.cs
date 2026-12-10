@@ -18,6 +18,8 @@ namespace EffectRichText.Viewer;
 // PNG and exits, for CI.
 public sealed partial class App : Application
 {
+    static readonly string[] FixtureDocuments = ["kitchen-sink", "lists", "marks", "tables"];
+
     readonly string[] commandLine;
     Window? window;
 
@@ -43,7 +45,7 @@ public sealed partial class App : Application
         // The fixture documents, or the one named on the command line.
         var docPaths = snapshot is null && commandLine.Length > 1
             ? new[] { commandLine[1] }
-            : new[] { "kitchen-sink", "lists", "marks", "tables" }.Select(n => Path.Combine(dir, $"{n}.render.json")).ToArray();
+            : FixtureDocuments.Select(n => Path.Combine(dir, $"{n}.render.json")).ToArray();
         var root = new StackPanel { Padding = new Thickness(24), Spacing = 24 };
         foreach (var path in docPaths)
         {
