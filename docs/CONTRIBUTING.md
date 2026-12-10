@@ -34,13 +34,13 @@ The main branch is `trunk`. Branch off `trunk`, open a pull request into `trunk`
 - **Lint.** Every rule is at `error`: fix findings in code. A rule is `off`, for the project or for some files, only where it can't apply, with the reason beside it in `vite.config.ts`.
 - **Packaging.** `dist/` is the product, one file per source module. The layout is Effect v4's: each public module is a PascalCase file (`src/Model.ts`), on its own PascalCase subpath and re-exported as a namespace from `src/index.ts`; its implementation lives in a lowercase directory (`src/model/`). A new module goes in `entries` (`vite.config.ts`), `exports` (`package.json`), `entry` and a boundary zone (`.fallowrc.json`), `src/index.ts` and the README table. A module with top-level statements needs a `sideEffects` entry in `package.json` and stays out of `index.ts`, as does a module that imports an optional peer (`/Svelte`). `compat/*` keeps ProseMirror's lowercase names. The lowercase `exports` aliases of 0.2 are deprecated and go in the next breaking release.
 - **Comments.** A file-level comment only for real context, in under 50 words. Doc comments where they help someone reading IntelliSense, adding to the signature; docgen requires `@since` and `@category` on exports, and its examples must be complete programs that run without throwing. Inline comments only for what the code can't say. Don't reference issues, PRs or CI runs.
-- **Tests** check logic. ProseMirror's suites are ported under `tests/` and are the spec; keep them close to the originals. Don't test what the type system or a lint enforces; pin types in `tests/**/*.types.ts` instead. Tests import from `@effect/vitest` or `vite-plus/test`, never `vitest`.
+- **Tests** follow the shared [testing policy](https://github.com/thomasfosterau/create/blob/trunk/docs/testing.md): they check logic. ProseMirror's suites are ported under `tests/` and are the spec; keep them close to the originals. Don't test what the type system or a lint enforces; pin types in `tests/**/*.types.ts` instead. Tests import from `@effect/vitest` or `vite-plus/test`, never `vitest`.
 
 ## Before pushing
 
 Run `vp run ci`, or the gates one at a time: `vp check`, `vp run check`, `vp run test:unit`, `vp run test:conformance`, `vp run test:browser`, `vp run docgen` (builds first), `pnpm audit --audit-level high` (network). Say in the PR body which couldn't run.
 
-CI ([ci.yml](../.github/workflows/ci.yml)) runs `vp run ci` on Node `lts` and `latest`. Workflows pin each action to a full commit SHA with its version in a comment (`uses: actions/checkout@<sha> # v7.0.1`); Dependabot updates both. `uvx zizmor --offline .github` audits the workflows.
+CI ([ci.yml](../.github/workflows/ci.yml)) runs `vp run ci` on Node `lts`, and `vp run ci:node` (the suites and build) on `latest`; the dev container builds only when its inputs change. Workflows pin each action to a full commit SHA with its version in a comment (`uses: actions/checkout@<sha> # v7.0.1`); Dependabot updates both. `uvx zizmor --offline .github` audits the workflows.
 
 ## Changesets
 

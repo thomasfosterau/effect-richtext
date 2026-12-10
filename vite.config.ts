@@ -576,6 +576,18 @@ export default defineConfig({
         dependsOn: ["check", "test:unit", "test:conformance", "test:browser", "docgen", "ci:audit"],
         cache: false
       },
+      // The `latest` CI leg: only what runs on Node, so the Node-independent
+      // gates run once (create's docs/testing.md).
+      "ci:node": {
+        command: "vp run --concurrency-limit 2 ci:node:gates",
+        dependsOn: ["node:released"],
+        cache: false
+      },
+      "ci:node:gates": {
+        command: "echo 'ci:node: suites and build green'",
+        dependsOn: ["test:unit", "test:conformance", "test:browser", "build"],
+        cache: false
+      },
       // Fails on a pre-release Node, which the matrix's `latest` must never be.
       "node:released": {
         command:
