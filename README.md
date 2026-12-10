@@ -60,6 +60,10 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 | `/Extensions` | typed extensions and chainable commands |
 | `/compat/*` | a ProseMirror-compatible facade (lowercase, like ProseMirror's packages) |
 
+## Native packages
+
+[`native/kotlin`](native/kotlin) renders documents with Compose Multiplatform, on Android and desktop. Native packages read a schema manifest and render JSON that this package's TypeScript exports.
+
 ## Documentation
 
 [Guides](https://github.com/thomasfosterau/effect-richtext/tree/trunk/docs) (extensions, compatibility, design); every export has a doc comment. Contributing: [docs/CONTRIBUTING.md](https://github.com/thomasfosterau/effect-richtext/blob/trunk/docs/CONTRIBUTING.md).

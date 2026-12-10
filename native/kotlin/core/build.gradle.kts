@@ -1,0 +1,31 @@
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
+}
+
+kotlin {
+    explicitApi()
+    jvmToolchain(17)
+
+    jvm()
+
+    android {
+        namespace = "io.github.thomasfosterau.effectrichtext.core"
+        compileSdk = 36
+        minSdk = 24
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            api(libs.kotlinx.serialization.json)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
+        jvmTest {
+            // The documents and manifests every native package replays.
+            resources.srcDir(rootDir.resolve("fixtures"))
+        }
+    }
+}
