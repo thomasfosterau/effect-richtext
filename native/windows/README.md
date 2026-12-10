@@ -10,9 +10,7 @@ C# packages that render Effect Rich Text documents natively on Windows, read-onl
 
 ## The contract
 
-The TypeScript package describes a document schema as a **schema manifest** (`effect-richtext/schema-manifest`, version 1): node and mark types, their structure, attributes, content expressions compiled to automata, mark rules and the roles each type plays. A document is rendered from its **render JSON**: its stored JSON with, on each node and mark that plays roles, a `roles` object mapping each role id to its view (an `Option` is its value or `null`). Role projections are TypeScript functions, so the TypeScript side computes the views; never store render JSON.
-
-The SwiftUI and Kotlin packages read the same files. Until the shared exporter and fixtures land in the TypeScript package, the fixtures here are copied from the SwiftUI prototype.
+The packages read the files [native/README.md](../README.md) describes: a **schema manifest** (`effect-richtext/schema-manifest`, version 1) per document schema, and a document's **render JSON**, its stored JSON with each node's and mark's role views under `roles`. The tests read the shared golden files in [native/fixtures](../fixtures) and run the checks that README lists; the step cases wait for a document model of the package's own (editing).
 
 ## Use
 
@@ -38,7 +36,7 @@ view.Renderer = new RichTextBlockRenderer { CustomBlock = node => new FlowchartV
 
 ### What RichTextBlock can't do
 
-RichTextBlock holds only paragraphs, so lists and quotes are indented paragraphs with a hanging marker, and tables, rules and custom blocks are embedded elements, which selection skips. Highlights are `TextHighlighter` ranges. `SchemaList`'s types play no roles yet, so `bullet_list` and `ordered_list` are laid out by name until they do.
+RichTextBlock holds only paragraphs, so lists and quotes are indented paragraphs with a hanging marker, and tables, rules and custom blocks are embedded elements, which selection skips. Highlights are `TextHighlighter` ranges.
 
 ## Develop
 
@@ -50,4 +48,4 @@ dotnet test --project tests/EffectRichText.Tests
 
 The WinUI projects need Windows for a full build (the Windows SDK's `makepri` and `mt` are Windows programs). On other systems, `dotnet build src/EffectRichText.WinUI -p:AppxGeneratePriEnabled=false` still compiles the C#, and so does `dotnet build samples/Viewer -r win-x64 -p:AppxGeneratePriEnabled=false -p:WindowsAppSDKSelfContained=false`. The [Windows workflow](../../.github/workflows/windows.yml) builds everything on `windows-latest`.
 
-`tests/EffectRichText.Tests/Fixtures/doc.render.txt` is the expected layout of the fixture document; when the fixtures change, update it from the failing test's output.
+`tests/EffectRichText.Tests/Layouts/<name>.txt` is the expected layout of `fixtures/docs/<name>.render.json`; when the fixtures change, update it from the failing test's output.

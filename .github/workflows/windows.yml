@@ -6,10 +6,10 @@ name: Windows
 
 on:
   pull_request:
-    paths: [native/windows/**, .github/workflows/windows.yml]
+    paths: [native/windows/**, native/fixtures/**, .github/workflows/windows.yml]
   push:
     branches: [trunk]
-    paths: [native/windows/**, .github/workflows/windows.yml]
+    paths: [native/windows/**, native/fixtures/**, .github/workflows/windows.yml]
   workflow_dispatch:
 
 concurrency:

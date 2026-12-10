@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\src\EffectRichText\EffectRichText.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\fixtures\**\*.json" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Layouts\*.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

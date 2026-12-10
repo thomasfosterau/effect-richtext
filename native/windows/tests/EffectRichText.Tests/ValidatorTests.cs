@@ -6,16 +6,9 @@ namespace EffectRichText.Tests;
 public class ValidatorTests
 {
     static string[] Check(string json) =>
-        DocumentValidator.Validate(Fixtures.Manifest, DocNode.Parse(json)).Select(v => v.ToString()).ToArray();
+        DocumentValidator.Validate(Fixtures.KitchenSink, DocNode.Parse(json)).Select(v => v.ToString()).ToArray();
 
     static string Doc(string blocks) => $$"""{"type": "doc", "content": [{{blocks}}]}""";
-
-    [Fact]
-    public void Accepts_the_fixture_document_and_its_render_json()
-    {
-        Assert.Empty(DocumentValidator.Validate(Fixtures.Manifest, Fixtures.Doc));
-        Assert.Empty(DocumentValidator.Validate(Fixtures.Manifest, Fixtures.RenderDoc));
-    }
 
     [Fact]
     public void Rejects_content_its_expression_does_not_allow()

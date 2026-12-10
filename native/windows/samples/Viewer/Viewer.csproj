@@ -19,6 +19,7 @@
     <ProjectReference Include="..\..\src\EffectRichText.WinUI\EffectRichText.WinUI.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="..\..\tests\EffectRichText.Tests\Fixtures\*.json" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\fixtures\schemas\kitchen-sink.manifest.json" Link="Fixtures\manifest.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\fixtures\docs\kitchen-sink.render.json" Link="Fixtures\doc.render.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

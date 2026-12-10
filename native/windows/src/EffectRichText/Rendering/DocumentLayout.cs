@@ -58,12 +58,8 @@ public sealed class DocumentLayout
                 CellSpan(cell, "colspan"),
                 CellSpan(cell, "rowspan"),
                 c.Nested(cell.Content))).ToList())).ToList()));
-        // A role-neutral list, for schemas whose list types play `list` / `list_item`.
-        BlocksByRole["list"] = (n, p, c) => List(n, p, c, n.Roles.GetBool("list", "ordered") ?? false, n.Roles.GetInt("list", "start") ?? 1);
-
-        // SchemaList's types play no roles yet, so they are laid out by name.
-        BlocksByName["bullet_list"] = (n, p, c) => List(n, p, c, false, 1);
-        BlocksByName["ordered_list"] = (n, p, c) => List(n, p, c, true, IntAttr(n.Attrs, "order") ?? 1);
+        BlocksByRole["bullet_list"] = (n, p, c) => List(n, p, c, false, 1);
+        BlocksByRole["ordered_list"] = (n, p, c) => List(n, p, c, true, n.Roles.GetInt("ordered_list", "start") ?? 1);
 
         InlinesByRole["hard_break"] = (_, _, _) => [new BreakInline()];
         InlinesByRole["image"] = (n, s, _) =>
