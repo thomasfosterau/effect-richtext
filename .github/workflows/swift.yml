@@ -5,7 +5,7 @@ name: Swift
 
 on:
   pull_request:
-    paths: [Package.swift, native/swift/**, .github/workflows/swift.yml]
+    paths: [Package.swift, native/swift/**, native/fixtures/**, .github/workflows/swift.yml]
   workflow_dispatch:
 
 permissions: {}
