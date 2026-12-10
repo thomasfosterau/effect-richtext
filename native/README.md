@@ -2,18 +2,18 @@
 
 Renderers and editors for documents of this package in Swift, Kotlin and C#, kept in step with the TypeScript core by shared golden files.
 
-| Directory   | What it holds                                              |
-| ----------- | ---------------------------------------------------------- |
-| `fixtures/` | Golden JSON generated from the core. Never edit by hand.   |
-| `swift/`    | SwiftUI and TextKit package (`swift test`)                 |
-| `android/`  | Kotlin and Compose package (`./gradlew test`)              |
-| `windows/`  | C# and WinUI package (`dotnet test`, with a `global.json`) |
+| Directory   | What it holds                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| `fixtures/` | Golden JSON generated from the core. Never edit by hand.                                        |
+| `swift/`    | SwiftUI and TextKit package; its `Package.swift` is at the repository root (`swift test` there) |
+| `kotlin/`   | Kotlin Multiplatform core and Compose package (`./gradlew test`)                                |
+| `windows/`  | C# core and WinUI package (`dotnet test --project tests/EffectRichText.Tests`)                  |
 
 ## Keeping in step
 
 `vp run native:fixtures` regenerates `fixtures/` from the core: the manifests and documents from [tests/native/fixtures.test.ts](../tests/native/fixtures.test.ts), and the step cases by recording every step that the ported transform suites apply, plus seeded random steps ([tests/native/random.steps.ts](../tests/native/random.steps.ts)). Commit the result with the change that caused it.
 
-The [Native workflow](../.github/workflows/native.yml) fails when `fixtures/` differs from what the core generates, and runs each package's tests on a GitHub runner once its directory exists. The unit suite also replays every recorded step against the core, so a change in the core's behaviour fails there first.
+The [Native workflow](../.github/workflows/native.yml) fails when `fixtures/` differs from what the core generates. Each package's own workflow runs its tests on a GitHub runner, and must also run when `native/fixtures/**` changes. The unit suite also replays every recorded step against the core, so a change in the core's behaviour fails there first.
 
 Each package reads `../fixtures` from its own directory, and its tests must:
 
