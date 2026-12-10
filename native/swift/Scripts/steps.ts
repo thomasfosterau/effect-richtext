@@ -257,5 +257,11 @@ export function stepCases(schema: AnySchema): Record<string, ReadonlyArray<StepC
     ]
     nodeSteps.push(record(`node-${i}`, doc, pick(rand, steps)))
   }
-  return { transform, raw, marks: nodeSteps }
+  return { transform: transform.filter(wellFormed), raw: raw.filter(wellFormed), marks: nodeSteps.filter(wellFormed) }
 }
+
+// Positions count UTF-16 units, so a step can split an emoji's surrogate
+// pair. JavaScript keeps the lone halves; Swift's and Kotlin's strings can't
+// hold them, so those cases are left out. JSON.stringify escapes lone
+// surrogates, and only them.
+const wellFormed = (stepCase: StepCase): boolean => !/\\ud[89a-f]/i.test(JSON.stringify(stepCase))
