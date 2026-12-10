@@ -22,7 +22,7 @@ Not yet supported: edits the replace algorithm alone can't make, such as joining
 - **Positions** count UTF-16 code units, as JavaScript strings do.
 - **Roles**: the render copy (`toRenderJSON`) carries role views under `roles`. Without it, Swift projects role views from the manifest. Custom projections are registered natively.
 
-The ported model is checked against TypeScript itself. `Scripts/emit.ts` records about 600 random steps: transforms, raw replaces that mostly fail, and mark and attribute steps. For each it records the document, the result or the failure, the step map, every position mapping and the inverse. `StepReplayTests` replays them all.
+The ported model is checked against TypeScript itself, twice. `SharedFixtureTests` runs the checks that [native/README.md](../README.md) asks of every native package, against the golden files in `native/fixtures`: both manifests decode, render JSON is the stored JSON plus `roles`, valid and invalid documents are told apart, and every step recorded from the ported transform suites replays. In addition, `Scripts/emit.ts` records about 600 random steps of its own: transforms, raw replaces that mostly fail, and mark and attribute steps. For each it records the document, the result or the failure, the step map, every position mapping and the inverse. `StepReplayTests` replays them all.
 
 Attribute values aren't checked against their JSON Schemas yet; only required attributes and defaults are.
 
