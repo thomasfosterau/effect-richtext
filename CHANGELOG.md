@@ -1,5 +1,11 @@
 # @thomasfosterau/effect-richtext
 
+## 0.6.0
+
+### Minor Changes
+
+- [#190](https://github.com/thomasfosterau/effect-richtext/pull/190) [`8bbdf40`](https://github.com/thomasfosterau/effect-richtext/commit/8bbdf400408ec816ff60b73d7994a5c84cd2252c) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Add `/Native`, for renderers and editors in Swift, Kotlin or C#: `manifest(schema)` describes a schema as JSON (content expressions compiled to automata, mark rules, node flags, attributes and roles, with `SchemaManifest` as its Effect Schema), and `renderJSON(node)` writes a document's JSON with each node's and mark's role views under `roles`, `Option` fields as their value or null. Add `Role.bulletList`, `Role.orderedList` (`start`) and `Role.listItem` to the core catalog; `SchemaList`'s nodes play them.
+
 ## 0.5.0
 
 ### Minor Changes
