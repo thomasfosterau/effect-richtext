@@ -45,7 +45,7 @@ RichTextBlock holds only paragraphs, so lists and quotes are indented paragraphs
 The library and its tests build anywhere with the .NET 10 SDK:
 
 ```sh
-dotnet test tests/EffectRichText.Tests
+dotnet test --project tests/EffectRichText.Tests
 ```
 
 The WinUI projects need Windows for a full build (the Windows SDK's `makepri` and `mt` are Windows programs). On other systems, `dotnet build src/EffectRichText.WinUI -p:AppxGeneratePriEnabled=false` still compiles the C#. The [Windows workflow](../../.github/workflows/windows.yml) builds everything on `windows-latest`.

@@ -43,7 +43,7 @@ jobs:
         with:
           global-json-file: native/windows/global.json
       - name: Test the library
-        run: dotnet test tests/EffectRichText.Tests
+        run: dotnet test --project tests/EffectRichText.Tests
       - name: Build the WinUI renderer and the viewer
         if: runner.os == 'Windows'
         run: |
