@@ -17,28 +17,28 @@ namespace EffectRichText.Viewer;
 // PNG and exits, for CI.
 public sealed partial class App : Application
 {
-    readonly string[] args;
+    readonly string[] commandLine;
     Window? window;
 
     public App()
     {
-        args = Environment.GetCommandLineArgs()[1..];
+        commandLine = Environment.GetCommandLineArgs()[1..];
         // In snapshot mode, record a crash next to the snapshot so CI can print it.
-        if (args.Length == 2 && args[0] == "--snapshot")
+        if (commandLine.Length == 2 && commandLine[0] == "--snapshot")
         {
-            var log = args[1] + ".log";
+            var log = commandLine[1] + ".log";
             UnhandledException += (_, e) => File.AppendAllText(log, $"{e.Message}\n{e.Exception}\n");
             AppDomain.CurrentDomain.UnhandledException += (_, e) => File.AppendAllText(log, $"{e.ExceptionObject}\n");
         }
         InitializeComponent();
     }
 
-    protected override void OnLaunched(LaunchActivatedEventArgs e)
+    protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        var snapshot = args.Length == 2 && args[0] == "--snapshot" ? args[1] : null;
+        var snapshot = commandLine.Length == 2 && commandLine[0] == "--snapshot" ? commandLine[1] : null;
         var dir = Path.Combine(AppContext.BaseDirectory, "Fixtures");
-        var manifestPath = snapshot is null && args.Length > 0 ? args[0] : Path.Combine(dir, "manifest.json");
-        var docPath = snapshot is null && args.Length > 1 ? args[1] : Path.Combine(dir, "doc.render.json");
+        var manifestPath = snapshot is null && commandLine.Length > 0 ? commandLine[0] : Path.Combine(dir, "manifest.json");
+        var docPath = snapshot is null && commandLine.Length > 1 ? commandLine[1] : Path.Combine(dir, "doc.render.json");
         var view = new RichDocumentView
         {
             Manifest = SchemaManifest.Parse(File.ReadAllText(manifestPath)),
