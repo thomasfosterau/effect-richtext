@@ -12,7 +12,10 @@ kotlin {
 
     android {
         namespace = "io.github.thomasfosterau.effectrichtext.core"
-        compileSdk = 37
+        // Compose 1.13's AARs require Android API 37.1 or later.
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 24
     }
 
