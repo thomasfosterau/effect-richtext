@@ -5,7 +5,15 @@ A Swift package that reads, renders and edits effect-richtext documents natively
 | Product | What it holds |
 | --- | --- |
 | `EffectRichText` | Foundation only, builds on Linux: the schema manifest, document JSON, a port of the document model (`Node`, `Fragment`, `Mark`, `ResolvedPos`, `Slice` and replace) and of the steps (`ReplaceStep`, `ReplaceAroundStep`, mark, node-mark, attribute and doc-attribute steps, `StepMap`, `Mapping`), plus roles and `AttributedString` rendering. |
-| `EffectRichTextUI` | SwiftUI views: `RichTextView` renders a document read-only. |
+| `EffectRichTextUI` | SwiftUI views: `RichTextView` renders a document read-only; `RichTextEditor` edits one in a TextKit 2 text view (UIKit or AppKit). |
+
+## Editing
+
+`EditorModel` (in `EffectRichText`, so it is tested on Linux) holds the document, the selection, the marks for the next typed text and the undo history. It flattens the document to one string (`TextProjection`): textblocks are lines, and an inline atom or a leaf block is one U+FFFC. A text view's edit of that string becomes steps. Typing, deleting, joining and splitting blocks (list items split as items, and Enter at the end of a heading starts a paragraph), hard breaks (U+2028) and marks all work this way. `onSteps` reports each change's steps as JSON-ready values, for syncing with TypeScript or a server, and `apply(remote:)` takes steps made elsewhere.
+
+`RichTextEditor` wraps a TextKit 2 `UITextView` or `NSTextView`. The view proposes each edit, the model applies it, and the view is redrawn from the model. Input method composition runs natively and is applied when committed.
+
+Not yet supported: edits the replace algorithm alone can't make, such as joining blocks at different depths (Backspace from a list item into the paragraph before it). These need ProseMirror's replace fitter, which isn't ported yet, so the editor refuses them and leaves the document unchanged. There are also no input rules, no keyboard shortcuts for marks (call `toggleMark`), and no table editing.
 
 ## The contract with TypeScript
 
