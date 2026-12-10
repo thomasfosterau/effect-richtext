@@ -21,22 +21,22 @@ class DocumentSchemaTest {
 
     @Test
     fun listsRolesMostSpecificFirst() {
-        val noteLink = Fixtures.render.first("note_link")
+        val noteLink = Fixtures.kitchenSink.first("note_link")
         assertEquals(listOf("website/note-link", "link"), schema.roles(noteLink))
     }
 
     @Test
     fun readsViewsComputedInTypeScript() {
-        val noteLink = Fixtures.render.first("note_link")
+        val noteLink = Fixtures.kitchenSink.first("note_link")
         assertEquals("/notes/abc", schema.view(noteLink, CoreRoles.LINK)?.string("href"))
     }
 
     @Test
     fun projectsIdentityViewsFromStoredJson() {
-        val heading = Fixtures.stored.first("heading")
+        val heading = Fixtures.kitchenSinkStored.first("heading")
         assertEquals(1, schema.view(heading, CoreRoles.HEADING)?.int("level"))
         // A custom projection needs TypeScript: stored JSON has no link view for a note link.
-        assertNull(schema.view(Fixtures.stored.first("note_link"), CoreRoles.LINK))
+        assertNull(schema.view(Fixtures.kitchenSinkStored.first("note_link"), CoreRoles.LINK))
     }
 
     @Test
@@ -49,7 +49,7 @@ class DocumentSchemaTest {
 
     @Test
     fun checksContentAgainstTheContentMachine() {
-        assertTrue(schema.validContent(Fixtures.stored))
+        assertTrue(schema.validContent(Fixtures.kitchenSinkStored))
         val nested = DocNode("paragraph", content = listOf(DocNode("paragraph")))
         assertFalse(schema.validContent(nested))
         assertFalse(schema.validContent(DocNode("doc")))

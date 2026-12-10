@@ -15,17 +15,29 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class RichTextTest {
     @Test
-    fun drawsTheFixtureDocument() = runComposeUiTest {
-        setContent { RichText(Fixtures.render, Fixtures.schema, selectable = false) }
-        onNode(hasText("Effect Rich Text on iOS") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+    fun drawsTheKitchenSink() = runComposeUiTest {
+        setContent { RichText(Fixtures.render("kitchen-sink"), Fixtures.schema, selectable = false) }
+        onNode(hasText("Effect Rich Text") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
             .assertIsDisplayed()
         onNodeWithText("Roles", substring = true).assertIsDisplayed()
         onNodeWithText("console.log(x)", substring = true).assertExists()
-        onNodeWithText("3.").assertExists()
-        onNodeWithText("Native").assertExists()
-        // A node with no role and no renderer still shows its content.
+        // The sidenote plays no role and has no renderer, but still shows its content.
         onNodeWithText("A node with no role.").assertExists()
         onNodeWithContentDescription("Effect").assertExists()
+    }
+
+    @Test
+    fun numbersAnOrderedListFromItsStart() = runComposeUiTest {
+        setContent { RichText(Fixtures.render("lists"), Fixtures.schema, selectable = false) }
+        onNodeWithText("3.").assertExists()
+        onNodeWithText("4.").assertExists()
+    }
+
+    @Test
+    fun drawsTables() = runComposeUiTest {
+        setContent { RichText(Fixtures.render("tables"), Fixtures.schema, selectable = false) }
+        onNodeWithText("spans two columns").assertExists()
+        onNodeWithText("Native").assertExists()
     }
 
     @Test
@@ -33,7 +45,7 @@ class RichTextTest {
         val renderers = RichTextRenderers.Default.with(
             blocks = mapOf(CoreRoles.BLOCKQUOTE to { node: DocNode -> Textblock(node.content.single(), style.body) }),
         )
-        setContent { RichText(Fixtures.render, Fixtures.schema, renderers = renderers, selectable = false) }
+        setContent { RichText(Fixtures.render("kitchen-sink"), Fixtures.schema, renderers = renderers, selectable = false) }
         onNodeWithText("A quote.").assertExists()
     }
 }

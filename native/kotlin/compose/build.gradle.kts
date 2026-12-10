@@ -7,7 +7,8 @@ plugins {
 
 kotlin {
     explicitApi()
-    jvmToolchain(17)
+    // Bytecode for Java 17, whichever JDK runs Gradle.
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 
     jvm("desktop")
 
@@ -31,7 +32,7 @@ kotlin {
             implementation(kotlin("test"))
         }
         named("desktopTest") {
-            resources.srcDir(rootDir.resolve("fixtures"))
+            resources.srcDir(rootDir.resolve("../fixtures"))
             dependencies {
                 implementation(libs.compose.ui.test)
             }

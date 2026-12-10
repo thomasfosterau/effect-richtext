@@ -87,7 +87,6 @@ private val DefaultAtom: AtomRenderer = { atom ->
     )
 }
 
-// Lists play no roles yet, so their renderers are keyed by SchemaList's type names, which a role id would match too.
 private val DefaultBlocks: Map<String, BlockRenderer> = mapOf(
     CoreRoles.PARAGRAPH to { node -> Textblock(node, style.body) },
     CoreRoles.HEADING to { node ->
@@ -108,7 +107,7 @@ private val DefaultBlocks: Map<String, BlockRenderer> = mapOf(
     },
     "bullet_list" to { node -> ListBlock(node) { "•" } },
     "ordered_list" to { node ->
-        val start = schema.view(node, "ordered_list")?.int("start") ?: schema.attrs(node).int("order") ?: 1
+        val start = schema.view(node, "ordered_list")?.int("start") ?: 1
         ListBlock(node) { "${start + it}." }
     },
     "list_item" to { node ->

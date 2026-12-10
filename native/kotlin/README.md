@@ -19,7 +19,7 @@ effect-richtext's TypeScript describes a document schema to native code in two J
 - **The schema manifest** (format `effect-richtext/schema-manifest`, version 1): each node and mark type's kind, flags, attributes with their defaults, content expression as a state machine, and the roles it plays.
 - **Render JSON**: a document's JSON with each node and mark carrying `roles`, its role views, computed in TypeScript. A role's view can be projected from attributes by TypeScript code (a note link plays `link` with `href = /notes/<id>`), so only render JSON lets the renderer show such nodes by role. Stored JSON also renders, with views only for identity projections.
 
-`fixtures/` holds a manifest, a stored document and its render JSON that the tests replay.
+The tests replay the shared golden files in [`../fixtures`](../fixtures), as [native/README.md](../README.md) asks of every native package: they decode both manifests, check that each render JSON is its stored JSON plus `roles`, and accept every document while rejecting every invalid one. `DocumentSchema.check` does that validation: node and mark types, attributes, content machines, allowed marks and mark sets.
 
 ## Usage
 
@@ -47,7 +47,7 @@ For long documents, `LazyColumn { richTextItems(document, schema) }` composes on
 ```sh
 ./gradlew build                 # build and test every target
 ./gradlew :core:jvmTest         # the core's tests only
-./gradlew :compose:snapshot     # render the fixture document to compose/build/snapshot/document.png
+./gradlew :compose:snapshot     # render the fixture documents to compose/build/snapshot/document.png
 ```
 
 The build downloads Compose and the Android Gradle plugin from Google's Maven repository. CI ([native-kotlin.yml](../../.github/workflows/native-kotlin.yml)) runs the build and prints the snapshot, base64-encoded, to its log.

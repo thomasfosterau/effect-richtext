@@ -9,11 +9,13 @@ on:
     types: [opened, reopened, synchronize, ready_for_review]
     paths:
       - native/kotlin/**
+      - native/fixtures/**
       - .github/workflows/native-kotlin.yml
   push:
     branches: [trunk]
     paths:
       - native/kotlin/**
+      - native/fixtures/**
       - .github/workflows/native-kotlin.yml
   workflow_dispatch:
 

@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 
 class InlineTextTest {
     private val schema = Fixtures.schema
-    private val paragraph = schema.inlineText(Fixtures.render.content.first { it.type == "paragraph" })
+    private val paragraph = schema.inlineText(Fixtures.kitchenSink.content.first { it.type == "paragraph" })
 
     private fun InlineSpan.text() = paragraph.text.substring(start, end)
 
@@ -32,7 +32,7 @@ class InlineTextTest {
 
     @Test
     fun anImageIsAnAtomStandingForItsAltText() {
-        val last = Fixtures.render.content.last { it.type == "paragraph" }
+        val last = Fixtures.kitchenSink.content.last { it.type == "paragraph" }
         val inline = schema.inlineText(last)
         assertEquals("Effect", inline.text)
         assertEquals(InlineAtom(0, 6, last.content.single(), CoreRoles.IMAGE), inline.atoms.single())
@@ -40,7 +40,7 @@ class InlineTextTest {
 
     @Test
     fun storedJsonFallsBackWhereOnlyTypeScriptCanProject() {
-        val stored = schema.inlineText(Fixtures.stored.content.first { it.type == "paragraph" })
+        val stored = schema.inlineText(Fixtures.kitchenSinkStored.content.first { it.type == "paragraph" })
         // Both link projections are custom (Option to null), so only render JSON carries links.
         assertTrue("[note_link]" in stored.text)
         assertTrue(stored.spans.none { it is InlineSpan.Link })

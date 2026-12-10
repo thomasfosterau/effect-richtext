@@ -6,7 +6,8 @@ plugins {
 
 kotlin {
     explicitApi()
-    jvmToolchain(17)
+    // Bytecode for Java 17, whichever JDK runs Gradle.
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 
     jvm()
 
@@ -28,7 +29,7 @@ kotlin {
         }
         jvmTest {
             // The documents and manifests every native package replays.
-            resources.srcDir(rootDir.resolve("fixtures"))
+            resources.srcDir(rootDir.resolve("../fixtures"))
         }
     }
 }
