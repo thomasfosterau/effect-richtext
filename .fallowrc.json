@@ -6,6 +6,7 @@
     "src/Commands.ts",
     "src/DropCursor.ts",
     "src/Extensions.ts",
+    "src/FlatList.ts",
     "src/GapCursor.ts",
     "src/History.ts",
     "src/Html.ts",
@@ -171,6 +172,10 @@
         "patterns": ["src/ViewCss.ts", "src/view-css/**"]
       },
       {
+        "name": "flat-list",
+        "patterns": ["src/FlatList.ts", "src/flat-list/**"]
+      },
+      {
         "name": "tables",
         "patterns": ["src/Tables.ts", "src/tables/**"]
       },
@@ -277,6 +282,10 @@
         "allow": []
       },
       {
+        "from": "flat-list",
+        "allow": ["commands", "extensions", "inputrules", "internal", "markdown", "model", "state", "transform", "view"]
+      },
+      {
         "from": "tables",
         "allow": ["extensions", "internal", "keymap", "model", "state", "transform", "view"]
       },
@@ -356,6 +365,7 @@
           "svelte",
           "view-css",
           "tables",
+          "flat-list",
           "test-builder",
           "extensions",
           "compat",
