@@ -55,3 +55,5 @@ export * from "./model/resolvedpos.ts"
 export * from "./model/schema.ts"
 /** @since 0.1.0 */
 export * from "./model/to_dom.ts"
+/** @since 0.7.0 */
+export * from "./model/url.ts"

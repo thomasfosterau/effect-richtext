@@ -10,13 +10,134 @@
  */
 import * as Option from "effect/Option"
 import * as S from "effect/Schema"
-import { Content, DocSchema, type DOMOutputSpec, markSpec, nodeSpec, Role } from "./Model.ts"
+import {
+  Content,
+  DocSchema,
+  type DOMOutputSpec,
+  imageUrlSchemes,
+  isSafeUrl,
+  markSpec,
+  nodeSpec,
+  Role,
+  type UrlPolicy
+} from "./Model.ts"
 
 const pDOM: DOMOutputSpec = ["p", 0],
   blockquoteDOM: DOMOutputSpec = ["blockquote", 0],
   hrDOM: DOMOutputSpec = ["hr"],
   preDOM: DOMOutputSpec = ["pre", ["code", 0]],
   brDOM: DOMOutputSpec = ["br"]
+
+/**
+ * The basic schema's `image` node, admitting the `src` URLs `policy`
+ * allows (by default, relative URLs and `imageUrlSchemes`). `nodes.image`
+ * is `imageSpec()`; a `src` outside the policy is not parsed from HTML
+ * and not rendered.
+ *
+ * @example
+ * ```ts
+ * import * as assert from "node:assert"
+ * import { DocSchema } from "@thomasfosterau/effect-richtext/Model"
+ * import { imageSpec, marks, nodes } from "@thomasfosterau/effect-richtext/SchemaBasic"
+ *
+ * // Admit only HTTPS and relative image URLs.
+ * const schema = DocSchema.makeUnsafe({
+ *   nodes: { ...nodes, image: imageSpec({ allowedSchemes: ["https"] }) },
+ *   marks
+ * })
+ * assert.ok(schema.nodes.image)
+ * ```
+ *
+ * @since 0.7.0
+ * @category specs
+ */
+export const imageSpec = (policy: UrlPolicy = {}) => {
+  const srcPolicy: UrlPolicy = { allowedSchemes: policy.allowedSchemes ?? imageUrlSchemes }
+  return nodeSpec({
+    inline: true,
+    attrs: {
+      src: S.String,
+      alt: { schema: S.NullOr(S.String), default: null },
+      title: { schema: S.NullOr(S.String), default: null }
+    },
+    group: "inline",
+    draggable: true,
+    roles: [
+      Role.play(Role.image, {
+        set: ({ alt, src, title }) => ({ src, alt: Option.getOrNull(alt), title: Option.getOrNull(title) }),
+        get: ({ alt, src, title }) => ({ src, alt: Option.fromNullOr(alt), title: Option.fromNullOr(title) })
+      })
+    ],
+    parseDOM: [
+      {
+        tag: "img[src]",
+        getAttrs(dom: HTMLElement) {
+          const src = dom.getAttribute("src") ?? ""
+          if (!isSafeUrl(src, srcPolicy)) return false
+          return {
+            src,
+            title: dom.getAttribute("title"),
+            alt: dom.getAttribute("alt")
+          }
+        }
+      }
+    ],
+    toDOM(node) {
+      const { alt, src, title } = node.attrs
+      return ["img", { src: isSafeUrl(src, srcPolicy) ? src : null, alt, title }]
+    }
+  })
+}
+
+/**
+ * The basic schema's `link` mark, admitting the `href` URLs `policy`
+ * allows (by default, relative URLs and `linkUrlSchemes`). `marks.link`
+ * is `linkSpec()`; an `href` outside the policy is not parsed from HTML (the
+ * link's text is kept) and not rendered.
+ *
+ * @example
+ * ```ts
+ * import * as assert from "node:assert"
+ * import { DocSchema, linkUrlSchemes } from "@thomasfosterau/effect-richtext/Model"
+ * import { linkSpec, marks, nodes } from "@thomasfosterau/effect-richtext/SchemaBasic"
+ *
+ * const schema = DocSchema.makeUnsafe({
+ *   nodes,
+ *   marks: { ...marks, link: linkSpec({ allowedSchemes: [...linkUrlSchemes, "tel"] }) }
+ * })
+ * assert.ok(schema.marks.link)
+ * ```
+ *
+ * @since 0.7.0
+ * @category specs
+ */
+export const linkSpec = (policy: UrlPolicy = {}) =>
+  markSpec({
+    attrs: {
+      href: S.String,
+      title: { schema: S.NullOr(S.String), default: null }
+    },
+    inclusive: false,
+    roles: [
+      Role.play(Role.link, {
+        set: ({ href, title }) => ({ href, title: Option.getOrNull(title) }),
+        get: ({ href, title }) => ({ href, title: Option.fromNullOr(title) })
+      })
+    ],
+    parseDOM: [
+      {
+        tag: "a[href]",
+        getAttrs(dom: HTMLElement) {
+          const href = dom.getAttribute("href") ?? ""
+          return isSafeUrl(href, policy) ? { href, title: dom.getAttribute("title") } : false
+        }
+      }
+    ],
+    toDOM(node) {
+      const { href, title } = node.attrs
+      return ["a", { href: isSafeUrl(href, policy) ? href : null, title }, 0]
+    }
+  })
 
 /**
  * The node specs of the basic schema.
@@ -112,40 +233,11 @@ export const nodes = {
 
   /**
    * An inline image (`<img>`) node. Supports `src`, `alt`, and `title`
-   * attributes. The latter two default to `null`.
+   * attributes. The latter two default to `null`. A `src` that
+   * `isSafeUrl` rejects is not parsed and not rendered; use `imageSpec`
+   * to admit other schemes.
    */
-  image: nodeSpec({
-    inline: true,
-    attrs: {
-      src: S.String,
-      alt: { schema: S.NullOr(S.String), default: null },
-      title: { schema: S.NullOr(S.String), default: null }
-    },
-    group: "inline",
-    draggable: true,
-    roles: [
-      Role.play(Role.image, {
-        set: ({ alt, src, title }) => ({ src, alt: Option.getOrNull(alt), title: Option.getOrNull(title) }),
-        get: ({ alt, src, title }) => ({ src, alt: Option.fromNullOr(alt), title: Option.fromNullOr(title) })
-      })
-    ],
-    parseDOM: [
-      {
-        tag: "img[src]",
-        getAttrs(dom: HTMLElement) {
-          return {
-            src: dom.getAttribute("src"),
-            title: dom.getAttribute("title"),
-            alt: dom.getAttribute("alt")
-          }
-        }
-      }
-    ],
-    toDOM(node) {
-      const { alt, src, title } = node.attrs
-      return ["img", { src, alt, title }]
-    }
-  }),
+  image: imageSpec(),
 
   /** A hard line break, represented in the DOM as `<br>`. */
   hard_break: nodeSpec({
@@ -173,33 +265,11 @@ const emDOM: DOMOutputSpec = ["em", 0],
 export const marks = {
   /**
    * A link. Has `href` and `title` attributes. `title` defaults to
-   * `null`. Rendered and parsed as an `<a>` element.
+   * `null`. Rendered and parsed as an `<a>` element. An `href` that
+   * `isSafeUrl` rejects is not parsed and not rendered; use `linkSpec`
+   * to admit other schemes.
    */
-  link: markSpec({
-    attrs: {
-      href: S.String,
-      title: { schema: S.NullOr(S.String), default: null }
-    },
-    inclusive: false,
-    roles: [
-      Role.play(Role.link, {
-        set: ({ href, title }) => ({ href, title: Option.getOrNull(title) }),
-        get: ({ href, title }) => ({ href, title: Option.fromNullOr(title) })
-      })
-    ],
-    parseDOM: [
-      {
-        tag: "a[href]",
-        getAttrs(dom: HTMLElement) {
-          return { href: dom.getAttribute("href"), title: dom.getAttribute("title") }
-        }
-      }
-    ],
-    toDOM(node) {
-      const { href, title } = node.attrs
-      return ["a", { href, title }, 0]
-    }
-  }),
+  link: linkSpec(),
 
   /** An emphasis mark. Rendered as an `<em>` element. */
   em: markSpec({

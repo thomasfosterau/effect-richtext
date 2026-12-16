@@ -332,7 +332,7 @@ function isPlainLink(
   parent: Node<any, any>,
   index: number
 ): boolean {
-  if (hasTitle || !/^\w+:/.test(href)) return false
+  if (hasTitle || !/^\w+:[^\s<>]*$/.test(href)) return false
   const content = parent.childUnsafe(index)
   if (!content.isTextNode() || content.text != href || content.marks[content.marks.length - 1] != link) return false
   return index == parent.childCount - 1 || !link.isInSet(parent.childUnsafe(index + 1).marks)
@@ -344,9 +344,17 @@ const fenceFor = (text: string): string => {
   return backticks ? Arr.sort(backticks, Order.String).slice(-1)[0] + "`" : "```"
 }
 
+// Spaces and control characters end a destination, and `<` opens the
+// angle-bracket form, so they are percent-encoded or escaped.
+const escapeDestination = (url: string): string =>
+  url
+    .replace(/[\\()"<>]/g, "\\$&")
+    // oxlint-disable-next-line no-control-regex -- control characters are what it encodes
+    .replace(/[\u0000-\u0020\u007f]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"))
+
 const linkDestination = (href: string, title: Option.Option<string>): string =>
   "(" +
-  href.replace(/[()"]/g, "\\$&") +
+  escapeDestination(href) +
   Option.match(title, { onNone: () => "", onSome: (t) => ` "${t.replace(/"/g, '\\"')}"` }) +
   ")"
 
@@ -392,7 +400,7 @@ export const defaultRoleSerializers: RoleSerializers = {
         "![" +
           state.esc(Option.getOrElse(alt, () => "")) +
           "](" +
-          src.replace(/[()]/g, "\\$&") +
+          escapeDestination(src) +
           Option.match(title, { onNone: () => "", onSome: (t) => ' "' + t.replace(/"/g, '\\"') + '"' }) +
           ")"
       )
@@ -496,7 +504,7 @@ export const defaultMarkdownSerializer: MarkdownSerializer = new MarkdownSeriali
         "![" +
           state.esc(node.attrs.alt || "") +
           "](" +
-          node.attrs.src.replace(/[()]/g, "\\$&") +
+          escapeDestination(node.attrs.src) +
           (node.attrs.title ? ' "' + node.attrs.title.replace(/"/g, '\\"') + '"' : "") +
           ")"
       )
@@ -523,7 +531,7 @@ export const defaultMarkdownSerializer: MarkdownSerializer = new MarkdownSeriali
         return inAutolink
           ? ">"
           : "](" +
-              mark.attrs.href.replace(/[()"]/g, "\\$&") +
+              escapeDestination(mark.attrs.href) +
               (mark.attrs.title ? ` "${mark.attrs.title.replace(/"/g, '\\"')}"` : "") +
               ")"
       },

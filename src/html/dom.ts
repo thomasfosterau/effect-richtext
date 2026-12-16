@@ -470,6 +470,17 @@ export class SElement extends SParent {
   }
 }
 
+/** Bounds on the HTML parser's output. @internal */
+export interface ParseLimits {
+  /** The deepest an element can be nested; deeper elements become siblings. */
+  readonly maxDepth: number
+  /** The most attributes kept on one element; later ones are dropped. */
+  readonly maxAttributes: number
+}
+
+/** @internal */
+export const defaultParseLimits: ParseLimits = { maxDepth: 512, maxAttributes: 1024 }
+
 /** A document. @internal */
 export class SDocument extends SParent {
   readonly nodeType: number = DOCUMENT_NODE
@@ -478,13 +489,15 @@ export class SDocument extends SParent {
   readonly head: SElement
   readonly body: SElement
   readonly implementation = {
-    createHTMLDocument: (title?: string): SDocument => createStandaloneDocument(title),
-    createDocument: (): SDocument => new SDocument(false)
+    createHTMLDocument: (title?: string): SDocument => createStandaloneDocument(title, this.limits),
+    createDocument: (): SDocument => new SDocument(false, this.limits)
   }
 
   constructor(
     /** Whether this is an HTML document, whose `createElement` makes HTML elements. */
-    readonly isHTML = true
+    readonly isHTML = true,
+    /** Bounds on what the HTML parser builds, against hostile input. */
+    readonly limits: ParseLimits = defaultParseLimits
   ) {
     super(null)
     this.documentElement = this.appendChild(this.createElement("html"))
@@ -522,8 +535,8 @@ export class SDocument extends SParent {
 }
 
 /** Create an empty standalone HTML document. @internal */
-export function createStandaloneDocument(title?: string): SDocument {
-  const doc = new SDocument()
+export function createStandaloneDocument(title?: string, limits: ParseLimits = defaultParseLimits): SDocument {
+  const doc = new SDocument(true, limits)
   if (title !== undefined) {
     const titleElement = doc.head.appendChild(doc.createElement("title"))
     titleElement.textContent = title

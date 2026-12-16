@@ -554,6 +554,15 @@ function wsOptionsFor(type: Option.Option<NodeType>, base: number, preserveWhite
     : base & ~OPT_OPEN_LEFT
 }
 
+// The length of `text` without its trailing HTML whitespace. A loop, as an
+// end-anchored regex backtracks quadratically over long whitespace runs.
+const trimmedEnd = (text: string): number => {
+  let end = text.length
+  // oxlint-disable-next-line effect/imperative-loops
+  while (end > 0 && " \t\r\n\f".includes(text.charAt(end - 1))) end--
+  return end
+}
+
 class NodeContext {
   match: Option.Option<ContentMatch>
   content: Array<Node> = []
@@ -597,11 +606,10 @@ class NodeContext {
     if (!(this.options & OPT_PRESERVE_WS)) {
       // Strip trailing whitespace
       const last = this.content[this.content.length - 1]
-      const m = last && last.isTextNode() ? /[ \t\r\n\f]+$/.exec(last.text) : undefined
-      if (m && last.isTextNode()) {
-        const text = last
-        if (text.text.length == m[0].length) this.content.pop()
-        else this.content[this.content.length - 1] = text.withText(text.text.slice(0, text.text.length - m[0].length))
+      if (last && last.isTextNode()) {
+        const end = trimmedEnd(last.text)
+        if (end == 0) this.content.pop()
+        else if (end < last.text.length) this.content[this.content.length - 1] = last.withText(last.text.slice(0, end))
       }
     }
     let content: Fragment = Fragment.from(this.content)

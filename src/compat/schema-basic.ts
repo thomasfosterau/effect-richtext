@@ -6,7 +6,10 @@
  *
  * @since 0.1.0
  */
+import { imageUrlSchemes, isSafeUrl } from "../Model.ts"
 import { type DOMOutputSpec, type MarkSpec, type NodeSpec, Schema } from "./model.ts"
+
+const imagePolicy = { allowedSchemes: imageUrlSchemes }
 
 const pDOM: DOMOutputSpec = ["p", 0],
   blockquoteDOM: DOMOutputSpec = ["blockquote", 0],
@@ -102,8 +105,10 @@ export const nodes: Record<
       {
         tag: "img[src]",
         getAttrs(dom: HTMLElement) {
+          const src = dom.getAttribute("src") ?? ""
+          if (!isSafeUrl(src, imagePolicy)) return false
           return {
-            src: dom.getAttribute("src"),
+            src,
             title: dom.getAttribute("title"),
             alt: dom.getAttribute("alt")
           }
@@ -112,7 +117,7 @@ export const nodes: Record<
     ],
     toDOM(node) {
       const { alt, src, title } = node.attrs
-      return ["img", { src, alt, title }]
+      return ["img", { src: isSafeUrl(src, imagePolicy) ? src : null, alt, title }]
     }
   },
 
@@ -148,13 +153,14 @@ export const marks: Record<"link" | "em" | "strong" | "code", MarkSpec> = {
       {
         tag: "a[href]",
         getAttrs(dom: HTMLElement) {
-          return { href: dom.getAttribute("href"), title: dom.getAttribute("title") }
+          const href = dom.getAttribute("href") ?? ""
+          return isSafeUrl(href) ? { href, title: dom.getAttribute("title") } : false
         }
       }
     ],
     toDOM(node) {
       const { href, title } = node.attrs
-      return ["a", { href, title }, 0]
+      return ["a", { href: isSafeUrl(href) ? href : null, title }, 0]
     }
   },
 
