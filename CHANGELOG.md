@@ -1,5 +1,18 @@
 # @thomasfosterau/effect-richtext
 
+## 0.7.0
+
+### Minor Changes
+
+- [#227](https://github.com/thomasfosterau/effect-richtext/pull/227) [`5e74132`](https://github.com/thomasfosterau/effect-richtext/commit/5e74132383f8b2af3d6b0e5b15d937de6a062a47) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Add `/FlatList`, a port of prosemirror-flat-list: a single `list` node (`kind` bullet, ordered, task or toggle, with `order`, `checked` and `collapsed`) that reads and writes the same JSON as prosemirror-flat-list, so documents stored by it or by ProseKit's list extension load unchanged. It brings the list commands (`createToggleListCommand`, `createWrapInListCommand`, `createUnwrapListCommand`, `createIndentListCommand`, `createDedentListCommand`, `createSplitListCommand`, `createMoveListCommand`, `createToggleCollapsedCommand`, `protectCollapsed`), `listKeymap`, `listInputRules`, the DOM spec, parse rules, node view, click and clipboard plugins (`createListPlugins`), `flatListCSS`, Markdown rules (`listToMarkdown`, `listMarkdownTokens`), `migrateDocJSON` for nested `bulletList` / `orderedList` / `taskList` documents, and `defineFlatList()` for `/Extensions`, whose `toggleList`, `indentList`, `dedentList` and related commands an editor gets as `editor.commands.*`.
+
+- [#213](https://github.com/thomasfosterau/effect-richtext/pull/213) [`f24761d`](https://github.com/thomasfosterau/effect-richtext/commit/f24761dc1430f8f576a6fa834825f32d6924b8df) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Harden the stock schemas and the built-in HTML parser against untrusted content.
+  
+  - The stock `link` and `image` specs (`SchemaBasic`, `compat/schema-basic` and the Markdown schema) check URLs with the new `Model.isSafeUrl`. A link's `href` must be relative or `http:`, `https:` or `mailto:` (`Model.linkUrlSchemes`). An image's `src` must be relative or `http:`, `https:` or `data:` (`Model.imageUrlSchemes`). A URL outside the policy is not parsed from HTML and not rendered, so `javascript:` links in pasted HTML or stored documents no longer reach `Html.toHTML` or the view. To admit other schemes, use `SchemaBasic.linkSpec({ allowedSchemes })` and `SchemaBasic.imageSpec({ allowedSchemes })`.
+  - The Markdown serializer escapes `\`, `<` and `>` in link and image destinations and percent-encodes spaces and control characters, and writes an autolink only for a URL that can't break out of `<…>`.
+  - The built-in HTML parser (`Html.makeDocument`) runs in linear time on hostile input: repeated attributes are dropped in one pass, an element keeps at most 1024 attributes, and nesting stops at 512 levels, after which elements become siblings as in browsers. `makeDocument({ maxAttributes, maxDepth })` changes the limits. The DOM parser trims trailing whitespace without a backtracking regex.
+  - Table cells' `colspan` and `rowspan` are now whole numbers from 1 to 1000 (`tableNodes({ maxCellSpan })`, `Tables.defaultMaxCellSpan`). Breaking: a stored document with a larger or fractional span no longer validates. A span outside the range in parsed HTML is read as 1.
+
 ## 0.6.0
 
 ### Minor Changes

@@ -1,5 +1,0 @@
----
-"@thomasfosterau/effect-richtext": minor
----
-
-Add `/FlatList`, a port of prosemirror-flat-list: a single `list` node (`kind` bullet, ordered, task or toggle, with `order`, `checked` and `collapsed`) that reads and writes the same JSON as prosemirror-flat-list, so documents stored by it or by ProseKit's list extension load unchanged. It brings the list commands (`createToggleListCommand`, `createWrapInListCommand`, `createUnwrapListCommand`, `createIndentListCommand`, `createDedentListCommand`, `createSplitListCommand`, `createMoveListCommand`, `createToggleCollapsedCommand`, `protectCollapsed`), `listKeymap`, `listInputRules`, the DOM spec, parse rules, node view, click and clipboard plugins (`createListPlugins`), `flatListCSS`, Markdown rules (`listToMarkdown`, `listMarkdownTokens`), `migrateDocJSON` for nested `bulletList` / `orderedList` / `taskList` documents, and `defineFlatList()` for `/Extensions`, whose `toggleList`, `indentList`, `dedentList` and related commands an editor gets as `editor.commands.*`.
