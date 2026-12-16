@@ -31,6 +31,7 @@ src/
   Commands.ts       @thomasfosterau/effect-richtext/Commands
   SchemaBasic.ts    @thomasfosterau/effect-richtext/SchemaBasic
   SchemaList.ts     @thomasfosterau/effect-richtext/SchemaList
+  FlatList.ts       @thomasfosterau/effect-richtext/FlatList  (prosemirror-flat-list: the `list` node, commands, plugins, defineFlatList)
   TestBuilder.ts    @thomasfosterau/effect-richtext/TestBuilder
   History.ts        @thomasfosterau/effect-richtext/History   (undo/redo, uses rope-sequence)
   Html.ts           @thomasfosterau/effect-richtext/Html      (HTML string helpers, HtmlEnvironment)

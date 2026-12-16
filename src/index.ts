@@ -34,6 +34,13 @@ export * as DropCursor from "./DropCursor.ts"
 export * as Extensions from "./Extensions.ts"
 
 /**
+ * Flat lists (a port of prosemirror-flat-list): the `list` node, its commands, keymap, input rules and plugins.
+ *
+ * @since 0.7.0
+ */
+export * as FlatList from "./FlatList.ts"
+
+/**
  * An undo/redo history for the editor, ported from `prosemirror-history`.
  *
  * @since 0.3.0

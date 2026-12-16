@@ -58,6 +58,10 @@
       "types": "./dist/Extensions.d.ts",
       "default": "./dist/Extensions.js"
     },
+    "./FlatList": {
+      "types": "./dist/FlatList.d.ts",
+      "default": "./dist/FlatList.js"
+    },
     "./GapCursor": {
       "types": "./dist/GapCursor.d.ts",
       "default": "./dist/GapCursor.js"

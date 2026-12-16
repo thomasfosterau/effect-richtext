@@ -18,6 +18,7 @@ const entries = [
   "Commands",
   "DropCursor",
   "Extensions",
+  "FlatList",
   "GapCursor",
   "History",
   "Html",
@@ -172,6 +173,7 @@ export default defineConfig({
             "assert.*",
             "ist",
             "getSome",
+            "applyCommand",
             "add",
             "apply",
             "bad",
@@ -339,6 +341,35 @@ export default defineConfig({
           "effect/prefer-option-over-null": "off"
         }
       },
+      // The flat list algorithms are prosemirror-flat-list's, ported loop
+      // for loop (they run per keystroke); list attributes keep its JSON,
+      // where `order` is `null` when unset, and the DOM walks and parse
+      // rules follow the DOM's nullable links.
+      {
+        files: ["src/flat-list/**"],
+        rules: {
+          "effect/imperative-loops": "off",
+          "effect/avoid-native-object-helpers": "off",
+          "effect/prefer-option-over-null": "off"
+        }
+      },
+      // A stand-in for prosemirror-flat-list's unpublished test helpers: it
+      // walks markdown-it's token stream into test-builder calls with a
+      // stack of open blocks, and takes `null` for "the command must not
+      // apply" as the ported suites pass it.
+      {
+        files: ["tests/flat-list/setup.ts"],
+        rules: {
+          "effect/imperative-loops": "off",
+          "effect/no-length-comparison": "off",
+          "effect/prefer-arr-match": "off",
+          "effect/prefer-match-over-switch": "off",
+          "effect/avoid-untagged-errors": "off",
+          "effect/avoid-expect-in-if": "off",
+          "effect/prefer-option-over-null": "off",
+          "effect/no-unsafe-dictionary-type": "off"
+        }
+      },
       // The standalone DOM (`Html.makeDocument`) implements the DOM API that
       // the model's serializer and parser call: `null` for absent nodes and
       // attributes, `setAttribute` taking any value, and the DOM's thrown
@@ -364,6 +395,7 @@ export default defineConfig({
           "src/extensions/editor.ts",
           "src/view/view.ts",
           "tests/commands/apply.ts",
+          "tests/flat-list/setup.ts",
           "tests/inputrules/inputrules.test.ts",
           "tests/tables/build.ts"
         ],
@@ -553,6 +585,7 @@ export default defineConfig({
           "tests/commands/apply.ts",
           "tests/commands/commands.test.ts",
           "tests/compat/bridge.test.ts",
+          "tests/flat-list/setup.ts",
           "tests/history/history.test.ts",
           "tests/inputrules/inputrules.test.ts",
           "tests/keymap/keymap.test.ts",

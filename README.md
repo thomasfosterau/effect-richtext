@@ -53,6 +53,7 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 | `/Autocomplete` | trigger-based autocomplete queries (`@`, `[[`) for a UI's suggestion menu |
 | `/SchemaBasic`, `/SchemaList`, `/TestBuilder` | the matching prosemirror-\* package |
 | `/Tables` | prosemirror-tables: table nodes, cell selections, commands, column resizing; `defineTable` for `/Extensions` |
+| `/FlatList` | prosemirror-flat-list: one `list` node for bullet, ordered, task and toggle lists, with its commands, keymap, input rules, clipboard and Markdown; `defineFlatList` for `/Extensions` |
 | `/Markdown`, `/Html` | prosemirror-markdown; HTML string helpers |
 | `/Native` | schema manifests and render JSON for native (Swift, Kotlin, C#) renderers and editors |
 | `/Reactive` | `SubscriptionRef` / `Stream` bindings |
@@ -70,4 +71,4 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 
 ## License
 
-MIT; portions derived from ProseMirror, © Marijn Haverbeke and others. See [LICENSE.md](https://github.com/thomasfosterau/effect-richtext/blob/trunk/LICENSE.md).
+MIT; portions derived from ProseMirror, © Marijn Haverbeke and others, and from prosemirror-flat-list, © ocavue. See [LICENSE.md](https://github.com/thomasfosterau/effect-richtext/blob/trunk/LICENSE.md).

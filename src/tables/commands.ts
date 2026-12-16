@@ -1,9 +1,9 @@
 // Ported from prosemirror-tables (MIT, Marijn Haverbeke and others).
-import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Arr from "effect/Array"
 import { type Attrs, Fragment, type Node, type NodeType, type ResolvedPos, Slice } from "../Model.ts"
 import { type Command, type EditorState, TextSelection, type Transaction } from "../State.ts"
+import { fromSync } from "../state/sync-command.ts"
 import type { EditorView } from "../View.ts"
 import { CellSelection } from "./cellselection.ts"
 import { moveColumn, moveRow } from "./move.ts"
@@ -31,18 +31,9 @@ type SyncDispatch = (tr: Transaction<any>) => void
  *
  * @internal
  */
-export const syncCommand =
-  (
-    f: (state: EditorState<any, any, any>, dispatch?: SyncDispatch, view?: EditorView<any, any, any>) => boolean
-  ): Command =>
-  (state, dispatch, view) =>
-    Effect.suspend(() => {
-      const dispatched: Array<Transaction<any>> = []
-      const result = f(state, dispatch && ((tr) => dispatched.push(tr)), view)
-      return dispatch && Arr.isReadonlyArrayNonEmpty(dispatched)
-        ? Effect.as(Effect.forEach(dispatched, dispatch, { discard: true, concurrency: 1 }), result)
-        : Effect.succeed(result)
-    })
+export const syncCommand = (
+  f: (state: EditorState<any, any, any>, dispatch?: SyncDispatch, view?: EditorView<any, any, any>) => boolean
+): Command => fromSync(f)
 
 /**
  * The selected rectangle of a table, with the table, its map and the
