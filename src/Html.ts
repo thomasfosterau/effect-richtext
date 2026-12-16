@@ -17,7 +17,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Option from "effect/Option"
 import * as Schema from "effect/Schema"
-import { createStandaloneDocument } from "./html/dom.ts"
+import { createStandaloneDocument, defaultParseLimits } from "./html/dom.ts"
 import { attempt } from "./internal/attempt.ts"
 import {
   type AnySchema,
@@ -78,10 +78,34 @@ export class MissingDocumentError extends Schema.TaggedError<MissingDocumentErro
  * @since 0.5.0
  * @category constructors
  */
-export const makeDocument = (): Document =>
+export const makeDocument = (options: StandaloneDocumentOptions = {}): Document =>
   // SAFETY: the standalone document implements the part of `Document` that the model's serializer and parser use.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion, effect/avoid-any, effect/no-chained-type-assertions
-  createStandaloneDocument() as unknown as Document
+  createStandaloneDocument(undefined, {
+    maxDepth: options.maxDepth ?? defaultParseLimits.maxDepth,
+    maxAttributes: options.maxAttributes ?? defaultParseLimits.maxAttributes
+  }) as unknown as Document
+
+/**
+ * Options for `makeDocument`: bounds on what its HTML parser builds, so
+ * that hostile HTML parsed on a server costs time in proportion to its
+ * length.
+ *
+ * @since 0.7.0
+ * @category models
+ */
+export interface StandaloneDocumentOptions {
+  /**
+   * The deepest an element can be nested. An element opened deeper is
+   * kept, but what follows it becomes its sibling rather than its child,
+   * as in browsers' parsers. Defaults to 512.
+   */
+  readonly maxDepth?: number
+  /**
+   * The most attributes kept on one element; later ones are dropped. Defaults to 1024.
+   */
+  readonly maxAttributes?: number
+}
 
 /**
  * Something that can parse an HTML string into a document, like the

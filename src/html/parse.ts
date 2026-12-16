@@ -229,6 +229,10 @@ const tableSections: ReadonlySet<string> = new Set(["table", "tbody", "thead", "
 const tableScope: ReadonlySet<string> = new Set(["table", "html"])
 const noBoundaries: ReadonlySet<string> = new Set()
 
+const tagName = /<([^\s/>]+)/y
+const tagClose = /[\s/]*>/y
+const attribute = /[\s/]*([^\s/>=][^\s/>=]*)(?:\s*=\s*(?:"([^"]*)"?|'([^']*)'?|([^\s>]*)))?/y
+
 class TreeBuilder {
   // The open elements below the root, innermost last.
   readonly open: Array<SElement> = []
@@ -290,24 +294,28 @@ class TreeBuilder {
 
   readStartTag(): StartTag {
     const text = this.text
-    const nameMatch = /^<([^\s/>]+)/.exec(text.slice(this.pos))
+    tagName.lastIndex = this.pos
+    const nameMatch = tagName.exec(text)
     const name = nameMatch ? nameMatch[1].toLowerCase() : ""
     this.pos += nameMatch ? nameMatch[0].length : 1
     const attrs: Array<readonly [string, string]> = []
-    const attrPattern = /^[\s/]*([^\s/>=][^\s/>=]*)(?:\s*=\s*(?:"([^"]*)"?|'([^']*)'?|([^\s>]*)))?/
+    const seen = new Set<string>()
+    const { maxAttributes } = this.doc.limits
     while (this.pos < text.length) {
-      const rest = text.slice(this.pos)
-      const close = /^[\s/]*>/.exec(rest)
+      tagClose.lastIndex = this.pos
+      const close = tagClose.exec(text)
       if (close) {
         this.pos += close[0].length
         return { name, attrs, selfClosing: close[0].endsWith("/>") }
       }
-      const attr = attrPattern.exec(rest)
+      attribute.lastIndex = this.pos
+      const attr = attribute.exec(text)
       if (!attr) break
       this.pos += attr[0].length
       const attrName = attr[1].toLowerCase()
-      const value = attr[2] ?? attr[3] ?? attr[4] ?? ""
-      if (!attrs.some(([existing]) => existing === attrName)) attrs.push([attrName, decodeHTMLAttribute(value)])
+      if (seen.has(attrName) || seen.size >= maxAttributes) continue
+      seen.add(attrName)
+      attrs.push([attrName, decodeHTMLAttribute(attr[2] ?? attr[3] ?? attr[4] ?? "")])
     }
     this.pos = text.length
     return { name, attrs, selfClosing: false }
@@ -330,6 +338,12 @@ class TreeBuilder {
     return cur.namespaceURI ?? HTML_NS
   }
 
+  // Past the depth limit an element is appended but not opened, so what
+  // follows it lands beside it, as in browsers' parsers.
+  openElement(el: SElement): void {
+    if (this.open.length < this.doc.limits.maxDepth) this.open.push(el)
+  }
+
   startTag(tag: StartTag): void {
     const name = tag.name
     if (name === "html" || name === "head" || name === "body") return
@@ -342,7 +356,7 @@ class TreeBuilder {
     const el = this.createElement(namespace, tag)
     this.current.appendChild(el)
     if (namespace !== HTML_NS) {
-      if (!tag.selfClosing) this.open.push(el)
+      if (!tag.selfClosing) this.openElement(el)
     } else if (!voidElements.has(name)) {
       this.enterHTMLElement(el, name)
     }
@@ -365,7 +379,7 @@ class TreeBuilder {
       el.appendChild(this.doc.createTextNode(this.text.slice(this.pos)))
       this.pos = this.text.length
     } else {
-      this.open.push(el)
+      this.openElement(el)
       if (skipLeadingNewline.has(name) && this.text.charAt(this.pos) === "\n") this.pos++
     }
   }
@@ -463,10 +477,25 @@ class TreeBuilder {
 
 const impliedTag = (name: string): StartTag => ({ name, attrs: [], selfClosing: false })
 
+// The parser has already dropped repeated names, so each attribute is
+// appended without looking for an existing one.
 function setParsedAttribute(el: SElement, namespace: string, name: string, value: string): void {
-  if (namespace === HTML_NS) el.setAttribute(name, value)
-  else if (name.startsWith("xlink:")) el.setAttributeNS(XLINK_NS, name, value)
-  else if (name.startsWith("xml:")) el.setAttributeNS(XML_NS, name, value)
-  else if (name === "xmlns" || name.startsWith("xmlns:")) el.setAttributeNS(XMLNS_NS, name, value)
-  else el.setAttributeNS(null, namespace === SVG_NS ? (svgAttributeNames.get(name) ?? name) : name, value)
+  el.attributes.push({
+    name: parsedAttributeName(namespace, name),
+    namespaceURI: parsedAttributeNamespace(namespace, name),
+    value
+  })
 }
+
+const parsedAttributeNamespace = (namespace: string, name: string): string | null => {
+  if (namespace === HTML_NS) return null
+  if (name.startsWith("xlink:")) return XLINK_NS
+  if (name.startsWith("xml:")) return XML_NS
+  if (name === "xmlns" || name.startsWith("xmlns:")) return XMLNS_NS
+  return null
+}
+
+const parsedAttributeName = (namespace: string, name: string): string =>
+  namespace === SVG_NS && parsedAttributeNamespace(namespace, name) === null
+    ? (svgAttributeNames.get(name) ?? name)
+    : name

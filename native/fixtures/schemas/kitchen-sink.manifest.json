@@ -436,14 +436,18 @@
           "default": 1,
           "required": false,
           "jsonSchema": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
           }
         },
         "rowspan": {
           "default": 1,
           "required": false,
           "jsonSchema": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
           }
         },
         "colwidth": {
@@ -493,14 +497,18 @@
           "default": 1,
           "required": false,
           "jsonSchema": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
           }
         },
         "rowspan": {
           "default": 1,
           "required": false,
           "jsonSchema": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
           }
         },
         "colwidth": {

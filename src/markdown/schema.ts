@@ -5,7 +5,9 @@
  */
 // Ported from prosemirror-markdown (MIT, Marijn Haverbeke and others)
 import * as S from "effect/Schema"
-import { Content, DocSchema, markSpec, nodeSpec } from "../Model.ts"
+import { Content, DocSchema, imageUrlSchemes, isSafeUrl, markSpec, nodeSpec } from "../Model.ts"
+
+const imagePolicy = { allowedSchemes: imageUrlSchemes }
 
 /**
  * The node specs of the Markdown schema.
@@ -147,8 +149,10 @@ export const nodes = {
       {
         tag: "img[src]",
         getAttrs(dom: HTMLElement) {
+          const src = dom.getAttribute("src") ?? ""
+          if (!isSafeUrl(src, imagePolicy)) return false
           return {
-            src: dom.getAttribute("src"),
+            src,
             title: dom.getAttribute("title"),
             alt: dom.getAttribute("alt")
           }
@@ -157,7 +161,7 @@ export const nodes = {
     ],
     toDOM(node) {
       const { alt, src, title } = node.attrs
-      return ["img", { src, alt, title }]
+      return ["img", { src: isSafeUrl(src, imagePolicy) ? src : null, alt, title }]
     }
   }),
 
@@ -213,13 +217,14 @@ export const marks = {
       {
         tag: "a[href]",
         getAttrs(dom: HTMLElement) {
-          return { href: dom.getAttribute("href"), title: dom.getAttribute("title") }
+          const href = dom.getAttribute("href") ?? ""
+          return isSafeUrl(href) ? { href, title: dom.getAttribute("title") } : false
         }
       }
     ],
     toDOM(node) {
       const { href, title } = node.attrs
-      return ["a", { href, title }]
+      return ["a", { href: isSafeUrl(href) ? href : null, title }]
     }
   }),
 

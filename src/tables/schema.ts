@@ -44,7 +44,22 @@ export interface TableNodesOptions<Refs extends string = string, Group extends s
   readonly cellContent: ContentInput<Refs>
   /** Extra attributes for cells. */
   readonly cellAttributes?: { readonly [name: string]: CellAttributeSpec }
+  /**
+   * The largest `colspan` or `rowspan` a cell may have. A larger span in
+   * parsed HTML is read as 1, and a document holding one is invalid. Defaults to `defaultMaxCellSpan` (1000).
+   */
+  readonly maxCellSpan?: number
 }
+
+/**
+ * The default largest `colspan` or `rowspan` of a table cell. A table's
+ * map holds an entry per covered cell, so an unbounded span lets a tiny
+ * document allocate without limit.
+ *
+ * @since 0.7.0
+ * @category models
+ */
+export const defaultMaxCellSpan = 1000
 
 /**
  * The role of a node type in a table, in its spec's `tableRole`.
@@ -54,14 +69,16 @@ export interface TableNodesOptions<Refs extends string = string, Group extends s
  */
 export type TableRole = "table" | "row" | "cell" | "header_cell"
 
-const cellAttrs = {
-  colspan: { schema: S.Finite, default: 1 },
-  rowspan: { schema: S.Finite, default: 1 },
+const spanSchema = (max: number) => S.Int.check(S.isBetween({ minimum: 1, maximum: max }))
+
+const makeCellAttrs = (maxSpan: number) => ({
+  colspan: { schema: spanSchema(maxSpan), default: 1 },
+  rowspan: { schema: spanSchema(maxSpan), default: 1 },
   // Stored documents use `null` for "no widths", as prosemirror-tables does.
   // SAFETY: widens the literal `null` default to the attribute's type.
   // oxlint-disable-next-line effect/prefer-option-over-null, typescript/no-unsafe-type-assertion
   colwidth: { schema: S.NullOr(S.Array(S.Finite)), default: null as ReadonlyArray<number> | null }
-}
+})
 
 const tableSpec = nodeSpec({
   content: Content.oneOrMore("table_row"),
@@ -80,7 +97,7 @@ const rowSpec = nodeSpec({
 
 type CellSpec<Refs extends string, Role extends "cell" | "header_cell"> = {
   readonly content: ContentExpr<Refs> | ContentInput<Refs>
-  readonly attrs: typeof cellAttrs
+  readonly attrs: ReturnType<typeof makeCellAttrs>
   readonly tableRole: Role
   readonly isolating: true
 }
@@ -98,13 +115,20 @@ export type TableNodes<Refs extends string, Group extends string = never> = {
   readonly table_header: CellSpec<Refs, "header_cell">
 }
 
-const getCellAttrs = (dom: HTMLElement, extra: Readonly<Record<string, CellAttributeSpec>>): Attrs => {
+// A span attribute's value, or 1 when it is missing, not a whole number or
+// out of range.
+const readSpan = (dom: HTMLElement, name: string, max: number): number => {
+  const value = Number(dom.getAttribute(name) || 1)
+  return Number.isInteger(value) && value >= 1 && value <= max ? value : 1
+}
+
+const getCellAttrs = (dom: HTMLElement, extra: Readonly<Record<string, CellAttributeSpec>>, maxSpan: number): Attrs => {
   const widthAttr = dom.getAttribute("data-colwidth")
   const widths = widthAttr && /^\d+(,\d+)*$/.test(widthAttr) ? widthAttr.split(",").map((s) => Number(s)) : undefined
-  const colspan = Number(dom.getAttribute("colspan") || 1)
+  const colspan = readSpan(dom, "colspan", maxSpan)
   return {
     colspan,
-    rowspan: Number(dom.getAttribute("rowspan") || 1),
+    rowspan: readSpan(dom, "rowspan", maxSpan),
     colwidth: widths && widths.length === colspan ? widths : null,
     ...Rec.filter(
       Rec.map(extra, (spec) => spec.getFromDOM?.(dom)),
@@ -137,8 +161,9 @@ export const tableNodes = <const Refs extends string, const Group extends string
   options: TableNodesOptions<Refs, Group>
 ): TableNodes<Refs, Group> => {
   const extra = options.cellAttributes ?? {}
+  const maxSpan = options.maxCellSpan ?? defaultMaxCellSpan
   const attrs = {
-    ...cellAttrs,
+    ...makeCellAttrs(maxSpan),
     ...Rec.map(extra, ({ getFromDOM: _get, setDOMAttr: _set, ...spec }): AttributeSpec => spec)
   }
   const cell = (tag: "td" | "th", tableRole: "cell" | "header_cell") => ({
@@ -146,10 +171,10 @@ export const tableNodes = <const Refs extends string, const Group extends string
     attrs,
     tableRole,
     isolating: true as const,
-    parseDOM: [{ tag, getAttrs: (dom: HTMLElement) => getCellAttrs(dom, extra) }],
+    parseDOM: [{ tag, getAttrs: (dom: HTMLElement) => getCellAttrs(dom, extra, maxSpan) }],
     toDOM: (node: Node<any>) => [tag, setCellAttrs(node, extra), 0] as const
   })
-  // SAFETY: the cells' extra attributes are not in the static type, as in `cellAttrs`'s.
+  // SAFETY: the cells' extra attributes are not in the static type, as in `makeCellAttrs`'s.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion, effect/avoid-any, effect/no-chained-type-assertions
   return {
     table: options.tableGroup ? { ...tableSpec, group: options.tableGroup } : tableSpec,
