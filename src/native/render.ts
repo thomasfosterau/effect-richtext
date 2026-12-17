@@ -1,7 +1,16 @@
 import * as Option from "effect/Option"
+import * as P from "effect/Predicate"
 import * as Rec from "effect/Record"
 import type * as S from "effect/Schema"
-import type { Mark, MarkJSON, Node, NodeJSON } from "../Model.ts"
+import {
+  imageUrlSchemes,
+  isSafeUrl,
+  type Mark,
+  type MarkJSON,
+  type Node,
+  type NodeJSON,
+  type UrlPolicy
+} from "../Model.ts"
 import { viewJSON } from "./view.ts"
 
 /**
@@ -37,13 +46,51 @@ export interface RenderNodeJSON extends Omit<NodeJSON, "content" | "marks"> {
   readonly marks?: ReadonlyArray<RenderMarkJSON>
 }
 
-const rolesOf = (carrier: Node | Mark): Option.Option<RoleViewsJSON> =>
+/**
+ * Options for `renderJSON`.
+ *
+ * @since 0.9.0
+ * @category models
+ */
+export interface RenderOptions {
+  /** The `href`s a `link` view keeps (by default, `isSafeUrl`'s). */
+  readonly link?: UrlPolicy
+  /** The `src`s an `image` view keeps (by default, relative URLs and `imageUrlSchemes`). */
+  readonly image?: UrlPolicy
+}
+
+// The view's URL field, set to null when the policy rejects it.
+const isJsonObject = (json: S.Json): json is Rec.ReadonlyRecord<string, S.Json> =>
+  P.isObject(json) && !Array.isArray(json)
+
+const withUrl = (view: S.Json, field: string, policy: UrlPolicy): S.Json => {
+  if (!isJsonObject(view)) return view
+  const url = view[field]
+  return P.isString(url) && !isSafeUrl(url, policy)
+    ? Rec.map(view, (value: S.Json, key) => (key === field ? null : value))
+    : view
+}
+
+const rolesOf = (carrier: Node | Mark, policies: Required<RenderOptions>): Option.Option<RoleViewsJSON> =>
   Rec.isEmptyRecord(carrier.type.roles)
     ? Option.none()
-    : Option.some(Rec.map(carrier.type.roles, (played) => viewJSON(played.get(carrier.attrs))))
+    : Option.some(
+        Rec.map(carrier.type.roles, (played, id) => {
+          const view = viewJSON(played.get(carrier.attrs))
+          return id === "link"
+            ? withUrl(view, "href", policies.link)
+            : id === "image"
+              ? withUrl(view, "src", policies.image)
+              : view
+        })
+      )
 
-const withRoles = <J extends object>(json: J, carrier: Node | Mark): J & { readonly roles?: RoleViewsJSON } =>
-  Option.match(rolesOf(carrier), { onNone: () => json, onSome: (roles) => ({ ...json, roles }) })
+const withRoles = <J extends object>(
+  json: J,
+  carrier: Node | Mark,
+  policies: Required<RenderOptions>
+): J & { readonly roles?: RoleViewsJSON } =>
+  Option.match(rolesOf(carrier, policies), { onNone: () => json, onSome: (roles) => ({ ...json, roles }) })
 
 /**
  * A document's JSON for rendering outside TypeScript: `toJSON` plus,
@@ -53,6 +100,10 @@ const withRoles = <J extends object>(json: J, carrier: Node | Mark): J & { reado
  * through a role it does, without running the binding's projection.
  * A derived copy: drop every `roles` key to get the stored JSON back,
  * and never store it.
+ *
+ * A `link` view's `href` and an `image` view's `src` that the URL policy
+ * rejects are `null` in the copy, so a renderer that reads roles never
+ * opens or loads them. Native renderers check stored JSON themselves.
  *
  * @example
  * ```ts
@@ -70,14 +121,17 @@ const withRoles = <J extends object>(json: J, carrier: Node | Mark): J & { reado
  * @since 0.6.0
  * @category conversions
  */
-export const renderJSON = (node: Node): RenderNodeJSON => {
+export const renderJSON = (node: Node, options: RenderOptions = {}): RenderNodeJSON =>
+  render(node, { link: options.link ?? {}, image: options.image ?? { allowedSchemes: imageUrlSchemes } })
+
+const render = (node: Node, policies: Required<RenderOptions>): RenderNodeJSON => {
   const { content: _content, marks: _marks, ...head } = node.toJSON()
-  const out: { -readonly [K in keyof RenderNodeJSON]: RenderNodeJSON[K] } = withRoles(head, node)
+  const out: { -readonly [K in keyof RenderNodeJSON]: RenderNodeJSON[K] } = withRoles(head, node, policies)
   if (node.childCount) {
     const content: Array<RenderNodeJSON> = []
-    node.forEach((child) => content.push(renderJSON(child)))
+    node.forEach((child) => content.push(render(child, policies)))
     out.content = content
   }
-  if (node.marks.length) out.marks = node.marks.map((mark) => withRoles(mark.toJSON(), mark))
+  if (node.marks.length) out.marks = node.marks.map((mark) => withRoles(mark.toJSON(), mark, policies))
   return out
 }

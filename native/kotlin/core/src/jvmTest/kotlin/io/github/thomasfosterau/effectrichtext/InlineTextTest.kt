@@ -3,6 +3,7 @@ package io.github.thomasfosterau.effectrichtext
 import io.github.thomasfosterau.effectrichtext.Fixtures.first
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class InlineTextTest {
@@ -44,5 +45,38 @@ class InlineTextTest {
         // Both link projections are custom (Option to null), so only render JSON carries links.
         assertTrue("[note_link]" in stored.text)
         assertTrue(stored.spans.none { it is InlineSpan.Link })
+    }
+
+    @Test
+    fun theFixtureRendersOnlyItsSafeLink() {
+        val unsafe = schema.inlineText(Fixtures.render("unsafe-links").content.first())
+        assertEquals(listOf("https://example.com"), unsafe.spans.filterIsInstance<InlineSpan.Link>().map { it.href })
+        assertEquals("script mixed case file deep link safe", unsafe.text)
+    }
+
+    @Test
+    fun aLinkOutsideThePolicyIsPlainText() {
+        // Render JSON from another producer can still carry any href.
+        val link = { href: String ->
+            """{"type": "text", "text": "x", "marks": [{"type": "link", "attrs": {"href": "$href"}, "roles": {"link": {"href": "$href", "title": null}}}]}"""
+        }
+        val paragraph = parseDocument(
+            """{"type": "paragraph", "content": [${listOf("javascript:x", "tel:1", "/notes/a").joinToString(",") { link(it) }}]}""",
+        )
+        val hrefs = { policy: UrlPolicy ->
+            schema.inlineText(paragraph, policy).spans.filterIsInstance<InlineSpan.Link>().map { it.href }
+        }
+        assertEquals(listOf("/notes/a"), hrefs(UrlPolicy.Links))
+        assertEquals(listOf("tel:1", "/notes/a"), hrefs(UrlPolicy.Links.with("tel")))
+    }
+
+    @Test
+    fun urlPolicyReadsSchemesAsBrowsersDo() {
+        listOf("https://example.com", "/relative#frag", "MAILTO:a@b.c", "no-colon").forEach {
+            assertTrue(UrlPolicy.Links.admits(it), it)
+        }
+        listOf("javascript:alert(1)", " JaVa\tscript:alert(1)", "\u0001file:///etc/passwd", "ms-settings:", "myapp://x").forEach {
+            assertFalse(UrlPolicy.Links.admits(it), it)
+        }
     }
 }

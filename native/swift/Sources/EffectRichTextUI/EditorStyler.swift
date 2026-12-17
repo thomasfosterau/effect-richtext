@@ -99,8 +99,7 @@ public struct EditorStyler {
       if renderer.roles.plays(name, .strong) { bold = true }
       if renderer.roles.plays(name, .emphasis) { italic = true }
       if renderer.roles.plays(name, .code) { code = true }
-      if let link = renderer.roles.view(.link, of: mark.toJSON()), let href = link["href"]?.stringValue,
-         let url = URL(string: href) {
+      if let link = renderer.roles.view(.link, of: mark.toJSON()), let url = renderer.inline.url(link) {
         attributes[.link] = url
       }
       if let extra = markAttributes[name] { attributes.merge(extra) { $1 } }

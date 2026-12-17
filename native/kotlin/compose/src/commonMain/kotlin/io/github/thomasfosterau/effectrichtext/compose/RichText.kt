@@ -25,6 +25,7 @@ import io.github.thomasfosterau.effectrichtext.DocNode
 import io.github.thomasfosterau.effectrichtext.DocumentSchema
 import io.github.thomasfosterau.effectrichtext.InlineSpan
 import io.github.thomasfosterau.effectrichtext.NodeKind
+import io.github.thomasfosterau.effectrichtext.UrlPolicy
 import io.github.thomasfosterau.effectrichtext.Whitespace
 import io.github.thomasfosterau.effectrichtext.inlineText
 
@@ -34,6 +35,7 @@ import io.github.thomasfosterau.effectrichtext.inlineText
  * a role through a TypeScript projection fall back to their kind.
  *
  * @param onLinkClick called with a link's href; when null, links open with the platform's URI handler.
+ * @param linkPolicy the href schemes that become links; a link outside it renders as plain text.
  * @param selectable whether the reader can select and copy text, across blocks.
  */
 @Composable
@@ -44,9 +46,12 @@ public fun RichText(
     style: RichTextStyle = RichTextStyle(),
     renderers: RichTextRenderers = RichTextRenderers.Default,
     onLinkClick: ((href: String) -> Unit)? = null,
+    linkPolicy: UrlPolicy = UrlPolicy.Links,
     selectable: Boolean = true,
 ) {
-    val scope = remember(schema, style, renderers, onLinkClick) { RichTextScope(schema, style, renderers, onLinkClick) }
+    val scope = remember(schema, style, renderers, onLinkClick, linkPolicy) {
+        RichTextScope(schema, style, renderers, onLinkClick, linkPolicy)
+    }
     val content = @Composable {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(style.blockSpacing)) { scope.Children(document) }
     }
@@ -56,6 +61,7 @@ public fun RichText(
 /**
  * Adds a document's top-level blocks to a `LazyColumn`, one item each, so
  * long documents compose only what is on screen. Selection does not cross items.
+ * Parameters as for [RichText].
  */
 public fun LazyListScope.richTextItems(
     document: DocNode,
@@ -63,8 +69,9 @@ public fun LazyListScope.richTextItems(
     style: RichTextStyle = RichTextStyle(),
     renderers: RichTextRenderers = RichTextRenderers.Default,
     onLinkClick: ((href: String) -> Unit)? = null,
+    linkPolicy: UrlPolicy = UrlPolicy.Links,
 ) {
-    val scope = RichTextScope(schema, style, renderers, onLinkClick)
+    val scope = RichTextScope(schema, style, renderers, onLinkClick, linkPolicy)
     itemsIndexed(document.content, contentType = { _, node -> node.type }) { _, node -> scope.Block(node) }
 }
 
@@ -75,6 +82,8 @@ public class RichTextScope internal constructor(
     public val style: RichTextStyle,
     public val renderers: RichTextRenderers,
     private val onLinkClick: ((String) -> Unit)?,
+    /** The href schemes that become links. */
+    public val linkPolicy: UrlPolicy = UrlPolicy.Links,
 ) {
     private val linkListener = onLinkClick?.let { handler ->
         LinkInteractionListener { link -> (link as? LinkAnnotation.Url)?.let { handler(it.url) } }
@@ -119,7 +128,7 @@ public class RichTextScope internal constructor(
     }
 
     private fun annotated(node: DocNode): Pair<AnnotatedString, Map<String, InlineTextContent>> {
-        val inline = schema.inlineText(node)
+        val inline = schema.inlineText(node, linkPolicy)
         val atoms = mutableMapOf<String, InlineTextContent>()
         val text = buildAnnotatedString {
             append(inline.text)

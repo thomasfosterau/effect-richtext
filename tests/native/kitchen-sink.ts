@@ -89,6 +89,17 @@ export const documents = {
     },
     { type: "ordered_list", content: [item(p(text("From one")))] }
   ),
+  // Every native renderer draws these links as plain text, save the last.
+  "unsafe-links": doc(
+    p(
+      text("script", [{ type: "link", attrs: { href: "javascript:alert(1)" } }]),
+      text(" mixed case", [{ type: "link", attrs: { href: " JaVa\tscript:alert(1)" } }]),
+      text(" file", [{ type: "link", attrs: { href: "file:///etc/passwd" } }]),
+      text(" deep link", [{ type: "link", attrs: { href: "myapp://settings" } }]),
+      text(" safe", [{ type: "link", attrs: { href: "https://example.com" } }])
+    ),
+    p({ type: "image", attrs: { src: "file:///etc/passwd", alt: "Local file" } })
+  ),
   tables: doc({
     type: "table",
     content: [

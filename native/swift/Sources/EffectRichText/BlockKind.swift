@@ -26,6 +26,8 @@ public struct BlockClassifier {
   public var roles: RoleViews
   /// Overrides by type name, checked before roles.
   public var overrides: [String: (NodeJSON) -> BlockKind] = [:]
+  /// The image sources that render as images; an image outside it falls back to its alt text.
+  public var imagePolicy: UrlPolicy = .images
 
   public init(roles: RoleViews) {
     self.roles = roles
@@ -51,7 +53,8 @@ public struct BlockClassifier {
   private func byRole(_ node: NodeJSON) -> BlockKind? {
     if roles.plays(node.type, .paragraph) {
       // A paragraph holding only an image shows the image as a block.
-      if node.children.count == 1, let image = roles.view(.image, of: node.children[0]), let src = image["src"]?.stringValue {
+      if node.children.count == 1, let image = roles.view(.image, of: node.children[0]),
+         let src = image["src"]?.stringValue, imagePolicy.admits(src) {
         return .image(src: src, alt: image["alt"]?.stringValue)
       }
       return .paragraph
@@ -64,7 +67,7 @@ public struct BlockClassifier {
     if roles.plays(node.type, .tableRow) { return .tableRow }
     if let cell = roles.view(.tableHeader, of: node) { return .tableCell(header: true, colspan: cell["colspan"]?.intValue ?? 1) }
     if let cell = roles.view(.tableCell, of: node) { return .tableCell(header: false, colspan: cell["colspan"]?.intValue ?? 1) }
-    if let image = roles.view(.image, of: node), let src = image["src"]?.stringValue {
+    if let image = roles.view(.image, of: node), let src = image["src"]?.stringValue, imagePolicy.admits(src) {
       return .image(src: src, alt: image["alt"]?.stringValue)
     }
     return nil
