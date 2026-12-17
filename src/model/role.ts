@@ -152,7 +152,6 @@ export type IdsOf<R> = R extends Role<any, any, any, infer Ids> ? Ids : never
 const RoleProto = {
   [TypeId]: TypeId,
   pipe() {
-    // oxlint-disable-next-line prefer-rest-params
     return pipeArguments(this, arguments)
   }
 }
@@ -655,7 +654,6 @@ export const find = <Sc extends AnySchema, R extends Any>(doc: Node<Sc, any>, ro
     )
   })
   // SAFETY: every entry was read through a binding for `role`.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   return Arr.sort(found, byFrom) as ReadonlyArray<Found<Sc, R>>
 }
 

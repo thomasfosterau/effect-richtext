@@ -17,6 +17,17 @@ import { schema as tableSchema } from "./tables/build.ts"
 
 const standalone = Html.makeDocument()
 
+// Milliseconds to parse a tag with `n` attributes.
+const timeManyAttributes = (n: number) => {
+  const attrs = Array.from({ length: n }, (_, i) => ` a${i}="${i}"`).join("")
+  const div = standalone.createElement("div")
+  const start = performance.now()
+  div.innerHTML = `<p${attrs}>x</p>`
+  const elapsed = performance.now() - start
+  ist(div.querySelector("p")?.attributes.length, 1024)
+  return elapsed
+}
+
 describe("isSafeUrl", () => {
   it("admits relative URLs and the default schemes", () => {
     ;["", "/a", "a/b", "?q", "#frag", "//example.com", "https://x", "HTTP://x", "mailto:a@b"].forEach((url) =>
@@ -149,12 +160,9 @@ describe("the standalone HTML parser's bounds", () => {
   })
 
   it("parses a tag with many attributes in linear time", () => {
-    const attrs = Array.from({ length: 100_000 }, (_, i) => ` a${i}="${i}"`).join("")
-    const start = performance.now()
-    const div = standalone.createElement("div")
-    div.innerHTML = `<p${attrs}>x</p>`
-    assert.isBelow(performance.now() - start, 2000)
-    ist(div.querySelector("p")?.attributes.length, 1024)
+    timeManyAttributes(25_000)
+    // Four times the attributes takes about four times as long; a quadratic tokenizer takes sixteen.
+    assert.isBelow(timeManyAttributes(100_000) / Math.max(timeManyAttributes(25_000), 1), 10)
   })
 })
 

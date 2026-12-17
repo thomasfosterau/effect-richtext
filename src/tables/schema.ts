@@ -77,7 +77,6 @@ const makeCellAttrs = (maxSpan: number) => ({
   rowspan: { schema: spanSchema(maxSpan), default: 1 },
   // Stored documents use `null` for "no widths", as prosemirror-tables does.
   // SAFETY: widens the literal `null` default to the attribute's type.
-  // oxlint-disable-next-line effect/prefer-option-over-null, typescript/no-unsafe-type-assertion
   colwidth: { schema: S.NullOr(S.Array(S.Finite)), default: null as ReadonlyArray<number> | null }
 })
 
@@ -140,7 +139,6 @@ const getCellAttrs = (dom: HTMLElement, extra: Readonly<Record<string, CellAttri
 
 const setCellAttrs = (node: Node<any>, extra: Readonly<Record<string, CellAttributeSpec>>) => {
   // `setDOMAttr` writes into the DOM attributes, as in prosemirror-tables.
-  // oxlint-disable-next-line effect/no-known-value-widening
   const attrs: Record<string, unknown> = {}
   if (node.attrs.colspan !== 1) attrs.colspan = node.attrs.colspan
   if (node.attrs.rowspan !== 1) attrs.rowspan = node.attrs.rowspan

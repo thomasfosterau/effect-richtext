@@ -3,14 +3,14 @@
  *
  * @since 0.1.0
  */
-import * as Cause from "effect/Cause"
+import type * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
-import * as Exit from "effect/Exit"
 import * as Option from "effect/Option"
 import type * as Scope from "effect/Scope"
 import * as Semaphore from "effect/Semaphore"
 import type { AnySchema } from "../Model.ts"
 import type { Command, Dispatch, EditorState, StateFailure, Transaction } from "../State.ts"
+import { runSyncUnsafe } from "../state/state.ts"
 import { type EditorStreams, acquireSource, streamsOf, publishTransactions, setState } from "./streams.ts"
 
 /**
@@ -61,14 +61,6 @@ export interface StateRef<Sc extends AnySchema = AnySchema, R = never, E = never
 }
 
 /**
- * Run a synchronous effect, throwing its squashed cause on failure.
- */
-const runSyncOrThrow = <E>(effect: Effect.Effect<void, E>): void => {
-  const exit = Effect.runSyncExit(effect)
-  if (Exit.isFailure(exit)) throw Cause.squash(exit.cause)
-}
-
-/**
  * Create a `StateRef` holding `initial`. The current context (providing
  * the plugins' requirements `R`) is captured to run plugin hooks when
  * transactions are dispatched. Its streams end when the scope closes.
@@ -101,8 +93,7 @@ export const make = Effect.fn("StateRef.make")(function* <Sc extends AnySchema, 
   const dispatch = (tr: Transaction<Sc>): Effect.Effect<void, E | StateFailure> =>
     Effect.provideContext(semaphore.withPermit(applyUnlocked(tr)), context)
 
-  const dispatchUnsafe = (tr: Transaction<Sc>): void =>
-    runSyncOrThrow(Effect.provideContext(applyUnlocked(tr), context))
+  const dispatchUnsafe = (tr: Transaction<Sc>): void => runSyncUnsafe(Effect.provideContext(applyUnlocked(tr), context))
 
   const set = (state: EditorState<Sc, R, E>): Effect.Effect<void> =>
     semaphore.withPermit(Effect.sync(() => setState(source, state)))

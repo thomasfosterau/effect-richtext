@@ -274,10 +274,7 @@ const foldInto = (target: Transaction<any>, tr: Transaction<any>): void => {
   }
   if (tr.storedMarksSet) target.setStoredMarks(Option.getOrUndefined(tr.storedMarks))
   if (tr.scrolledIntoView) target.scrollIntoView()
-  // SAFETY: `meta` is the transaction's private record of metadata.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  const meta = (tr as any).meta as Record<string, unknown>
-  Rec.toEntries(meta).forEach(([key, value]) => target.setMeta(key, value))
+  tr.copyMetaInto(target)
 }
 
 const isPlainObject = (u: unknown): u is Attrs => {
@@ -559,12 +556,10 @@ const parseContent = <Sc extends DocSchema<any, any>>(schema: Sc, content: Edito
     // Nodes from another schema (say, another editor's) are converted
     // through their JSON representation.
     // SAFETY: a node decoded by `schema` belongs to it.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     return content.type.schema === schema ? content : (schema.nodeFromJSONUnsafe(content.toJSON()) as Node<Sc>)
   }
   if (Predicate.isString(content)) return fromHTMLUnsafe(schema, content)
   // SAFETY: a node decoded by `schema` belongs to it.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   return schema.nodeFromJSONUnsafe(content) as Node<Sc>
 }
 

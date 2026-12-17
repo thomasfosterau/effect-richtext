@@ -14,7 +14,6 @@ import { run, mkState } from "./build.ts"
 const cellAttrs = {
   colspan: { schema: S.Finite, default: 1 },
   rowspan: { schema: S.Finite, default: 1 },
-  // oxlint-disable-next-line effect/prefer-option-over-null
   colwidth: { schema: S.NullOr(S.Array(S.Finite)), default: null }
 }
 

@@ -283,6 +283,15 @@ export class Transaction<Sc extends AnySchema = AnySchema> extends Transform<Sc>
   }
 
   /**
+   * Copy this transaction's metadata into `target`.
+   *
+   * @internal
+   */
+  copyMetaInto(target: Transaction<Sc>): void {
+    Rec.toEntries(this.meta).forEach(([key, value]) => target.setMeta(key, value))
+  }
+
+  /**
    * Indicate that the editor should scroll the selection into view when
    * updated to the state produced by this transaction.
    */

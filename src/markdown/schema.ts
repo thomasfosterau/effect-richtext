@@ -6,73 +6,61 @@
 // Ported from prosemirror-markdown (MIT, Marijn Haverbeke and others)
 import * as Option from "effect/Option"
 import * as S from "effect/Schema"
-import { Content, DocSchema, imageUrlSchemes, isSafeUrl, markSpec, nodeSpec, Role } from "../Model.ts"
-import { readIntegerAttribute } from "../internal/integer.ts"
-
-const imagePolicy = { allowedSchemes: imageUrlSchemes }
+import { Content, DocSchema, nodeSpec, Role, type UrlPolicy } from "../Model.ts"
+import { imageSpec, linkSpec, marks as basicMarks, nodes as basicNodes } from "../SchemaBasic.ts"
+import { bulletList, listItem, orderedList } from "../SchemaList.ts"
 
 /**
- * The node specs of the Markdown schema.
+ * The URL policies of a Markdown schema's links and images. Each falls back
+ * to the policy of `SchemaBasic`'s `linkSpec` / `imageSpec`.
  *
- * @since 0.1.0
+ * @since 0.9.0
+ * @category models
+ */
+export interface MarkdownUrlPolicy {
+  readonly link?: UrlPolicy
+  readonly image?: UrlPolicy
+}
+
+const tightAttr = { schema: S.Boolean, default: false } as const
+
+/**
+ * The node specs of a Markdown schema whose images admit the URLs `policy`
+ * allows. They are `SchemaBasic`'s and `SchemaList`'s, with the changes
+ * prosemirror-markdown makes: headings hold only text and images, code
+ * blocks keep their info string as `params`, and lists record whether
+ * they are `tight`.
+ *
+ * @since 0.9.0
  * @category specs
  */
-export const nodes = {
-  doc: nodeSpec({
-    content: Content.oneOrMore("block")
-  }),
-
-  paragraph: nodeSpec({
-    content: Content.zeroOrMore("inline"),
-    group: "block",
-    parseDOM: [{ tag: "p" }],
-    toDOM() {
-      return ["p", 0]
-    }
-  }),
-
-  blockquote: nodeSpec({
-    content: Content.oneOrMore("block"),
-    group: "block",
-    parseDOM: [{ tag: "blockquote" }],
-    toDOM() {
-      return ["blockquote", 0]
-    }
-  }),
+export const makeNodes = (policy: UrlPolicy = {}) => ({
+  doc: basicNodes.doc,
+  paragraph: basicNodes.paragraph,
+  blockquote: basicNodes.blockquote,
 
   horizontal_rule: nodeSpec({
-    group: "block",
-    parseDOM: [{ tag: "hr" }],
+    ...basicNodes.horizontal_rule,
     toDOM() {
       return ["div", ["hr"]]
     }
   }),
 
   heading: nodeSpec({
-    attrs: { level: { schema: S.Int, default: 1 } },
-    content: Content.zeroOrMore(Content.choice("text", "image")),
-    group: "block",
-    defining: true,
-    parseDOM: [
-      { tag: "h1", attrs: { level: 1 } },
-      { tag: "h2", attrs: { level: 2 } },
-      { tag: "h3", attrs: { level: 3 } },
-      { tag: "h4", attrs: { level: 4 } },
-      { tag: "h5", attrs: { level: 5 } },
-      { tag: "h6", attrs: { level: 6 } }
-    ],
-    toDOM(node) {
-      return ["h" + node.attrs.level, 0]
-    }
+    ...basicNodes.heading,
+    content: Content.zeroOrMore(Content.choice("text", "image"))
   }),
 
   code_block: nodeSpec({
-    content: Content.zeroOrMore("text"),
-    group: "block",
-    code: true,
-    defining: true,
-    marks: "",
+    ...basicNodes.code_block,
     attrs: { params: { schema: S.String, default: "" } },
+    // The info string's first word is the language, as CommonMark renders it.
+    roles: [
+      Role.play(Role.codeBlock, {
+        set: ({ language }) => ({ params: Option.getOrElse(language, () => "") }),
+        get: ({ params }) => ({ language: Option.liftPredicate(params.trim().split(/\s+/)[0] ?? "", (s) => s !== "") })
+      })
+    ],
     parseDOM: [
       {
         tag: "pre",
@@ -86,12 +74,10 @@ export const nodes = {
   }),
 
   ordered_list: nodeSpec({
+    ...orderedList,
     content: Content.oneOrMore("list_item"),
     group: "block",
-    attrs: {
-      order: { schema: S.Int, default: 1 },
-      tight: { schema: S.Boolean, default: false }
-    },
+    attrs: { order: orderedList.attrs.order, tight: tightAttr },
     parseDOM: [
       {
         tag: "ol",
@@ -116,9 +102,10 @@ export const nodes = {
   }),
 
   bullet_list: nodeSpec({
+    ...bulletList,
     content: Content.oneOrMore("list_item"),
     group: "block",
-    attrs: { tight: { schema: S.Boolean, default: false } },
+    attrs: { tight: tightAttr },
     parseDOM: [{ tag: "ul", getAttrs: (dom: HTMLElement) => ({ tight: dom.hasAttribute("data-tight") }) }],
     toDOM(node) {
       return ["ul", { "data-tight": node.attrs.tight ? "true" : null }, 0]
@@ -126,63 +113,36 @@ export const nodes = {
   }),
 
   list_item: nodeSpec({
-    content: Content.oneOrMore("block"),
-    defining: true,
-    parseDOM: [{ tag: "li" }],
-    toDOM() {
-      return ["li", 0]
-    }
+    ...listItem,
+    content: Content.oneOrMore("block")
   }),
 
-  text: nodeSpec({
-    group: "inline"
-  }),
+  text: basicNodes.text,
+  image: imageSpec(policy),
+  hard_break: basicNodes.hard_break
+})
 
-  image: nodeSpec({
-    inline: true,
-    attrs: {
-      src: S.String,
-      alt: { schema: S.NullOr(S.String), default: null },
-      title: { schema: S.NullOr(S.String), default: null }
-    },
-    group: "inline",
-    draggable: true,
-    roles: [
-      Role.play(Role.image, {
-        set: ({ alt, src, title }) => ({ src, alt: Option.getOrNull(alt), title: Option.getOrNull(title) }),
-        get: ({ alt, src, title }) => ({ src, alt: Option.fromNullOr(alt), title: Option.fromNullOr(title) })
-      })
-    ],
-    parseDOM: [
-      {
-        tag: "img[src]",
-        getAttrs(dom: HTMLElement) {
-          const src = dom.getAttribute("src") ?? ""
-          if (!isSafeUrl(src, imagePolicy)) return false
-          return {
-            src,
-            title: dom.getAttribute("title"),
-            alt: dom.getAttribute("alt")
-          }
-        }
-      }
-    ],
-    toDOM(node) {
-      const { alt, src, title } = node.attrs
-      return ["img", { src: isSafeUrl(src, imagePolicy) ? src : null, alt, title }]
-    }
-  }),
+/**
+ * The mark specs of a Markdown schema whose links admit the URLs `policy`
+ * allows.
+ *
+ * @since 0.9.0
+ * @category specs
+ */
+export const makeMarks = (policy: UrlPolicy = {}) => ({
+  em: basicMarks.em,
+  strong: basicMarks.strong,
+  link: linkSpec(policy),
+  code: basicMarks.code
+})
 
-  hard_break: nodeSpec({
-    inline: true,
-    group: "inline",
-    selectable: false,
-    parseDOM: [{ tag: "br" }],
-    toDOM() {
-      return ["br"]
-    }
-  })
-}
+/**
+ * The node specs of the Markdown schema.
+ *
+ * @since 0.1.0
+ * @category specs
+ */
+export const nodes = makeNodes()
 
 /**
  * The mark specs of the Markdown schema.
@@ -190,66 +150,27 @@ export const nodes = {
  * @since 0.1.0
  * @category specs
  */
-export const marks = {
-  em: markSpec({
-    parseDOM: [
-      { tag: "i" },
-      { tag: "em" },
-      { style: "font-style=italic" },
-      { style: "font-style=normal", clearMark: (m) => m.type.name === "em" }
-    ],
-    toDOM() {
-      return ["em"]
-    }
-  }),
+export const marks = makeMarks()
 
-  strong: markSpec({
-    parseDOM: [
-      { tag: "strong" },
-      { tag: "b", getAttrs: (node: HTMLElement) => node.style.fontWeight !== "normal" },
-      { style: "font-weight=400", clearMark: (m) => m.type.name === "strong" },
-      { style: "font-weight", getAttrs: (value: string) => /^(bold(er)?|[5-9]\d{2,})$/.test(value) }
-    ],
-    toDOM() {
-      return ["strong"]
-    }
-  }),
-
-  link: markSpec({
-    attrs: {
-      href: S.String,
-      title: { schema: S.NullOr(S.String), default: null }
-    },
-    inclusive: false,
-    roles: [
-      Role.play(Role.link, {
-        set: ({ href, title }) => ({ href, title: Option.getOrNull(title) }),
-        get: ({ href, title }) => ({ href, title: Option.fromNullOr(title) })
-      })
-    ],
-    parseDOM: [
-      {
-        tag: "a[href]",
-        getAttrs(dom: HTMLElement) {
-          const href = dom.getAttribute("href") ?? ""
-          return isSafeUrl(href) ? { href, title: dom.getAttribute("title") } : false
-        }
-      }
-    ],
-    toDOM(node) {
-      const { href, title } = node.attrs
-      return ["a", { href: isSafeUrl(href) ? href : null, title }]
-    }
-  }),
-
-  code: markSpec({
-    code: true,
-    parseDOM: [{ tag: "code" }],
-    toDOM() {
-      return ["code"]
-    }
-  })
-}
+/**
+ * A Markdown document schema with its own link and image URL policies.
+ * `schema` is `makeSchema()`.
+ *
+ * @example
+ * ```ts
+ * import * as assert from "node:assert"
+ * import { linkUrlSchemes } from "@thomasfosterau/effect-richtext/Model"
+ * import { MarkdownParser, makeSchema } from "@thomasfosterau/effect-richtext/Markdown"
+ *
+ * const schema = makeSchema({ link: { allowedSchemes: [...linkUrlSchemes, "tel"] } })
+ * assert.ok(schema.marks.link.spec.roles)
+ * ```
+ *
+ * @since 0.9.0
+ * @category schemas
+ */
+export const makeSchema = (policy: MarkdownUrlPolicy = {}) =>
+  DocSchema.makeUnsafe({ nodes: makeNodes(policy.image), marks: makeMarks(policy.link) })
 
 /**
  * Document schema for the data model used by CommonMark.
@@ -257,7 +178,7 @@ export const marks = {
  * @since 0.1.0
  * @category schemas
  */
-export const schema = DocSchema.makeUnsafe({ nodes, marks })
+export const schema = makeSchema()
 
 /**
  * @since 0.1.0
