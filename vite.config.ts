@@ -26,6 +26,7 @@ const entries = [
   "InputRules",
   "Keymap",
   "Markdown",
+  "Maths",
   "Model",
   "Native",
   "Placeholder",

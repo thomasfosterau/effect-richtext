@@ -55,6 +55,7 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 | `/SchemaBasic`, `/SchemaList`, `/TestBuilder` | the matching prosemirror-\* package |
 | `/Tables` | prosemirror-tables: table nodes, cell selections, commands, column resizing; `defineTable` for `/Extensions` |
 | `/FlatList` | prosemirror-flat-list: one `list` node for bullet, ordered, task and toggle lists, with its commands, keymap, input rules, clipboard and Markdown; `defineFlatList` for `/Extensions` |
+| `/Maths` | maths as a stored AST: TeX input, MathML output, inline and display nodes, Markdown `$…$`, an input rule and a node view |
 | `/Markdown`, `/Html` | prosemirror-markdown; HTML string helpers |
 | `/UrlPolicy` | which URLs links and images may hold; applied to JSON, HTML, Markdown and pasted content |
 | `/Native` | schema manifests and render JSON for native (Swift, Kotlin, C#) renderers and editors |

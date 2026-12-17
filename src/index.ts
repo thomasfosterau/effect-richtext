@@ -97,6 +97,13 @@ export * as Native from "./Native.ts"
 export * as BlockId from "./BlockId.ts"
 
 /**
+ * Maths: a presentation AST, TeX input, MathML output, and maths nodes for documents and editors.
+ *
+ * @since 0.9.0
+ */
+export * as Maths from "./Maths.ts"
+
+/**
  * Placeholder text for empty documents or empty textblocks.
  *
  * @since 0.3.0

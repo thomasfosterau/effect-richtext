@@ -90,6 +90,10 @@
       "types": "./dist/Markdown.d.ts",
       "default": "./dist/Markdown.js"
     },
+    "./Maths": {
+      "types": "./dist/Maths.d.ts",
+      "default": "./dist/Maths.js"
+    },
     "./Model": {
       "types": "./dist/Model.d.ts",
       "default": "./dist/Model.js"

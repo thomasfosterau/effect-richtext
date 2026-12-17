@@ -14,6 +14,7 @@
     "src/InputRules.ts",
     "src/Keymap.ts",
     "src/Markdown.ts",
+    "src/Maths.ts",
     "src/Model.ts",
     "src/Native.ts",
     "src/Placeholder.ts",
@@ -162,6 +163,10 @@
         "patterns": ["src/Autocomplete.ts", "src/autocomplete/**"]
       },
       {
+        "name": "maths",
+        "patterns": ["src/Maths.ts", "src/maths/**"]
+      },
+      {
         "name": "block-id",
         "patterns": ["src/BlockId.ts", "src/block-id/**"]
       },
@@ -280,6 +285,10 @@
         "allow": ["internal", "model", "state", "transform", "view"]
       },
       {
+        "from": "maths",
+        "allow": ["extensions", "inputrules", "internal", "markdown", "model", "state", "view"]
+      },
+      {
         "from": "block-id",
         "allow": ["internal", "markdown", "model", "state", "view"]
       },
@@ -364,6 +373,7 @@
         "allow": [
           "autocomplete",
           "block-id",
+          "maths",
           "internal",
           "model",
           "transform",
