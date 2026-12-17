@@ -162,10 +162,15 @@ class Builder {
     const items = allowed.length ? S.Union(allowed.map((type) => this.markSchema(type))) : S.Never
     return S.optionalKey(
       S.Array(items).check(
-        S.makeFilter((marks: ReadonlyArray<unknown>) => this.validMarkSet(typeNames(marks)), {
-          title: "a mark set",
-          description: "marks in schema order, none excluding another"
-        })
+        S.makeFilter(
+          (marks: ReadonlyArray<unknown>) =>
+            this.validMarkSet(typeNames(marks)) ||
+            `marks must be known, in schema order and none excluding another; got [${typeNames(marks).join(", ")}]`,
+          {
+            title: "a mark set",
+            description: "marks in schema order, none excluding another"
+          }
+        )
       )
     )
   }
@@ -214,7 +219,7 @@ class Builder {
       marks
     }).check(
       S.makeFilter(
-        (node: { readonly content?: ReadonlyArray<unknown> }) => this.validContent(type, typeNames(node.content ?? [])),
+        (node: { readonly content?: ReadonlyArray<unknown> }) => this.contentIssue(type, typeNames(node.content ?? [])),
         {
           title: `${type.name} content`,
           description: `content matching ${type.name}'s content expression`
@@ -223,12 +228,37 @@ class Builder {
     )
   }
 
-  validContent(type: NodeType, children: ReadonlyArray<string>): boolean {
-    const end = Arr.reduce(children, Option.some(type.contentMatch), (match, name) =>
-      Option.flatMap(match, (m) => Option.flatMap(Rec.get(this.schema.nodes, name), (child) => m.matchType(child)))
-    )
-    return Option.exists(end, (m) => m.validEnd)
+  // `true` when `children` match the type's content expression, else an
+  // issue that says where the match failed and what could have come there.
+  contentIssue(type: NodeType, children: ReadonlyArray<string>): true | S.FilterIssue {
+    const step = (match: ContentMatch, i: number): true | S.FilterIssue => {
+      if (i === children.length) {
+        return (
+          match.validEnd || {
+            path: ["content"],
+            issue: `${type.name}: content ends too early after ${children.length} children; ${expected(match, false)}`
+          }
+        )
+      }
+      const next = Option.flatMap(Rec.get(this.schema.nodes, children[i]), (child) => match.matchType(child))
+      return Option.match(next, {
+        onNone: () => ({
+          path: ["content", i],
+          issue: `${type.name} can't hold ${children[i] || "this node"} here; ${expected(match, true)}`
+        }),
+        onSome: (m) => step(m, i + 1)
+      })
+    }
+    return step(type.contentMatch, 0)
   }
+}
+
+// What a content match could take next: its node types, and the end when
+// `end` is set and the match may end there.
+const expected = (match: ContentMatch, end: boolean): string => {
+  const names = Arr.dedupe(match.next.map((edge) => edge.type.name))
+  const options = end && match.validEnd ? [...names, "the end"] : names
+  return options.length ? `expected ${options.join(" or ")}` : "expected nothing"
 }
 
 function cachedIn(cache: MutableHashMap.MutableHashMap<string, S.Top>, key: string, make: () => S.Top): S.Top {

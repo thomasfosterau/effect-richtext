@@ -82,6 +82,21 @@ describe("makeDocument", () => {
     ist(Html.fromHTMLUnsafe(schema, html, { document: standalone }), doc(p("ab")), eq)
   })
 
+  it("ends abruptly closed empty comments at once", () => {
+    ist(Html.fromHTMLUnsafe(schema, "<p><!-->a<!--->b<!-- c -->d</p>", { document: standalone }), doc(p("abd")), eq)
+  })
+
+  it("reads malformed integer attributes leniently", () => {
+    const parsed = Html.fromHTMLUnsafe(
+      schema,
+      '<ol start="x"><li><p>a</p></li></ol><ol start="3rd"><li><p>b</p></li></ol>',
+      {
+        document: standalone
+      }
+    )
+    ist(parsed, doc(ol(li(p("a"))), ol({ order: 3 }, li(p("b")))), eq)
+  })
+
   it("keeps a pre's text, dropping its leading newline", () => {
     ist(Html.fromHTMLUnsafe(schema, "<pre>\n  a\n  b</pre>", { document: standalone }), doc(code_block("  a\n  b")), eq)
   })

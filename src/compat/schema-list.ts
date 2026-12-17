@@ -14,6 +14,7 @@ import { CORE } from "./internal/core.ts"
 import { type Attrs, type DOMOutputSpec, type NodeRange, type NodeSpec, NodeType } from "./model.ts"
 import type { OrderedMap } from "./orderedmap.ts"
 import type { Command, Transaction } from "./state.ts"
+import { readIntegerAttribute } from "../internal/integer.ts"
 
 const olDOM: DOMOutputSpec = ["ol", 0],
   ulDOM: DOMOutputSpec = ["ul", 0],
@@ -31,7 +32,7 @@ export const orderedList: NodeSpec = {
     {
       tag: "ol",
       getAttrs(dom: HTMLElement) {
-        return { order: Number(dom.getAttribute("start") ?? 1) }
+        return { order: readIntegerAttribute(dom.getAttribute("start") ?? "", 1) }
       }
     }
   ],

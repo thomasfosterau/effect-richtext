@@ -7,6 +7,7 @@
 import * as Option from "effect/Option"
 import * as S from "effect/Schema"
 import { Content, DocSchema, imageUrlSchemes, isSafeUrl, markSpec, nodeSpec, Role } from "../Model.ts"
+import { readIntegerAttribute } from "../internal/integer.ts"
 
 const imagePolicy = { allowedSchemes: imageUrlSchemes }
 
@@ -96,7 +97,7 @@ export const nodes = {
         tag: "ol",
         getAttrs(dom: HTMLElement) {
           return {
-            order: Number(dom.getAttribute("start") ?? 1),
+            order: readIntegerAttribute(dom.getAttribute("start") ?? "", 1),
             tight: dom.hasAttribute("data-tight")
           }
         }
