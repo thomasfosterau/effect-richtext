@@ -54,6 +54,10 @@
       "types": "./dist/CodeHighlight.d.ts",
       "default": "./dist/CodeHighlight.js"
     },
+    "./Embed": {
+      "types": "./dist/Embed.d.ts",
+      "default": "./dist/Embed.js"
+    },
     "./Commands": {
       "types": "./dist/Commands.d.ts",
       "default": "./dist/Commands.js"
