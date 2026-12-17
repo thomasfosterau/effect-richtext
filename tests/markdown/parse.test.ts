@@ -29,6 +29,8 @@ const roundTrip = (document: Node<any>) =>
 
 const image = (alt: string) => schema.nodeUnsafe("image", { src: "x", alt })
 
+const h = (level: number, text: string) => schema.nodeUnsafe("heading", { level }, [schema.textUnsafe(text)])
+
 describe("markdown", () => {
   it("parses a paragraph", () => same("hello!", doc(p("hello!"))))
 
@@ -287,6 +289,20 @@ describe("markdown", () => {
     const rules = doc(blockquote(ul(li(hr())), ul(li(hr()))))
     ist(roundTrip(rules), rules.toString())
   })
+
+  it("escapes a bullet marker that is a whole line", () => {
+    const plus = doc(p("+"), p("-"), p("*"))
+    ist(roundTrip(plus), plus.toString())
+  })
+
+  it("escapes a heading's last word when it would close the heading", () => {
+    same("##### \\#", doc(h(5, "#")))
+    same("# a \\##", doc(h(1, "a ##")))
+    serialize(doc(h1("a#")), "# a#")
+  })
+
+  it("escapes an exclamation mark after an escaped backslash before a link", () =>
+    same("a \\\\\\![b](foo)", doc(p("a \\!", a("b")))))
 
   it("keeps an image's whole alt text", () => {
     parse("![a *b* c](x)", doc(p(image("a b c"))))

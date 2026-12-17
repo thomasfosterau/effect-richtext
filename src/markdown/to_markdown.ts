@@ -523,6 +523,7 @@ export const defaultMarkdownSerializer: MarkdownSerializer = new MarkdownSeriali
     heading(state, node) {
       state.write(state.repeat("#", node.attrs.level) + " ")
       state.renderInline(node, false)
+      state.escapeClosingSequence()
       state.closeBlock(node)
     },
     horizontal_rule(state, node) {
@@ -594,6 +595,9 @@ export const defaultMarkdownSerializer: MarkdownSerializer = new MarkdownSeriali
   { roles: defaultRoleSerializers }
 )
 
+// How much of the output `tail` keeps, to see what text was written before.
+const TAIL = 16
+
 /**
  * This is an object used to track state and expose methods related to
  * markdown serialization. Instances are passed to node and mark
@@ -605,7 +609,7 @@ export const defaultMarkdownSerializer: MarkdownSerializer = new MarkdownSeriali
 export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
   /** @internal */
   delim: string = ""
-  // The output is kept as chunks plus its last two characters: reading the
+  // The output is kept as chunks plus its last few characters: reading the
   // end of one growing string flattens it, which made output quadratic.
   private chunks: Array<string> = []
   private tail = ""
@@ -621,13 +625,13 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
   }
   set out(value: string) {
     this.chunks = value ? [value] : []
-    this.tail = value.slice(-2)
+    this.tail = value.slice(-TAIL)
   }
 
   private append(s: string): void {
     if (!s) return
     this.chunks.push(s)
-    this.tail = s.length >= 2 ? s.slice(-2) : (this.tail + s).slice(-2)
+    this.tail = (this.tail + s).slice(-TAIL)
   }
 
   /** @internal */
@@ -738,7 +742,7 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
       const lineStart = this.atBlockStart || this.atBlank()
       this.write()
       // Escape exclamation marks in front of links
-      if (!escape && line[0] == "[" && /(^|[^\\])!$/.test(this.tail)) {
+      if (!escape && line[0] == "[" && /(^|[^\\])(\\\\)*!$/.test(this.tail)) {
         const last = this.chunks.length - 1
         this.chunks[last] = this.chunks[last].slice(0, -1) + "\\!"
         this.tail = "\\!"
@@ -974,7 +978,7 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
     str = str.replace(/&(?=#?[A-Za-z0-9]+;)/g, "\\&").replace(/<(?=[A-Za-z/!?])/g, "\\<")
     if (startOfLine) {
       str = str
-        .replace(/^(\+[ ]|[-*>])/, "\\$&")
+        .replace(/^(\+(?=[ \t]|$)|[-*>])/, "\\$&")
         .replace(/^(\s*)(#{1,6})(\s|$)/, "$1\\$2$3")
         .replace(/^(\s*\d{1,9})([.)])(\s|$)/, "$1\\$2$3")
         // Leading whitespace would be stripped, or start an indented code block.
@@ -982,6 +986,20 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
     }
     if (this.options.escapeExtraCharacters) str = str.replace(this.options.escapeExtraCharacters, "\\$&")
     return str
+  }
+
+  /**
+   * Escapes a run of `#` that ends the line, which an ATX heading would
+   * otherwise read as its closing sequence.
+   *
+   * @internal
+   */
+  escapeClosingSequence(): void {
+    if (!this.tail.endsWith("#")) return
+    const out = this.out
+    const line = out.slice(out.lastIndexOf("\n") + 1)
+    const run = /(^#{1,6} |[ \t])(#+)$/.exec(line)
+    if (run) this.out = out.slice(0, out.length - run[2].length) + "\\" + run[2]
   }
 
   /** @internal */

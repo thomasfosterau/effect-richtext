@@ -10,3 +10,4 @@ Markdown round-trips more documents and runs in linear time.
 - `defaultRoleSerializers` covers the `bulletList`, `orderedList`, `listItem` and `mention` roles.
 - The parser keeps an image's whole alt text and an ordered list that starts at 0.
 - Serializing and parsing long documents no longer take quadratic time: the serializer's output is kept in chunks, and the parser and the hard-break serializers no longer copy the rest of a stream or a paragraph at each list or break.
+- A line that is only `+`, and a heading's trailing `#` run (which would close the heading), are escaped; so is an `!` before a link when a backslash precedes it.
