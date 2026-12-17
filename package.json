@@ -50,6 +50,10 @@
       "types": "./dist/BlockId.d.ts",
       "default": "./dist/BlockId.js"
     },
+    "./CodeHighlight": {
+      "types": "./dist/CodeHighlight.d.ts",
+      "default": "./dist/CodeHighlight.js"
+    },
     "./Commands": {
       "types": "./dist/Commands.d.ts",
       "default": "./dist/Commands.js"

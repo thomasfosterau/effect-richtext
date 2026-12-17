@@ -16,6 +16,7 @@ const entries = [
   "index",
   "Autocomplete",
   "BlockId",
+  "CodeHighlight",
   "Commands",
   "DropCursor",
   "Extensions",

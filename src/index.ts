@@ -97,6 +97,13 @@ export * as Native from "./Native.ts"
 export * as BlockId from "./BlockId.ts"
 
 /**
+ * Syntax highlighting for code blocks, in the editor and in HTML output.
+ *
+ * @since 0.9.0
+ */
+export * as CodeHighlight from "./CodeHighlight.ts"
+
+/**
  * Maths: a presentation AST, TeX input, MathML output, and maths nodes for documents and editors.
  *
  * @since 0.9.0
