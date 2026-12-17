@@ -2,13 +2,19 @@
 // © 2022 ocavue), plus the marker click handler, in a live view.
 import { afterEach, describe, expect, it } from "@effect/vitest"
 import * as Option from "effect/Option"
-import { createListPlugins, flatListCSS } from "@thomasfosterau/effect-richtext/FlatList"
+import {
+  createListPlugins,
+  createSafariInputMethodWorkaroundPlugin,
+  flatListCSS
+} from "@thomasfosterau/effect-richtext/FlatList"
 import type { Node } from "@thomasfosterau/effect-richtext/Model"
-import { EditorState } from "@thomasfosterau/effect-richtext/State"
+import { EditorState, type Plugin } from "@thomasfosterau/effect-richtext/State"
 import { EditorView } from "@thomasfosterau/effect-richtext/View"
 import { injectCSSUnsafe } from "@thomasfosterau/effect-richtext/ViewCss"
 import { getSome } from "../utils/option.ts"
-import { workspace } from "../view/helpers.ts"
+import { createImeSpanPlugin } from "../../src/flat-list/safari.ts"
+import { safari } from "../../src/view/browser.ts"
+import { findTextNode, flush, workspace } from "../view/helpers.ts"
 import { expectStateToEqual, schema, selectionFor, setupTestingEditor } from "./setup.ts"
 
 const t = setupTestingEditor()
@@ -20,14 +26,17 @@ afterEach(() => {
   current = Option.none()
 })
 
-const mount = (doc: Node<any>): EditorView<any, any, any> => {
+const mount = (
+  doc: Node<any>,
+  plugins: ReadonlyArray<Plugin> = createListPlugins({ schema })
+): EditorView<any, any, any> => {
   Option.map(current, (view) => view.destroy())
   injectCSSUnsafe(document, flatListCSS)
   const state = EditorState.createUnsafe({
     schema,
     doc,
     selection: selectionFor(doc),
-    plugins: createListPlugins({ schema })
+    plugins
   })
   const view = EditorView.makeUnsafe(workspace(), { state })
   current = Option.some(view)
@@ -163,5 +172,48 @@ describe("Clipboard", () => {
         )
       )
     )
+  })
+})
+
+describe("createListRenderingPlugin", () => {
+  it("keeps a selection read from the DOM out of a collapsed list's hidden content", () => {
+    const view = mount(t.doc(t.collapsedToggleList(t.p("A1<a>"), t.p("A2"))))
+    view.focus()
+    const hidden = getSome(findTextNode(view.dom, "A2"))
+    const range = document.createRange()
+    range.setStart(hidden, 1)
+    range.setEnd(hidden, 1)
+    const selection = getSome(Option.fromNullishOr(window.getSelection()))
+    selection.removeAllRanges()
+    selection.addRange(range)
+    flush(view)
+
+    expectStateToEqual(view.state, t.doc(t.collapsedToggleList(t.p("A1<a>"), t.p("A2"))))
+  })
+})
+
+const imeSpans = (view: EditorView<any, any, any>) => view.dom.querySelectorAll(".ProseMirror-safari-ime-span").length
+
+const compose = (view: EditorView<any, any, any>, type: "compositionstart" | "compositionend") => {
+  view.dom.dispatchEvent(new CompositionEvent(type, { bubbles: true }))
+  view.dispatchUnsafe(view.state.tr)
+}
+
+describe("createSafariInputMethodWorkaroundPlugin", () => {
+  it("puts a span at the cursor while a composition is in progress", () => {
+    const view = mount(t.doc(t.bulletList(t.p("<a>"))), [createImeSpanPlugin(true)])
+    expect(imeSpans(view)).toBe(0)
+
+    compose(view, "compositionstart")
+    expect(imeSpans(view)).toBe(1)
+
+    compose(view, "compositionend")
+    expect(imeSpans(view)).toBe(0)
+  })
+
+  it("is active only in Safari", () => {
+    const view = mount(t.doc(t.bulletList(t.p("<a>"))), [createSafariInputMethodWorkaroundPlugin()])
+    compose(view, "compositionstart")
+    expect(imeSpans(view)).toBe(safari ? 1 : 0)
   })
 })

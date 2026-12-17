@@ -7,7 +7,8 @@ import { type Command, Plugin } from "../State.ts"
 import { safari } from "../view/browser.ts"
 import type { EditorView, NodeView, NodeViewConstructor, ViewMutationRecord } from "../View.ts"
 import { fromSync } from "../state/sync-command.ts"
-import { withSafeSelection } from "./selection.ts"
+import { getSafeSelection, withSafeSelection } from "./selection.ts"
+import { createImeSpanPlugin } from "./safari.ts"
 import { listToDOM, type ListAttributes } from "./schema.ts"
 import { findCheckboxInListItem, isHiddenWrapper, isListNode, setNodeAttributes, unwrapListSlice } from "./utils.ts"
 
@@ -129,7 +130,9 @@ export const createListNodeView: NodeViewConstructor<any, any> = (node) => {
 }
 
 /**
- * A plugin that renders list nodes with `createListNodeView`.
+ * A plugin that renders list nodes with `createListNodeView`, and keeps a
+ * selection read from the DOM out of the hidden content of collapsed list
+ * nodes (see `getSafeSelection`).
  *
  * @since 0.7.0
  * @category plugins
@@ -137,9 +140,24 @@ export const createListNodeView: NodeViewConstructor<any, any> = (node) => {
 export const createListRenderingPlugin = (): Plugin =>
   new Plugin({
     props: {
-      nodeViews: { list: createListNodeView }
+      nodeViews: { list: createListNodeView },
+      adjustSelectionFromDOM: (_view, selection) => getSafeSelection(selection)
     }
   })
+
+/**
+ * A workaround for a Safari bug: a composition-based IME (for Chinese,
+ * Japanese or Korean text) removes an empty element styled
+ * `position: relative`, such as a list's content at the start of an empty
+ * list item. While a composition is in progress, the plugin puts an empty
+ * span at the cursor. It does nothing in other browsers.
+ *
+ * See also https://github.com/ProseMirror/prosemirror/issues/934.
+ *
+ * @since 0.8.0
+ * @category plugins
+ */
+export const createSafariInputMethodWorkaroundPlugin = (): Plugin => createImeSpanPlugin(safari)
 
 /**
  * Merge adjacent `<ul>` elements, and adjacent `<ol>` elements, into one.
@@ -257,7 +275,8 @@ export const createListClipboardPlugin = (schema: AnySchema): Plugin =>
 
 /**
  * The plugins lists need: `createListEventPlugin`,
- * `createListRenderingPlugin` and `createListClipboardPlugin`.
+ * `createListRenderingPlugin`, `createListClipboardPlugin` and
+ * `createSafariInputMethodWorkaroundPlugin`.
  *
  * @since 0.7.0
  * @category plugins
@@ -265,5 +284,6 @@ export const createListClipboardPlugin = (schema: AnySchema): Plugin =>
 export const createListPlugins = (options: { readonly schema: AnySchema }): ReadonlyArray<Plugin> => [
   createListEventPlugin(),
   createListRenderingPlugin(),
-  createListClipboardPlugin(options.schema)
+  createListClipboardPlugin(options.schema),
+  createSafariInputMethodWorkaroundPlugin()
 ]

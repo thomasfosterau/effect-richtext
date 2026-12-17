@@ -422,6 +422,7 @@ export interface EditorProps<P = any> {
     anchor: ResolvedPos,
     head: ResolvedPos
   ) => Selection | null | undefined
+  adjustSelectionFromDOM?: ((this: P, view: EditorView, selection: Selection) => Selection) | undefined
   domParser?: DOMParser | undefined
   transformPastedHTML?: ((this: P, html: string, view: EditorView) => string) | undefined
   clipboardParser?: DOMParser | undefined

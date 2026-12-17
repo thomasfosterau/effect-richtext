@@ -323,6 +323,13 @@ export interface EditorProps<Sc extends AnySchema = AnySchema, R = never, E = ne
   ) => Option.Option<Selection<Sc>>
 
   /**
+   * Check, and optionally adjust, a selection created from positions read
+   * from the DOM. Return the given selection to leave it as it is. Every
+   * plugin's handler runs, each given the previous one's result.
+   */
+  readonly adjustSelectionFromDOM?: (this: P, view: EditorView<Sc, any, any>, selection: Selection<Sc>) => Selection<Sc>
+
+  /**
    * The parser to use when reading editor changes from the DOM. Defaults
    * to calling `DOMParser.fromSchema` on the editor's schema.
    */

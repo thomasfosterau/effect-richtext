@@ -119,14 +119,16 @@ function indentNodeRange(range: NodeRange<any>, tr: Transaction<any>, strict: bo
   const prevChild = startIndex >= 1 ? parent.maybeChild(startIndex - 1) : Option.none()
 
   // Move the range into the list node before it.
-  if (isListNode(prevChild)) {
+  if (Option.isSome(prevChild) && isListNode(prevChild.value)) {
+    // The slice's open start joins `prevChild`, so its attributes are
+    // never used; `prevChild`'s are valid without any defaults.
     tr.stepUnsafe(
       new ReplaceAroundStep(
         start - 1,
         end,
         start,
         end,
-        new Slice(Fragment.from(listType.createUnsafe()), 1, 0),
+        new Slice(Fragment.from(listType.createUnsafe(prevChild.value.attrs)), 1, 0),
         0,
         true
       )

@@ -1,16 +1,14 @@
 // Ported from prosemirror-flat-list (MIT, ocavue).
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
-import * as P from "effect/Predicate"
-import * as R from "effect/Record"
 import { chainCommands, createParagraphNear, newlineInCode, splitBlock } from "../Commands.ts"
-import { type AttributeDefinition, Fragment, type Node, NodeRange, Slice } from "../Model.ts"
+import { Fragment, type Node, NodeRange, Slice } from "../Model.ts"
 import { type Command, type EditorState, NodeSelection, Selection, TextSelection, type Transaction } from "../State.ts"
 import { canSplit } from "../Transform.ts"
 import { fromSync } from "../state/sync-command.ts"
 import { withAutoFixList } from "./autofix.ts"
 import { dedentNodeRange } from "./dedent.ts"
-import { isListNode } from "./utils.ts"
+import { deriveListAttributes, isListNode } from "./utils.ts"
 
 /**
  * Options for `createSplitListCommand`.
@@ -37,17 +35,6 @@ export interface SplitListOptions {
  */
 export const enterWithoutLift: Command = chainCommands(newlineInCode, createParagraphNear, splitBlock)
 
-// A new list node keeps the `kind` of the one it splits from, and any
-// attribute whose spec sets `splittable: true` (as prosemirror-splittable
-// reads it); per-item state such as `checked` resets.
-const isSplittable = (spec: AttributeDefinition): boolean =>
-  P.hasProperty(spec, "splittable") && spec.splittable === true
-
-const deriveListAttributes = (listNode: Node<any, any>) => {
-  const inherited = R.filter(listNode.type.spec.attrs ?? {}, isSplittable)
-  return { ...R.map(inherited, (_, name) => listNode.attrs[name]), kind: listNode.attrs.kind }
-}
-
 const isBlockNodeSelection = (selection: Selection<any>): selection is NodeSelection<any> =>
   selection instanceof NodeSelection && selection.node.type.isBlock
 
@@ -71,7 +58,11 @@ const splitBlockNodeSelectionInList = fromSync((state, dispatch) => {
   if (dispatch) {
     const tr = state.tr
     const cutPoint = $to.pos
-    tr.replaceUnsafe(cutPoint, cutPoint, new Slice(Fragment.fromArray([listType.createUnsafe(), nextList.value]), 1, 1))
+    tr.replaceUnsafe(
+      cutPoint,
+      cutPoint,
+      new Slice(Fragment.fromArray([listType.createUnsafe(parent.attrs), nextList.value]), 1, 1)
+    )
     const newSelection = TextSelection.near(tr.doc.resolveUnsafe(cutPoint))
     if (newSelection instanceof TextSelection) {
       tr.setSelectionUnsafe(newSelection)

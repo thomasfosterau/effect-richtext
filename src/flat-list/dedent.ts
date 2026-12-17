@@ -16,6 +16,7 @@ import {
   isListNode,
   isListsRange,
   mapPos,
+  newListAttributes,
   safeLift,
   zoomInRange
 } from "./utils.ts"
@@ -168,7 +169,7 @@ function moveRangeSiblings(tr: Transaction<any>, range: NodeRange<any>): boolean
   const listType = getListType(tr.doc.type.schema)
   const { $to, depth, end } = range
   const endOfParent = $to.end(depth)
-  const wrapper = Fragment.from(listType.createUnsafe())
+  const wrapper = Fragment.from(listType.createUnsafe(newListAttributes(range)))
   tr.stepUnsafe(
     plan === TrailingSiblings.Append
       ? new ReplaceAroundStep(end - 1, endOfParent, end, endOfParent, new Slice(wrapper, 1, 0), 0, true)
