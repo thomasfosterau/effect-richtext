@@ -5,7 +5,7 @@
 Markdown round-trips more documents and runs in linear time.
 
 - The serializer escapes entity references (`&amp;`), autolinks and tags (`<…`), `N)` list markers, a paragraph's leading whitespace (as `&#32;`), and line-start text after a hard break.
-- Two adjacent lists of the same kind are written with different markers (`*` / `-`, `.` / `)`), so they stay two lists.
+- Two adjacent lists of the same kind are written with different markers (`*` / `+`, `.` / `)`), so they stay two lists.
 - Inline code that starts and ends with a space keeps both spaces.
 - `defaultRoleSerializers` covers the `bulletList`, `orderedList`, `listItem` and `mention` roles.
 - The parser keeps an image's whole alt text and an ordered list that starts at 0.

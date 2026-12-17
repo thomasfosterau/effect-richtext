@@ -380,7 +380,8 @@ const writeHardBreak = (
 }
 
 const renderBulletList = (state: MarkdownSerializerState<any>, node: Node<any, any>, bullet: string) => {
-  const marker = state.listMarker(node, bullet, bullet == "*" ? "-" : "*")
+  // Not `-`: `- ---`, an item holding a horizontal rule, is itself a rule.
+  const marker = state.listMarker(node, bullet, bullet == "*" ? "+" : "*")
   state.renderList(node, "  ", () => marker + " ")
 }
 

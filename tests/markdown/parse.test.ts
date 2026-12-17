@@ -284,6 +284,8 @@ describe("markdown", () => {
     ist(roundTrip(twoBullets), twoBullets.toString())
     const threeOrdered = doc(ol(li(p("a"))), ol(li(p("b"))), ol(li(p("c"))))
     ist(roundTrip(threeOrdered), threeOrdered.toString())
+    const rules = doc(blockquote(ul(li(hr())), ul(li(hr()))))
+    ist(roundTrip(rules), rules.toString())
   })
 
   it("keeps an image's whole alt text", () => {
