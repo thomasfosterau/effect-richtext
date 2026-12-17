@@ -84,6 +84,36 @@ final class EffectRichTextTests: XCTestCase {
     XCTAssertEqual(paragraph.node.children.first { $0.type == "note_link" }?.roles?["link"]?["title"], .string("Roles"))
   }
 
+  func testALinkOutsideThePolicyRendersAsPlainText() throws {
+    func linked(_ href: String) -> NodeJSON {
+      NodeJSON(type: "text", marks: [MarkJSON(type: "link", attrs: ["href": .string(href)])], text: href)
+    }
+    let hrefs = ["javascript:alert(1)", " JaVa\tscript:alert(1)", "file:///etc/passwd", "sms:1", "/notes/a"]
+    let paragraph = NodeJSON(type: "paragraph", content: hrefs.map(linked))
+    func links(_ inline: InlineRenderer) -> [URL] {
+      inline.render(paragraph).runs.compactMap(\.link)
+    }
+    XCTAssertEqual(links(renderer.inline), [URL(string: "/notes/a")!])
+    var widened = renderer.inline
+    widened.linkPolicy = UrlPolicy.links.with("sms")
+    XCTAssertEqual(links(widened), [URL(string: "sms:1")!, URL(string: "/notes/a")!])
+  }
+
+  func testUrlPolicyReadsSchemesAsBrowsersDo() {
+    let policy = UrlPolicy.links
+    for url in ["https://example.com", "/relative#frag", "MAILTO:a@b.c", "no-colon"] {
+      XCTAssertTrue(policy.admits(url), url)
+    }
+    for url in ["javascript:alert(1)", " JaVa\tscript:alert(1)", "\u{1}file:///etc/passwd", "ms-settings:", "myapp://x"] {
+      XCTAssertFalse(policy.admits(url), url)
+    }
+  }
+
+  func testAnImageOutsideThePolicyIsNotAnImage() {
+    let image = NodeJSON(type: "image", attrs: ["src": .string("file:///etc/passwd"), "alt": .string("Local")])
+    XCTAssertNotEqual(renderer.classifier.classify(image), .image(src: "file:///etc/passwd", alt: "Local"))
+  }
+
   func testRunsCarryDocumentPositions() throws {
     // doc content starts at 0; the heading's 23 characters make it 25 long.
     XCTAssertEqual(paragraph.position, 25)

@@ -1,0 +1,88 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "javascript:alert(1)",
+                "title": null
+              }
+            }
+          ],
+          "text": "script"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": " JaVa\tscript:alert(1)",
+                "title": null
+              }
+            }
+          ],
+          "text": " mixed case"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "file:///etc/passwd",
+                "title": null
+              }
+            }
+          ],
+          "text": " file"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "myapp://settings",
+                "title": null
+              }
+            }
+          ],
+          "text": " deep link"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com",
+                "title": null
+              }
+            }
+          ],
+          "text": " safe"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "file:///etc/passwd",
+            "alt": "Local file",
+            "title": null
+          }
+        }
+      ]
+    }
+  ]
+}

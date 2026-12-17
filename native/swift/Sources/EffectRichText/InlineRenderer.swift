@@ -7,6 +7,8 @@ public struct InlineRenderer {
   public var markStyles: [String: (MarkJSON, inout AttributeContainer) -> Void] = [:]
   /// The text an inline atom shows, by type name, for atoms that play no role the renderer knows.
   public var atomText: [String: (NodeJSON, Attrs) -> String] = [:]
+  /// The link targets that become links; a link outside it renders as plain text.
+  public var linkPolicy: UrlPolicy = .links
 
   public init(roles: RoleViews) {
     self.roles = roles
@@ -46,8 +48,10 @@ public struct InlineRenderer {
     return "[\(node.type)]"
   }
 
-  private func url(_ link: Attrs) -> URL? {
-    link["href"]?.stringValue.flatMap { URL(string: $0) }
+  /// A link view's target, if `linkPolicy` admits it.
+  public func url(_ link: Attrs) -> URL? {
+    guard let href = link["href"]?.stringValue, linkPolicy.admits(href) else { return nil }
+    return URL(string: href)
   }
 
   private func apply(_ marks: [MarkJSON], to attributes: inout AttributeContainer) {

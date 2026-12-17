@@ -41,6 +41,14 @@ public sealed class DocumentLayout
     /// <summary>The schema manifest, for structural fallbacks; without one, structure is inferred from content.</summary>
     public SchemaManifest? Manifest { get; }
 
+    /// <summary>The link targets the layout keeps; a link outside it lays out as plain text.</summary>
+    public UrlPolicy LinkPolicy { get; init; } = UrlPolicy.Links;
+
+    /// <summary>The image sources the layout keeps; an image outside it lays out as its alternative text.</summary>
+    public UrlPolicy ImagePolicy { get; init; } = UrlPolicy.Images;
+
+    string? Link(string? href) => href is not null && LinkPolicy.Admits(href) ? href : null;
+
     /// <summary>Create a layout with the rules for effect-richtext's core roles.</summary>
     public DocumentLayout(SchemaManifest? manifest = null)
     {
@@ -63,13 +71,19 @@ public sealed class DocumentLayout
 
         InlinesByRole["hard_break"] = (_, _, _) => [new BreakInline()];
         InlinesByRole["image"] = (n, s, _) =>
-            [new ImageInline(n.Roles.GetString("image", "src") ?? "", n.Roles.GetString("image", "alt"), n.Roles.GetString("image", "title"), s)];
+        {
+            var src = n.Roles.GetString("image", "src");
+            var alt = n.Roles.GetString("image", "alt");
+            return src is not null && ImagePolicy.Admits(src)
+                ? [new ImageInline(src, alt, n.Roles.GetString("image", "title"), s)]
+                : [new TextRun(alt ?? "image", s)];
+        };
         // An inline node that is a link (a note link, a mention): its title or target, linked.
         InlinesByRole["link"] = (n, s, _) =>
         {
             var href = n.Roles.GetString("link", "href");
             var title = n.Roles.GetString("link", "title");
-            return [new TextRun(title ?? href ?? n.Type, s with { Href = href, LinkTitle = title })];
+            return [new TextRun(title ?? href ?? n.Type, s with { Href = Link(href), LinkTitle = title })];
         };
 
         MarksByRole["strong"] = (_, s) => s with { Strong = true };
@@ -80,7 +94,7 @@ public sealed class DocumentLayout
         MarksByRole["highlight"] = (_, s) => s with { Highlight = true };
         MarksByRole["subscript"] = (_, s) => s with { Subscript = true };
         MarksByRole["superscript"] = (_, s) => s with { Superscript = true };
-        MarksByRole["link"] = (m, s) => s with { Href = m.Roles.GetString("link", "href"), LinkTitle = m.Roles.GetString("link", "title") };
+        MarksByRole["link"] = (m, s) => s with { Href = Link(m.Roles.GetString("link", "href")), LinkTitle = m.Roles.GetString("link", "title") };
     }
 
     /// <summary>Lay out a document (or any node's content) as blocks.</summary>

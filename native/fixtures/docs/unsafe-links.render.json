@@ -1,0 +1,131 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "roles": {
+        "paragraph": {}
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "script",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "javascript:alert(1)",
+                "title": null
+              },
+              "roles": {
+                "link": {
+                  "href": null,
+                  "title": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": " mixed case",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": " JaVa\tscript:alert(1)",
+                "title": null
+              },
+              "roles": {
+                "link": {
+                  "href": null,
+                  "title": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": " file",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "file:///etc/passwd",
+                "title": null
+              },
+              "roles": {
+                "link": {
+                  "href": null,
+                  "title": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": " deep link",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "myapp://settings",
+                "title": null
+              },
+              "roles": {
+                "link": {
+                  "href": null,
+                  "title": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": " safe",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com",
+                "title": null
+              },
+              "roles": {
+                "link": {
+                  "href": "https://example.com",
+                  "title": null
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "roles": {
+        "paragraph": {}
+      },
+      "content": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "file:///etc/passwd",
+            "alt": "Local file",
+            "title": null
+          },
+          "roles": {
+            "image": {
+              "src": null,
+              "alt": "Local file",
+              "title": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

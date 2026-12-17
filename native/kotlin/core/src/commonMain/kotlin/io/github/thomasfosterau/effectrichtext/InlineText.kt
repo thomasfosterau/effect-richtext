@@ -53,9 +53,10 @@ public object CoreRoles {
  * Flattens a textblock's children. Inline nodes are drawn by role: a hard
  * break is a newline, a mention `@label`, a node playing `link` its title,
  * an image an [InlineAtom]; an unknown inline node shows its text, or its
- * type name in brackets.
+ * type name in brackets. A link whose href [linkPolicy] doesn't admit gets
+ * no [InlineSpan.Link], so it renders as plain text.
  */
-public fun DocumentSchema.inlineText(textblock: DocNode): InlineText {
+public fun DocumentSchema.inlineText(textblock: DocNode, linkPolicy: UrlPolicy = UrlPolicy.Links): InlineText {
     val out = StringBuilder()
     val spans = mutableListOf<InlineSpan>()
     val atoms = mutableListOf<InlineAtom>()
@@ -77,7 +78,7 @@ public fun DocumentSchema.inlineText(textblock: DocNode): InlineText {
             link != null -> out.append(link.string("title") ?: link.string("href").orEmpty())
             else -> out.append(child.textContent().ifEmpty { "[${child.type}]" })
         }
-        val href = link?.string("href")
+        val href = link?.string("href")?.takeIf(linkPolicy::admits)
         if (href != null && out.length > start) spans += InlineSpan.Link(start, out.length, href, link.string("title"))
     }
     return InlineText(out.toString(), spans, atoms)
