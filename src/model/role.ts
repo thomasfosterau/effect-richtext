@@ -794,6 +794,47 @@ export const orderedList = make("ordered_list", { kind: "block", view: S.Struct(
  */
 export const listItem = make("list_item", { kind: "block", view: S.Struct({}) })
 
+/**
+ * A list item with a checkbox (a GFM task list item), and whether it is
+ * checked. A task item is a `listItem` too.
+ *
+ * @since 0.9.0
+ * @category catalog
+ */
+export const taskItem = extend(
+  make("task_item", { kind: "block", view: S.Struct({ isChecked: S.Boolean }) }),
+  listItem,
+  () => ({})
+)
+
+/**
+ * Struck-through text (GFM `~~text~~`).
+ *
+ * @since 0.9.0
+ * @category catalog
+ */
+export const strikethrough = make("strikethrough", { kind: "mark", view: S.Struct({}) })
+
+/**
+ * A reference to a footnote, by its label (GFM `[^label]`).
+ *
+ * @since 0.9.0
+ * @category catalog
+ */
+export const footnoteReference = make("footnote_reference", { kind: "inline", view: S.Struct({ label: S.String }) })
+
+/**
+ * A footnote's content, with the label its references use (GFM
+ * `[^label]: …`).
+ *
+ * @since 0.9.0
+ * @category catalog
+ */
+export const footnoteDefinition = make("footnote_definition", {
+  kind: "block",
+  view: S.Struct({ label: S.String })
+})
+
 const cellView = S.Struct({ colspan: S.Int, rowspan: S.Int, colwidth: S.Option(S.Array(S.Int)) })
 
 /**

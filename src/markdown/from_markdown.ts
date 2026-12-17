@@ -373,12 +373,15 @@ export interface MarkdownParserOptions {
   readonly urlPolicy?: DocumentUrlPolicy
 }
 
-// The first token after the list's opening that doesn't open an item says
+// The first token after the list's opening that doesn't open an item (or a
+// GFM task item) says
 // whether it is tight. A loop, since slicing the rest of the stream for every
 // list made parsing quadratic.
 const listIsTight = (tokens: ReadonlyArray<Token>, i: number): boolean => {
   // oxlint-disable-next-line effect/imperative-loops
-  for (let j = i + 1; j < tokens.length; j++) if (tokens[j].type != "list_item_open") return tokens[j].hidden
+  for (let j = i + 1; j < tokens.length; j++) {
+    if (tokens[j].type != "list_item_open" && tokens[j].type != "task_item_open") return tokens[j].hidden
+  }
   return false
 }
 
