@@ -1,5 +1,6 @@
 import * as Option from "effect/Option"
 import * as S from "effect/Schema"
+import { escapeDestination } from "../internal/url.ts"
 import type { NodeSerializer } from "../Markdown.ts"
 import { type DocumentUrlPolicy, isUrlAllowed, type Node, nodeSpec, Role, safeUrlPolicy } from "../Model.ts"
 import {
@@ -214,14 +215,6 @@ export const linkCardSpec = nodeSpec({
  * @category schema
  */
 export const embedNodes = { transclusion: transclusionSpec, link_card: linkCardSpec }
-
-// Spaces and control characters end a destination, and `<` opens the
-// angle-bracket form, so they are percent-encoded or escaped.
-const escapeDestination = (url: string): string =>
-  url
-    .replace(/[\\()"<>]/g, "\\$&")
-    // oxlint-disable-next-line no-control-regex -- control characters are what it encodes
-    .replace(/[\u0000-\u0020\u007f]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"))
 
 /**
  * Options for `embedToMarkdown`.

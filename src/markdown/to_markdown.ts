@@ -11,6 +11,7 @@ import * as Option from "effect/Option"
 import * as Order from "effect/Order"
 import * as Rec from "effect/Record"
 import { attempt } from "../internal/attempt.ts"
+import { escapeDestination } from "../internal/url.ts"
 import { type AnySchema, type Attrs, Mark, type MarkType, type Node, type NodeType, Role } from "../Model.ts"
 import { isMarkdownError, MarkdownError } from "./errors.ts"
 
@@ -345,14 +346,6 @@ const fenceFor = (text: string): string => {
   const backticks = text.match(/`{3,}/gm)
   return backticks ? Arr.sort(backticks, Order.String).slice(-1)[0] + "`" : "```"
 }
-
-// Spaces and control characters end a destination, and `<` opens the
-// angle-bracket form, so they are percent-encoded or escaped.
-const escapeDestination = (url: string): string =>
-  url
-    .replace(/[\\()"<>]/g, "\\$&")
-    // oxlint-disable-next-line no-control-regex -- control characters are what it encodes
-    .replace(/[\u0000-\u0020\u007f]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"))
 
 const linkDestination = (href: string, title: Option.Option<string>): string =>
   "(" +
