@@ -126,6 +126,7 @@ describe("Node", () => {
       assert.strictEqual(top.start, 0)
       assert.strictEqual(top.end, 12)
       assert.isTrue(Option.isNone(testDoc.resolveUnsafe(2).blockRange(testDoc.resolveUnsafe(7), () => false)))
+      assert.isTrue(Option.isNone(testDoc.resolveUnsafe(7).blockRange(testDoc.resolveUnsafe(2), () => false)))
     })
   })
 })

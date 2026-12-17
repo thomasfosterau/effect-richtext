@@ -15,6 +15,7 @@ import {
   nodeSpec,
   Role
 } from "../Model.ts"
+import { readIntegerAttribute } from "../internal/integer.ts"
 
 /**
  * An extra cell attribute for `tableNodes`.
@@ -118,8 +119,8 @@ export type TableNodes<Refs extends string, Group extends string = never> = {
 // A span attribute's value, or 1 when it is missing, not a whole number or
 // out of range.
 const readSpan = (dom: HTMLElement, name: string, max: number): number => {
-  const value = Number(dom.getAttribute(name) || 1)
-  return Number.isInteger(value) && value >= 1 && value <= max ? value : 1
+  const value = readIntegerAttribute(dom.getAttribute(name) ?? "", 1)
+  return value >= 1 && value <= max ? value : 1
 }
 
 const getCellAttrs = (dom: HTMLElement, extra: Readonly<Record<string, CellAttributeSpec>>, maxSpan: number): Attrs => {

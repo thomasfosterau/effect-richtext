@@ -243,7 +243,7 @@ export class ResolvedPos<Sc extends AnySchema = AnySchema> {
    * if a range into that parent is acceptable.
    */
   blockRange(other: ResolvedPos<Sc> = this, pred?: (node: Node<Sc>) => boolean): Option.Option<NodeRange<Sc>> {
-    if (other.pos < this.pos) return other.blockRange(this)
+    if (other.pos < this.pos) return other.blockRange(this, pred)
     const from = (d: number): number =>
       d < 0 || (other.pos <= this.end(d) && (!pred || pred(this.node(d)))) ? d : from(d - 1)
     const depth = from(this.depth - (this.parent.inlineContent || this.pos === other.pos ? 1 : 0))

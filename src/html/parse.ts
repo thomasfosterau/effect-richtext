@@ -275,6 +275,13 @@ class TreeBuilder {
     const next = text.charAt(this.pos + 1)
     if (text.startsWith("<!--", this.pos)) {
       const start = this.pos + 4
+      // `<!-->` and `<!--->` are whole empty comments.
+      const abrupt = /^-?>/.exec(text.slice(start, start + 2))
+      if (abrupt) {
+        this.pos = start + abrupt[0].length
+        this.current.appendChild(this.doc.createComment(""))
+        return
+      }
       const end = this.skipPast("-->", start)
       this.current.appendChild(this.doc.createComment(text.slice(start, end)))
     } else if (/[a-zA-Z]/.test(next)) {

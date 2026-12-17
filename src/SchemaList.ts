@@ -15,6 +15,7 @@ import {
   nodeSpec,
   Role
 } from "./Model.ts"
+import { readIntegerAttribute } from "./internal/integer.ts"
 
 /** @since 0.1.0 */
 export * from "./schema-list/commands.ts"
@@ -44,7 +45,7 @@ export const orderedList = nodeSpec({
     {
       tag: "ol",
       getAttrs(dom: HTMLElement) {
-        return { order: Number(dom.getAttribute("start") ?? 1) }
+        return { order: readIntegerAttribute(dom.getAttribute("start") ?? "", 1) }
       }
     }
   ],

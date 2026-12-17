@@ -26,6 +26,7 @@ import {
 
 const DocJSON = DocJSONSchema(schema)
 const is = S.is(DocJSON)
+const decodeDoc = S.decodeUnknownSync(DocJSON)
 const text = (value: string, ...marks: ReadonlyArray<object>) =>
   marks.length ? { type: "text", text: value, marks } : { type: "text", text: value }
 const para = (...content: ReadonlyArray<object>) => ({ type: "paragraph", content })
@@ -52,6 +53,20 @@ describe("DocJSONSchema", () => {
     assert.ok(!is(docOf({ type: "horizontal_rule", content: [text("x")] })), "leaves have no content")
     assert.ok(is(docOf({ type: "blockquote", content: [para()] })))
     assert.ok(!is(docOf({ type: "blockquote", content: [] })), "a blockquote needs a block")
+  })
+
+  it("says where content fails its expression", () => {
+    const item = { type: "list_item", content: [{ type: "blockquote", content: [para()] }] }
+    const cases: ReadonlyArray<readonly [object, RegExp]> = [
+      [{ type: "doc" }, /doc: content ends too early after 0 children; expected .*paragraph/],
+      [docOf(para(), { type: "blockquote", content: [] }), /blockquote: content ends too early/],
+      [
+        docOf({ type: "bullet_list", content: [item] }),
+        /list_item can't hold blockquote here; expected paragraph\n\s+at \["content"\]\[0\]\["content"\]\[0\]\["content"\]\[0\]/
+      ],
+      [docOf(para(text("a", { type: "strong" }, { type: "em" }))), /marks must be .*\[strong, em\]/]
+    ]
+    cases.forEach(([input, message]) => assert.throws(() => decodeDoc(input), message))
   })
 
   it("checks text nodes", () => {
