@@ -7,7 +7,17 @@
 import * as Arr from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import { DOMParser, DOMSerializer, Fragment, type Node, type NodeType, type ResolvedPos, Slice } from "../Model.ts"
+import {
+  DOMParser,
+  DOMSerializer,
+  Fragment,
+  type Node,
+  type NodeType,
+  type ResolvedPos,
+  safeUrlPolicy,
+  sanitizeSliceUrls,
+  Slice
+} from "../Model.ts"
 import { parseJson, stringifyJson } from "../internal/json.ts"
 import * as browser from "./browser.ts"
 import { isElt } from "./dom.ts"
@@ -170,7 +180,10 @@ export function parseFromClipboard(
     }
   }
 
-  let pasted: Slice<any> = slice
+  let pasted: Slice<any> = sanitizeSliceUrls(
+    Option.getOrElse(view.someProp("clipboardUrlPolicy"), () => safeUrlPolicy),
+    slice
+  )
   view.someProp("transformPasted", (f) => {
     pasted = f(pasted, view, asText)
   })

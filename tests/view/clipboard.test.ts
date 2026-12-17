@@ -7,6 +7,7 @@ import { blockquote, br, doc, eq, hr, li, ol, p, strong, tagsOf, ul } from "@tho
 import ist from "../utils/ist.ts"
 import { getSome } from "../utils/option.ts"
 import { tempEditor } from "./helpers.ts"
+import * as UrlPolicy from "@thomasfosterau/effect-richtext/UrlPolicy"
 
 import { __parseFromClipboard } from "@thomasfosterau/effect-richtext/View"
 
@@ -243,5 +244,16 @@ describe("Clipboard interface", () => {
       doc(p(strong("bold"), " plain")).sliceUnsafe(1, 11, true),
       eq
     )
+  })
+
+  it("drops links the clipboard URL policy refuses", () => {
+    const view = tempEditor({
+      doc: doc(p("<a>")),
+      clipboardUrlPolicy: UrlPolicy.make({ schemes: ["https"] })
+    })
+    const html = '<p><a href="http://x">a</a> <a href="https://x">b</a></p>'
+    const pasted = parseFromClipboard(view, "", html, false, view.state.doc.resolveUnsafe(1))
+    ist(getSome(pasted.content.firstChild, "a paragraph").childCount, 2)
+    ist(pasted.content.textBetween(0, pasted.content.size), "a b")
   })
 })

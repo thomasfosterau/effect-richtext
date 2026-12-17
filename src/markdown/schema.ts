@@ -4,8 +4,9 @@
  * @since 0.1.0
  */
 // Ported from prosemirror-markdown (MIT, Marijn Haverbeke and others)
+import * as Option from "effect/Option"
 import * as S from "effect/Schema"
-import { Content, DocSchema, imageUrlSchemes, isSafeUrl, markSpec, nodeSpec } from "../Model.ts"
+import { Content, DocSchema, imageUrlSchemes, isSafeUrl, markSpec, nodeSpec, Role } from "../Model.ts"
 
 const imagePolicy = { allowedSchemes: imageUrlSchemes }
 
@@ -145,6 +146,12 @@ export const nodes = {
     },
     group: "inline",
     draggable: true,
+    roles: [
+      Role.play(Role.image, {
+        set: ({ alt, src, title }) => ({ src, alt: Option.getOrNull(alt), title: Option.getOrNull(title) }),
+        get: ({ alt, src, title }) => ({ src, alt: Option.fromNullOr(alt), title: Option.fromNullOr(title) })
+      })
+    ],
     parseDOM: [
       {
         tag: "img[src]",
@@ -213,6 +220,12 @@ export const marks = {
       title: { schema: S.NullOr(S.String), default: null }
     },
     inclusive: false,
+    roles: [
+      Role.play(Role.link, {
+        set: ({ href, title }) => ({ href, title: Option.getOrNull(title) }),
+        get: ({ href, title }) => ({ href, title: Option.fromNullOr(title) })
+      })
+    ],
     parseDOM: [
       {
         tag: "a[href]",

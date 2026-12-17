@@ -56,6 +56,7 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 | `/Tables` | prosemirror-tables: table nodes, cell selections, commands, column resizing; `defineTable` for `/Extensions` |
 | `/FlatList` | prosemirror-flat-list: one `list` node for bullet, ordered, task and toggle lists, with its commands, keymap, input rules, clipboard and Markdown; `defineFlatList` for `/Extensions` |
 | `/Markdown`, `/Html` | prosemirror-markdown; HTML string helpers |
+| `/UrlPolicy` | which URLs links and images may hold; applied to JSON, HTML, Markdown and pasted content |
 | `/Native` | schema manifests and render JSON for native (Swift, Kotlin, C#) renderers and editors |
 | `/Reactive` | `SubscriptionRef` / `Stream` bindings |
 | `/Svelte` | Svelte 5 bindings: a reactive editor mounted by an attachment, and node views as components |

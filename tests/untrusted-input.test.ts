@@ -11,6 +11,7 @@ import { linkSpec, marks, nodes, schema } from "@thomasfosterau/effect-richtext/
 import { schema as compatSchema } from "@thomasfosterau/effect-richtext/compat/schema-basic"
 import { DOMParser as CompatDOMParser } from "@thomasfosterau/effect-richtext/compat/model"
 import { TableMap } from "@thomasfosterau/effect-richtext/Tables"
+import * as UrlPolicy from "@thomasfosterau/effect-richtext/UrlPolicy"
 import ist from "./utils/ist.ts"
 import { schema as tableSchema } from "./tables/build.ts"
 
@@ -76,7 +77,10 @@ describe("the stock schemas' URL policy", () => {
         }
       ]
     })
-    ist(Html.toHTML(stored, { document: standalone }), "<p><a>x</a><img></p>")
+    // The default URL policy drops the link and the image; without it, the
+    // schemas still leave the URLs out.
+    ist(Html.toHTML(stored, { document: standalone }), "<p>x</p>")
+    ist(Html.toHTML(stored, { document: standalone, urlPolicy: UrlPolicy.unrestricted }), "<p><a>x</a><img></p>")
   })
 
   it("can be widened per schema", () => {

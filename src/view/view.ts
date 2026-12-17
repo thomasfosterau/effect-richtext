@@ -19,6 +19,7 @@ import * as Scope from "effect/Scope"
 import type * as Types from "effect/Types"
 import type {
   AnySchema,
+  DocumentUrlPolicy,
   DOMParser,
   DOMSerializer,
   Mark,
@@ -346,6 +347,14 @@ export interface EditorProps<Sc extends AnySchema = AnySchema, R = never, E = ne
    * given, the value of the `domParser` prop is used.
    */
   readonly clipboardParser?: DOMParser<Sc>
+
+  /**
+   * The URLs pasted content may hold in links and images (nodes and
+   * marks that play `Role.link` or `Role.image`), applied before
+   * `transformPasted`. Defaults to `safeUrlPolicy`: a link mark it
+   * refuses is dropped (its text kept), and a link or image node removed.
+   */
+  readonly clipboardUrlPolicy?: DocumentUrlPolicy
 
   /**
    * Transform pasted plain text. The `plain` flag will be true when the

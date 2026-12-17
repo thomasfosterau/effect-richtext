@@ -25,6 +25,7 @@
     "src/Tables.ts",
     "src/TestBuilder.ts",
     "src/Transform.ts",
+    "src/UrlPolicy.ts",
     "src/View.ts",
     "src/ViewCss.ts",
     "src/compat/commands.ts",
@@ -103,6 +104,10 @@
       {
         "name": "transform",
         "patterns": ["src/Transform.ts", "src/transform/**"]
+      },
+      {
+        "name": "url-policy",
+        "patterns": ["src/UrlPolicy.ts"]
       },
       {
         "name": "state",
@@ -217,6 +222,10 @@
       {
         "from": "transform",
         "allow": ["internal", "model"]
+      },
+      {
+        "from": "url-policy",
+        "allow": ["model"]
       },
       {
         "from": "state",
@@ -379,7 +388,8 @@
           "test-builder",
           "extensions",
           "compat",
-          "native"
+          "native",
+          "url-policy"
         ]
       }
     ]

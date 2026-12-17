@@ -1,3 +1,6 @@
+import * as Option from "effect/Option"
+import { schemeOf } from "../internal/url.ts"
+
 /**
  * The URL schemes that `isSafeUrl` admits by default, and the stock
  * schemas admit in a link's `href`: `http`, `https` and `mailto`.
@@ -34,13 +37,6 @@ export interface UrlPolicy {
   readonly allowedSchemes?: ReadonlyArray<string>
 }
 
-// Browsers drop tab, LF and CR anywhere in a URL, and leading C0 controls
-// and spaces, before reading its scheme.
-const ignoredAnywhere = /[\t\n\r]/g
-// oxlint-disable-next-line no-control-regex -- the URL standard strips leading C0 controls
-const leadingControls = /^[\u0000-\u0020]+/
-const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/
-
 /**
  * Whether a URL is safe to put in an `href` or `src`: it is relative (a
  * path, query or fragment), or its scheme is one of the allowed schemes
@@ -67,6 +63,6 @@ const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/
  * @category urls
  */
 export const isSafeUrl = (url: string, policy: UrlPolicy = {}): boolean => {
-  const name = scheme.exec(url.replace(ignoredAnywhere, "").replace(leadingControls, ""))?.[1]
-  return name === undefined || (policy.allowedSchemes ?? linkUrlSchemes).includes(name.toLowerCase())
+  const name = schemeOf(url)
+  return Option.isNone(name) || (policy.allowedSchemes ?? linkUrlSchemes).includes(name.value)
 }

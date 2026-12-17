@@ -15,6 +15,7 @@ import { showJson } from "../internal/json.ts"
 import {
   type AnySchema,
   type Attrs,
+  type DocumentUrlPolicy,
   isModelError,
   Mark,
   type MarkNames,
@@ -22,7 +23,9 @@ import {
   type ModelError,
   type Node,
   type NodeNames,
-  type NodeType
+  type NodeType,
+  safeUrlPolicy,
+  sanitizeUrls
 } from "../Model.ts"
 import { isMarkdownError, MarkdownError } from "./errors.ts"
 import { schema as markdownSchema } from "./schema.ts"
@@ -314,7 +317,9 @@ export class MarkdownParser<Sc extends AnySchema = AnySchema> {
      * The value of the `tokens` object used to construct this parser.
      * Can be useful to copy and modify to base other parsers on.
      */
-    readonly tokens: { readonly [name: string]: ParseSpec<Sc> }
+    readonly tokens: { readonly [name: string]: ParseSpec<Sc> },
+    /** Options beyond ProseMirror's. */
+    readonly options: MarkdownParserOptions = {}
   ) {
     this.tokenHandlers = makeTokenHandlers(schema, tokens)
   }
@@ -348,8 +353,25 @@ export class MarkdownParser<Sc extends AnySchema = AnySchema> {
     if (Option.isNone(result)) throw new MarkdownError({ message: "Can't create an empty document for the schema" })
     // SAFETY: built from this parser's schema, `Sc`.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    return result.value as Node<Sc>
+    return sanitizeUrls(this.options.urlPolicy ?? safeUrlPolicy, result.value as Node<Sc>)
   }
+}
+
+/**
+ * Options for a `MarkdownParser`.
+ *
+ * @since 0.9.0
+ * @category parsing
+ */
+export interface MarkdownParserOptions {
+  /**
+   * The URLs a parsed document may hold in links and images (nodes and
+   * marks that play `Role.link` or `Role.image`). Defaults to
+   * `safeUrlPolicy`: a link mark it refuses is dropped (its text kept),
+   * and a link or image node removed. markdown-it's own `validateLink`
+   * runs first. Pass `unrestrictedUrlPolicy` to keep every URL.
+   */
+  readonly urlPolicy?: DocumentUrlPolicy
 }
 
 const listIsTight = (tokens: ReadonlyArray<Token>, i: number): boolean =>
