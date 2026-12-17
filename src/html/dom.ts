@@ -11,6 +11,8 @@ import * as Rec from "effect/Record"
 import { parseInto } from "./parse.ts"
 import { HTML_NS, voidElements } from "./elements.ts"
 import { compileSelector } from "./selector.ts"
+import { showJson } from "../internal/json.ts"
+import { isValidName, isValidQualifiedName } from "../internal/names.ts"
 
 const ELEMENT_NODE = 1
 const TEXT_NODE = 3
@@ -41,6 +43,15 @@ const attributePrefixes = {
   "http://www.w3.org/XML/1998/namespace": "xml",
   "http://www.w3.org/1999/xlink": "xlink"
 } satisfies Record<string, string>
+
+// Thrown for a name a browser's DOM would reject, with the name browsers
+// give their `DOMException`, so that markup can't be injected through one.
+function assertValidName(valid: boolean, kind: string, name: string): void {
+  if (!valid)
+    throw Object.assign(new Error(`${showJson(name)} is not a valid ${kind} name`), {
+      name: "InvalidCharacterError"
+    })
+}
 
 // An attribute's name as the HTML fragment serialization algorithm writes it.
 function serializedAttributeName(attr: SAttr): string {
@@ -417,6 +428,7 @@ export class SElement extends SParent {
   }
 
   setAttribute(name: string, value: unknown): void {
+    assertValidName(isValidName(name), "attribute", name)
     const existing = this.findAttr(name)
     const text = String(value)
     if (existing) existing.value = text
@@ -429,6 +441,7 @@ export class SElement extends SParent {
   }
 
   setAttributeNS(namespace: string | null, name: string, value: unknown): void {
+    assertValidName(isValidQualifiedName(name), "attribute", name)
     const existing = this.attributes.find((attr) => attr.name === name && attr.namespaceURI === namespace)
     const text = String(value)
     if (existing) existing.value = text
@@ -506,10 +519,25 @@ export class SDocument extends SParent {
   }
 
   createElement(name: string): SElement {
-    return this.isHTML ? new SElement(this, HTML_NS, name.toLowerCase()) : new SElement(this, null, name)
+    assertValidName(isValidName(name), "element", name)
+    return this.createParsedElement(name)
   }
 
   createElementNS(namespace: string | null, qualifiedName: string): SElement {
+    assertValidName(isValidQualifiedName(qualifiedName), "element", qualifiedName)
+    return this.createParsedElementNS(namespace, qualifiedName)
+  }
+
+  /**
+   * `createElement` without the name check, for the HTML parser, whose
+   * tokenizer accepts names (with `"`, `'` or `<`) that `createElement` rejects.
+   */
+  createParsedElement(name: string): SElement {
+    return this.isHTML ? new SElement(this, HTML_NS, name.toLowerCase()) : new SElement(this, null, name)
+  }
+
+  /** `createElementNS` without the name check, for the HTML parser. */
+  createParsedElementNS(namespace: string | null, qualifiedName: string): SElement {
     return new SElement(this, namespace === "" ? null : namespace, qualifiedName)
   }
 

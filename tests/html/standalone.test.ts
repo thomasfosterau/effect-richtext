@@ -1,6 +1,8 @@
-import { describe, it } from "@effect/vitest"
+import * as Predicate from "effect/Predicate"
+import * as Result from "effect/Result"
+import { assert, describe, it } from "@effect/vitest"
 import * as Html from "@thomasfosterau/effect-richtext/Html"
-import { DocSchema, type Node } from "@thomasfosterau/effect-richtext/Model"
+import { DocSchema, DOMSpecError, type Node } from "@thomasfosterau/effect-richtext/Model"
 import {
   a,
   blockquote,
@@ -34,6 +36,12 @@ const docs: ReadonlyArray<Node<any>> = [
   doc(ol({ order: 3 }, li(p("three")), li(h2("four"))), code_block("let x = 1 < 2\n  && y")),
   doc(p(img({ src: "i.png", alt: "alt", title: "a&b" }), "after"))
 ]
+
+const thrownName = (f: () => void): string =>
+  Result.match(Result.try(f), {
+    onSuccess: () => "no error",
+    onFailure: (error) => (Predicate.hasProperty(error, "name") ? String(error.name) : "unnamed")
+  })
 
 describe("makeDocument", () => {
   it("serializes like the DOM", () => {
@@ -97,5 +105,70 @@ describe("makeDocument", () => {
       document: standalone
     })
     ist(Html.toHTML(parsed, { document: standalone }), '<p>a<span style="font-weight: bold;">b</span></p>')
+  })
+
+  it("rejects element and attribute names a browser's DOM rejects", () => {
+    const el = standalone.createElement("span")
+    const svg = "http://www.w3.org/2000/svg"
+    const invalid = ["", "img src=x", "a>b", "a/b", 'a"b', "a'b", "a=b", "a<b", "a\0b"]
+    invalid.forEach((name) => {
+      ist(
+        thrownName(() => standalone.createElement(name)),
+        "InvalidCharacterError"
+      )
+      ist(
+        thrownName(() => standalone.createElementNS(svg, name)),
+        "InvalidCharacterError"
+      )
+      ist(
+        thrownName(() => el.setAttribute(name, "x")),
+        "InvalidCharacterError"
+      )
+      ist(
+        thrownName(() => el.setAttributeNS(null, name, "x")),
+        "InvalidCharacterError"
+      )
+    })
+    ;[":a", "a:", "a:b:c"].forEach((name) => {
+      ist(
+        thrownName(() => standalone.createElementNS(svg, name)),
+        "InvalidCharacterError"
+      )
+      ist(
+        thrownName(() => el.setAttributeNS("urn:x", name, "x")),
+        "InvalidCharacterError"
+      )
+    })
+    el.setAttribute("data-x", "1")
+    el.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", "#a")
+    ist(el.outerHTML, '<span data-x="1" xlink:href="#a"></span>')
+  })
+
+  it("parses the names its tokenizer accepts", () => {
+    const el = standalone.createElement("div")
+    el.innerHTML = '<p a"b=1 c<d=2>x</p>'
+    ist(el.innerHTML, '<p a"b="1" c<d="2">x</p>')
+  })
+
+  it("refuses a toDOM name built from document data", () => {
+    const loose = DocSchema.makeUnsafe({
+      nodes: {
+        doc: { content: "block+" },
+        element: {
+          group: "block",
+          content: "text*",
+          attrs: { tag: { default: "p" }, attr: { default: "title" } },
+          toDOM: (node) => [node.attrs.tag, { [node.attrs.attr]: "x" }, 0]
+        },
+        text: {}
+      }
+    })
+    const render = (attrs: Record<string, string>) => () =>
+      Html.toHTML(loose.nodeUnsafe("doc", {}, [loose.nodeUnsafe("element", attrs, [loose.textUnsafe("hi")])]), {
+        document: standalone
+      })
+    ist(render({})(), '<p title="x">hi</p>')
+    assert.throws(render({ tag: "img src=x onerror=alert(1)" }), DOMSpecError, /Invalid element name/)
+    assert.throws(render({ attr: "onmouseover=alert(1)" }), DOMSpecError, /Invalid attribute name/)
   })
 })

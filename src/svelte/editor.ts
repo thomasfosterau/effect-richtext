@@ -3,7 +3,7 @@ import * as Option from "effect/Option"
 import type { Attachment } from "svelte/attachments"
 import { createSubscriber } from "svelte/reactivity"
 import type { AnySchema } from "../Model.ts"
-import { type EditorState, Plugin } from "../State.ts"
+import type { EditorState } from "../State.ts"
 import { type DirectEditorProps, EditorView } from "../View.ts"
 
 /**
@@ -89,21 +89,13 @@ export class Editor<Sc extends AnySchema = AnySchema, R = never, E = never> {
    * removed: `<div {@attach editor.attach}></div>`.
    */
   readonly attach: Attachment<HTMLElement> = (element) => {
-    const tracker = new Plugin<undefined, Sc, E, R>({
-      // Plugin views are made again (rather than updated) for a state with other plugins.
-      view: (view) => {
-        this.#changed(view.state)
-        return { update: (updated) => this.#changed(updated.state) }
-      }
-    })
-    const view = EditorView.makeUnsafe<Sc, R, E>(
-      element,
-      { ...this.#props, state: this.#state, plugins: [...(this.#props.plugins ?? []), tracker] },
-      this.#context
-    )
+    const view = EditorView.makeUnsafe<Sc, R, E>(element, { ...this.#props, state: this.#state }, this.#context)
+    // A view listener rather than a plugin, so that no `setProps` can drop it.
+    const unsubscribe = view.subscribe((update) => this.#changed(update.state))
     this.#view = Option.some(view)
-    this.#notify()
+    this.#changed(view.state)
     return () => {
+      unsubscribe()
       this.#state = view.state
       this.#view = Option.none()
       view.destroy()
