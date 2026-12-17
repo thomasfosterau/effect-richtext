@@ -809,12 +809,20 @@ export default defineConfig({
       },
       // Regenerates native/fixtures: the recorded steps, then the manifests
       // and documents (their test writes them with `-u`). CI fails when the
-      // result differs from what is committed (.github/workflows/native.yml).
+      // result differs from what is committed (`native:fixtures:check`).
       "native:fixtures": {
         command: [
           "bash -c 'rm -f native/fixtures/steps/*.json && NATIVE_FIXTURES=record vp test run --project native-steps'",
           "vp test run tests/native --project node -u"
         ],
+        cache: false
+      },
+      // The `fixtures` check of the Native workflow. Not part of `ci`, which
+      // runs suites that read the fixtures this rewrites.
+      "native:fixtures:check": {
+        command:
+          "bash -c 'git add --intent-to-add native/fixtures && git diff --exit-code --stat -- native/fixtures || { echo \"native/fixtures is stale: run vp run native:fixtures and commit the result.\"; exit 1; }'",
+        dependsOn: ["native:fixtures"],
         cache: false
       },
       // Resolves the package through `exports` to the built `dist/`.

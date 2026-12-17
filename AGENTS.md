@@ -13,6 +13,17 @@ Read [README.md](README.md) and [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) fir
 - **Never bulk-autofix** `typescript/no-unnecessary-type-assertion` / `-type-arguments`: tsrs disagrees with the `check` task's tsc. Fix by hand against `vp run check`.
 - **Browser tests** need Chromium; in agent containers set `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium`.
 
+## Native packages
+
+`native/` holds the Swift, Kotlin and C# renderers ([native/README.md](native/README.md)). They replay `native/fixtures`, which the core generates.
+
+- **After changing `src/`, `tests/native/` or `tests/transform/`,** run `vp run native:fixtures` and commit the result. `vp run ci` does not check this; `vp run native:fixtures:check` does, as the Native workflow's `fixtures` job.
+- **Build them locally before pushing,** rather than iterating in CI. On Linux (the dev container has JDK 17 and the .NET SDK; Swift comes from `swiftly install "$(cat .swift-version)"`):
+  - `swift test` at the root;
+  - `./gradlew build` in `native/kotlin` (`./gradlew :core:jvmTest :compose:desktopTest` without an Android SDK);
+  - `dotnet test --project tests/EffectRichText.Tests` in `native/windows`, and `dotnet build src/EffectRichText.WinUI -p:AppxGeneratePriEnabled=false` to compile the WinUI C#.
+- Only CI runs the iOS build, the WinUI XAML compiler, `makepri` and the snapshots. The toolchains are pinned: `.swift-version` with the Xcode and container in `native.yml`, `native/windows/global.json`, and JDK 17.
+
 ## Tests
 
 Follow the shared [testing policy](https://github.com/thomasfosterau/create/blob/trunk/docs/testing.md): lints and type checks first; unit tests only for what they can't check, and never trivial; integration tests with mocked collaborators before end-to-end tests. Say in the PR which level a new test belongs to.

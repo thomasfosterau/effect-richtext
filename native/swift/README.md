@@ -33,4 +33,4 @@ node --experimental-transform-types --no-warnings native/swift/Scripts/emit.ts  
 swift test                                                                       # from the repository root
 ```
 
-CI ([swift.yml](../../.github/workflows/swift.yml)) runs the tests on macOS and Linux, builds the views for iOS, and prints a PNG snapshot of the sample document to its log as base64.
+CI ([native.yml](../../.github/workflows/native.yml)) runs the tests on macOS (a pinned Xcode) and Linux (the official `swift` image), both on the Swift in `.swift-version`, builds the views for iOS, and prints a PNG snapshot of the sample document to its log as base64.
