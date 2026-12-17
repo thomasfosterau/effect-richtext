@@ -90,6 +90,13 @@ export * as Model from "./Model.ts"
 export * as Native from "./Native.ts"
 
 /**
+ * Stable block ids that survive edits, splits and merges, for links to a block inside a document.
+ *
+ * @since 0.9.0
+ */
+export * as BlockId from "./BlockId.ts"
+
+/**
  * Placeholder text for empty documents or empty textblocks.
  *
  * @since 0.3.0
