@@ -1,7 +1,7 @@
 import { describe, it } from "@effect/vitest"
 import * as Option from "effect/Option"
 import { flushSync, mount, unmount } from "svelte"
-import { EditorState, NodeSelection } from "@thomasfosterau/effect-richtext/State"
+import { EditorState, NodeSelection, Plugin } from "@thomasfosterau/effect-richtext/State"
 import { Editor, nodeView } from "@thomasfosterau/effect-richtext/Svelte"
 import { blockquote, doc, img, p, schema } from "@thomasfosterau/effect-richtext/TestBuilder"
 import { selFor } from "../state/state.ts"
@@ -79,6 +79,26 @@ describe("Editor", () => {
     ist(editorDOM(editor).getAttribute("contenteditable"), "false")
     editor.setProps({ editable: () => true })
     ist(editorDOM(editor).getAttribute("contenteditable"), "true")
+    dispose()
+  })
+
+  it("keeps tracking its state when the view's plugins change", () => {
+    const editor = Editor.make({ state: stateFor(doc(p("a<a>"))) })
+    const { text, dispose } = host(editor)
+    let updates = 0
+    const counter = new Plugin<undefined, typeof schema>({ view: () => ({ update: () => void updates++ }) })
+    editor.setProps({ plugins: [counter] })
+    const view = getSome(editor.view)
+    view.dispatchUnsafe(view.state.tr.insertTextUnsafe("b"))
+    flushSync()
+    ist(updates, 1)
+    ist(editor.state, view.state)
+    ist(text(".size"), "4")
+    editor.setProps({ plugins: [] })
+    view.dispatchUnsafe(view.state.tr.insertTextUnsafe("c"))
+    flushSync()
+    ist(editor.state, view.state)
+    ist(text(".size"), "5")
     dispose()
   })
 })

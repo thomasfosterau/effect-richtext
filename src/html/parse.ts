@@ -366,8 +366,8 @@ class TreeBuilder {
     const name = tag.name
     const el =
       namespace === HTML_NS
-        ? this.doc.createElement(name)
-        : this.doc.createElementNS(namespace, namespace === SVG_NS ? (svgTagNames.get(name) ?? name) : name)
+        ? this.doc.createParsedElement(name)
+        : this.doc.createParsedElementNS(namespace, namespace === SVG_NS ? (svgTagNames.get(name) ?? name) : name)
     tag.attrs.forEach(([attrName, value]) => setParsedAttribute(el, namespace, attrName, value))
     return el
   }

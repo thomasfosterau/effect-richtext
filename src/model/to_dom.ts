@@ -8,6 +8,8 @@ import * as Predicate from "effect/Predicate"
 import * as Option from "effect/Option"
 import * as Rec from "effect/Record"
 import { attempt } from "../internal/attempt.ts"
+import { showJson } from "../internal/json.ts"
+import { isValidName, isValidQualifiedName } from "../internal/names.ts"
 import { DOMSpecError } from "./errors.ts"
 import type { Fragment } from "./fragment.ts"
 import type { Mark } from "./mark.ts"
@@ -320,6 +322,13 @@ function suspiciousAttributesInner(attrs: Attrs): ReadonlyArray<unknown> {
 const isElementSpec = (structure: DOMOutputSpec): structure is Element =>
   Predicate.hasProperty(structure, "nodeType") && structure.nodeType === 1
 
+// Checked here rather than left to the DOM, so that every DOM rejects a name
+// that would change the markup's structure, with the same error.
+function checkSpecName(kind: string, name: string, qualified: boolean): void {
+  if (!(qualified ? isValidQualifiedName(name) : isValidName(name)))
+    throw new DOMSpecError({ message: `Invalid ${kind} name in DOM spec: ${showJson(name)}` })
+}
+
 function renderSpecInner(
   doc: Document,
   structure: DOMOutputSpec,
@@ -353,6 +362,7 @@ function renderSpecInner(
     xmlNS = Option.some(tagName.slice(0, space))
     tagName = tagName.slice(space + 1)
   }
+  checkSpecName("element", tagName, Option.isSome(xmlNS))
   let contentDOM = Option.none<HTMLElement>()
   // SAFETY: node views treat rendered elements as HTML elements, as ProseMirror does.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
@@ -367,6 +377,7 @@ function renderSpecInner(
     Rec.toEntries<string, any>(attrs).forEach(([name, value]) => {
       if (value != null) {
         const sep = name.indexOf(" ")
+        checkSpecName("attribute", sep > 0 ? name.slice(sep + 1) : name, sep > 0)
         if (sep > 0) dom.setAttributeNS(name.slice(0, sep), name.slice(sep + 1), value)
         else if (name == "style" && dom.style) dom.style.cssText = value
         else dom.setAttribute(name, value)

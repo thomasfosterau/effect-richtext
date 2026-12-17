@@ -1,6 +1,9 @@
+import * as Predicate from "effect/Predicate"
+import * as Result from "effect/Result"
 // `Html.makeDocument()`'s parser, serializer and selectors against Chromium's.
 import { assert, describe, it } from "@effect/vitest"
 import * as Html from "@thomasfosterau/effect-richtext/Html"
+import { DocSchema, DOMSerializer, DOMSpecError } from "@thomasfosterau/effect-richtext/Model"
 
 const standalone = Html.makeDocument()
 
@@ -11,6 +14,12 @@ const both = (html: string): [HTMLElement, HTMLElement] => {
   mine.innerHTML = html
   return [mine, browser]
 }
+
+const thrownName = (f: () => void): string =>
+  Result.match(Result.try(f), {
+    onSuccess: () => "no error",
+    onFailure: (error) => (Predicate.hasProperty(error, "name") ? String(error.name) : "unnamed")
+  })
 
 describe("makeDocument", () => {
   it("builds the DOM the browser builds", () => {
@@ -39,7 +48,8 @@ describe("makeDocument", () => {
       '<p STYLE="color: red" Class=A>x</P>',
       "<select><option>a<option>b<optgroup><option>c</select>",
       "<p>a\u00a0b</p>",
-      '<span title="<>&\u00a0&quot;">x</span>'
+      '<span title="<>&\u00a0&quot;">x</span>',
+      "<p a\"b=1 c<d=2 e'f=3>x</p>"
     ]
     cases.forEach((html) => {
       const [mine, browser] = both(html)
@@ -80,6 +90,54 @@ describe("makeDocument", () => {
       const ours = Array.from(mine.querySelectorAll(selector), (el) => el.outerHTML)
       const theirs = Array.from(browser.querySelectorAll(selector), (el) => el.outerHTML)
       assert.deepStrictEqual(ours, theirs, selector)
+    })
+  })
+
+  it("rejects the element and attribute names the browser rejects", () => {
+    ;[document, standalone].forEach((d) => {
+      const el = d.createElement("span")
+      ;["", "img src=x", "a>b", "a/b", "a b"].forEach((name) => {
+        assert.strictEqual(
+          thrownName(() => d.createElement(name)),
+          "InvalidCharacterError",
+          name
+        )
+        assert.strictEqual(
+          thrownName(() => el.setAttribute(name, "x")),
+          "InvalidCharacterError",
+          name
+        )
+      })
+      assert.strictEqual(
+        thrownName(() => el.setAttribute("a=b", "x")),
+        "InvalidCharacterError"
+      )
+    })
+  })
+
+  it("refuses a toDOM name built from document data with every DOM", () => {
+    const loose = DocSchema.makeUnsafe({
+      nodes: {
+        doc: { content: "block+" },
+        element: {
+          group: "block",
+          content: "text*",
+          attrs: { tag: { default: "p" }, attr: { default: "title" } },
+          toDOM: (node) => [node.attrs.tag, { [node.attrs.attr]: "x" }, 0]
+        },
+        text: {}
+      }
+    })
+    const serializer = DOMSerializer.fromSchema(loose)
+    const render = (d: Document, attrs: Record<string, string>) => () =>
+      Html.toHTML(loose.nodeUnsafe("doc", {}, [loose.nodeUnsafe("element", attrs, [loose.textUnsafe("hi")])]), {
+        document: d,
+        serializer
+      })
+    ;[document, Html.makeDocument()].forEach((d) => {
+      assert.strictEqual(render(d, {})(), '<p title="x">hi</p>')
+      assert.throws(render(d, { tag: "img src=x onerror=alert(1)" }), DOMSpecError)
+      assert.throws(render(d, { attr: "onmouseover=alert(1)" }), DOMSpecError)
     })
   })
 })
