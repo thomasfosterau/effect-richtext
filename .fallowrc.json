@@ -3,6 +3,7 @@
   "entry": [
     "src/index.ts",
     "src/Autocomplete.ts",
+    "src/BlockId.ts",
     "src/Commands.ts",
     "src/DropCursor.ts",
     "src/Extensions.ts",
@@ -156,6 +157,10 @@
         "patterns": ["src/Autocomplete.ts", "src/autocomplete/**"]
       },
       {
+        "name": "block-id",
+        "patterns": ["src/BlockId.ts", "src/block-id/**"]
+      },
+      {
         "name": "placeholder",
         "patterns": ["src/Placeholder.ts", "src/placeholder/**"]
       },
@@ -266,6 +271,10 @@
         "allow": ["internal", "model", "state", "transform", "view"]
       },
       {
+        "from": "block-id",
+        "allow": ["internal", "markdown", "model", "state", "view"]
+      },
+      {
         "from": "placeholder",
         "allow": ["internal", "model", "state", "view"]
       },
@@ -345,6 +354,7 @@
         "from": "tests",
         "allow": [
           "autocomplete",
+          "block-id",
           "internal",
           "model",
           "transform",

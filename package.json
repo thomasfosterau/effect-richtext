@@ -46,6 +46,10 @@
       "types": "./dist/Autocomplete.d.ts",
       "default": "./dist/Autocomplete.js"
     },
+    "./BlockId": {
+      "types": "./dist/BlockId.d.ts",
+      "default": "./dist/BlockId.js"
+    },
     "./Commands": {
       "types": "./dist/Commands.d.ts",
       "default": "./dist/Commands.js"
