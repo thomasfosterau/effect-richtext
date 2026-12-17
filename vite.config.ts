@@ -37,6 +37,7 @@ const entries = [
   "Tables",
   "TestBuilder",
   "Transform",
+  "UrlPolicy",
   "View",
   "ViewCss",
   "compat/commands",

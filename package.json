@@ -134,6 +134,10 @@
       "types": "./dist/Transform.d.ts",
       "default": "./dist/Transform.js"
     },
+    "./UrlPolicy": {
+      "types": "./dist/UrlPolicy.d.ts",
+      "default": "./dist/UrlPolicy.js"
+    },
     "./View": {
       "types": "./dist/View.d.ts",
       "default": "./dist/View.js"

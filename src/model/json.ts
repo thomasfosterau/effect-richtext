@@ -11,6 +11,7 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as SchemaGetter from "effect/SchemaGetter"
 import * as SchemaIssue from "effect/SchemaIssue"
+import { showJson } from "../internal/json.ts"
 import { decodeAttrs } from "./attrsCodec.ts"
 import { isModelError, JSONError } from "./errors.ts"
 import { Fragment } from "./fragment.ts"
@@ -18,6 +19,7 @@ import { Mark } from "./mark.ts"
 import { Node, type NodeJSON } from "./node.ts"
 import { Slice } from "./replace.ts"
 import type { AnySchema, Attrs } from "./schema.ts"
+import { type DocumentUrlPolicy, findDisallowedUrl, safeUrlPolicy, sanitizeUrls } from "./url_policy.ts"
 
 const fail = (message: string): never => {
   throw new JSONError({ message })
@@ -184,14 +186,49 @@ export const NodeFromJSON = <Sc extends AnySchema>(schema: Sc): S.Codec<Node<Sc>
 }
 
 /**
+ * Options for `DocFromJSON`.
+ *
+ * @since 0.9.0
+ * @category schemas
+ */
+export interface DocFromJSONOptions {
+  /**
+   * The URLs a decoded document may hold in its links and images.
+   * Defaults to `safeUrlPolicy`; pass `unrestrictedUrlPolicy` to admit
+   * every URL.
+   */
+  readonly urlPolicy?: DocumentUrlPolicy
+  /**
+   * What to do with a URL the policy refuses: drop the link mark (keeping
+   * its text) or the link or image node (`"strip"`, the default), or fail
+   * the decode with the URL's path (`"fail"`).
+   */
+  readonly onDisallowed?: "strip" | "fail"
+}
+
+const applyUrlPolicy = <N extends Node<any, any>>(node: N, options: DocFromJSONOptions): N => {
+  const policy = options.urlPolicy ?? safeUrlPolicy
+  if (options.onDisallowed !== "fail") return sanitizeUrls(policy, node)
+  Option.map(findDisallowedUrl(policy, node), ({ kind, path, url }) =>
+    fail(`Disallowed ${kind} URL ${showJson(url)} at ${path.join(".")}`)
+  )
+  return node
+}
+
+/**
  * An Effect `Schema` for the top-level document of a schema: like
  * `NodeFromJSON`, but also requires the decoded node to be of the
- * schema's top node type.
+ * schema's top node type, and applies a URL policy to the links and
+ * images it holds (by default `safeUrlPolicy`, stripping what it refuses;
+ * see `DocFromJSONOptions`).
  *
  * @since 0.1.0
  * @category schemas
  */
-export const DocFromJSON = <Sc extends AnySchema>(schema: Sc): S.Codec<Node<Sc>, NodeJSON> => {
+export const DocFromJSON = <Sc extends AnySchema>(
+  schema: Sc,
+  options: DocFromJSONOptions = {}
+): S.Codec<Node<Sc>, NodeJSON> => {
   const target = S.declare((u: unknown): u is Node<Sc> => u instanceof Node && u.type === schema.topNodeType, {
     title: "Document"
   })
@@ -203,8 +240,9 @@ export const DocFromJSON = <Sc extends AnySchema>(schema: Sc): S.Codec<Node<Sc>,
           if (node.type !== schema.topNodeType) {
             fail(`Expected a ${schema.topNodeType.name} node, got ${node.type.name}`)
           }
-          node.checkUnsafe()
-          return node
+          const checked = applyUrlPolicy(node, options)
+          checked.checkUnsafe()
+          return checked
         })
       ),
       encode: SchemaGetter.transform((node: Node<Sc>) => node.toJSON())

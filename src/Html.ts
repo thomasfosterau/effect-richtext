@@ -22,12 +22,17 @@ import { attempt } from "./internal/attempt.ts"
 import {
   type AnySchema,
   DOMParser,
+  type DocumentUrlPolicy,
   DOMSerializer,
   Fragment,
   isModelError,
   type ModelError,
   type Node,
   type ParseOptions,
+  safeUrlPolicy,
+  sanitizeFragmentUrls,
+  sanitizeSliceUrls,
+  sanitizeUrls,
   type Slice
 } from "./Model.ts"
 
@@ -129,6 +134,13 @@ export interface ToHTMLOptions<Sc extends AnySchema = AnySchema> {
   readonly document?: Document
   /** The serializer to use. Defaults to `DOMSerializer.fromSchema(schema)`. */
   readonly serializer?: DOMSerializer<Sc>
+  /**
+   * The URLs the HTML may hold in links and images (nodes and marks
+   * that play `Role.link` or `Role.image`). Defaults to `safeUrlPolicy`:
+   * a link mark it refuses is dropped (its text kept), and a link or
+   * image node removed. Pass `unrestrictedUrlPolicy` to keep every URL.
+   */
+  readonly urlPolicy?: DocumentUrlPolicy
 }
 
 /**
@@ -149,6 +161,13 @@ export interface FromHTMLOptions<Sc extends AnySchema = AnySchema> extends Parse
   readonly htmlParser?: HTMLStringParser
   /** The parser to use. Defaults to `DOMParser.fromSchema(schema)`. */
   readonly parser?: DOMParser<Sc>
+  /**
+   * The URLs the HTML may hold in links and images (nodes and marks
+   * that play `Role.link` or `Role.image`). Defaults to `safeUrlPolicy`:
+   * a link mark it refuses is dropped (its text kept), and a link or
+   * image node removed. Pass `unrestrictedUrlPolicy` to keep every URL.
+   */
+  readonly urlPolicy?: DocumentUrlPolicy
 }
 
 let fallbackDocument = Option.none<Document>()
@@ -188,9 +207,11 @@ const resolveDocument = (document?: Document): Document => {
  * @category serialization
  */
 export const toHTML = <Sc extends AnySchema>(
-  content: Node<Sc, any> | Fragment<Sc, any>,
+  input: Node<Sc, any> | Fragment<Sc, any>,
   options: ToHTMLOptions<Sc> = {}
 ): string => {
+  const policy = options.urlPolicy ?? safeUrlPolicy
+  const content = input instanceof Fragment ? sanitizeFragmentUrls(policy, input) : sanitizeUrls(policy, input)
   const document = resolveDocument(options.document)
   const container = document.createElement("div")
   if (content instanceof Fragment) {
@@ -228,7 +249,11 @@ export const fromHTMLUnsafe = <Sc extends AnySchema>(
   schema: Sc,
   html: string,
   options: FromHTMLOptions<Sc> = {}
-): Node<Sc> => (options.parser ?? DOMParser.fromSchema(schema)).parseUnsafe(parseDOM(html, options), options)
+): Node<Sc> =>
+  sanitizeUrls(
+    options.urlPolicy ?? safeUrlPolicy,
+    (options.parser ?? DOMParser.fromSchema(schema)).parseUnsafe(parseDOM(html, options), options)
+  )
 
 /**
  * Parse an HTML string into a document for the given schema.
@@ -252,7 +277,11 @@ export const sliceFromHTMLUnsafe = <Sc extends AnySchema>(
   schema: Sc,
   html: string,
   options: FromHTMLOptions<Sc> = {}
-): Slice<Sc> => (options.parser ?? DOMParser.fromSchema(schema)).parseSliceUnsafe(parseDOM(html, options), options)
+): Slice<Sc> =>
+  sanitizeSliceUrls(
+    options.urlPolicy ?? safeUrlPolicy,
+    (options.parser ?? DOMParser.fromSchema(schema)).parseSliceUnsafe(parseDOM(html, options), options)
+  )
 
 /**
  * Parse an HTML string into a slice that is open at the sides (see

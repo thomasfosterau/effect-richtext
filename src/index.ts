@@ -139,6 +139,14 @@ export * as State from "./State.ts"
 export * as Transform from "./Transform.ts"
 
 /**
+ * URL policies for the links and images in documents from JSON, HTML,
+ * Markdown and the clipboard.
+ *
+ * @since 0.9.0
+ */
+export * as UrlPolicy from "./UrlPolicy.ts"
+
+/**
  * The editor view, decorations, node views and mark views.
  *
  * @since 0.3.0

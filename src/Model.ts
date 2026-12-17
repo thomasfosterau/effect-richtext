@@ -57,3 +57,5 @@ export * from "./model/schema.ts"
 export * from "./model/to_dom.ts"
 /** @since 0.7.0 */
 export * from "./model/url.ts"
+/** @since 0.9.0 */
+export * from "./model/url_policy.ts"
