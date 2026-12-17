@@ -1,5 +1,13 @@
 # @thomasfosterau/effect-richtext
 
+## 0.8.1
+
+### Patch Changes
+
+- [#249](https://github.com/thomasfosterau/effect-richtext/pull/249) [`588c10f`](https://github.com/thomasfosterau/effect-richtext/commit/588c10f4442aa1f320e64e5c0514e20fa40b3572) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Reject element and attribute names that would change the structure of serialized HTML. `DOMSerializer.renderSpec` (and so `Html.toHTML`) fails with a `DOMSpecError` for a `toDOM` tag or attribute name that is empty or contains whitespace, `/`, `>`, `"`, `'`, `=` or `<`, and the built-in DOM (`Html.makeDocument`) throws an `InvalidCharacterError` from `createElement`, `createElementNS`, `setAttribute` and `setAttributeNS` for such a name, as browsers do, instead of writing it into the HTML verbatim. Parsing HTML is unchanged.
+
+- [#249](https://github.com/thomasfosterau/effect-richtext/pull/249) [`588c10f`](https://github.com/thomasfosterau/effect-richtext/commit/588c10f4442aa1f320e64e5c0514e20fa40b3572) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Svelte: `Editor` keeps `editor.state` up to date after `editor.setProps({ plugins })`. It now follows the view with `view.subscribe` instead of a plugin that a new plugin list replaced.
+
 ## 0.8.0
 
 ### Minor Changes
