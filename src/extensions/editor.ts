@@ -556,10 +556,12 @@ const parseContent = <Sc extends DocSchema<any, any>>(schema: Sc, content: Edito
     // Nodes from another schema (say, another editor's) are converted
     // through their JSON representation.
     // SAFETY: a node decoded by `schema` belongs to it.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     return content.type.schema === schema ? content : (schema.nodeFromJSONUnsafe(content.toJSON()) as Node<Sc>)
   }
   if (Predicate.isString(content)) return fromHTMLUnsafe(schema, content)
   // SAFETY: a node decoded by `schema` belongs to it.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   return schema.nodeFromJSONUnsafe(content) as Node<Sc>
 }
 

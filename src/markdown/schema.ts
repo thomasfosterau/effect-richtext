@@ -9,6 +9,7 @@ import * as S from "effect/Schema"
 import { Content, DocSchema, nodeSpec, Role, type UrlPolicy } from "../Model.ts"
 import { imageSpec, linkSpec, marks as basicMarks, nodes as basicNodes } from "../SchemaBasic.ts"
 import { bulletList, listItem, orderedList } from "../SchemaList.ts"
+import { readIntegerAttribute } from "../internal/integer.ts"
 
 /**
  * The URL policies of a Markdown schema's links and images. Each falls back

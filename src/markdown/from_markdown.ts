@@ -351,6 +351,7 @@ export class MarkdownParser<Sc extends AnySchema = AnySchema> {
     const result = Option.orElse(doc, () => this.schema.topNodeType.createAndFillOption())
     if (Option.isNone(result)) throw new MarkdownError({ message: "Can't create an empty document for the schema" })
     // SAFETY: built from this parser's schema, `Sc`.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     return sanitizeUrls(this.options.urlPolicy ?? safeUrlPolicy, result.value as Node<Sc>)
   }
 }

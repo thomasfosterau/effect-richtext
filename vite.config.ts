@@ -86,10 +86,15 @@ const compatAliases = [
 
 export default defineConfig({
   // Lint without `--fix`: tsrs's type-assertion autofixes can break the
-  // `check` task's tsc. CSS, JSON and Markdown are only formatted (a lint pass
-  // with no lintable file fails).
+  // `check` task's tsc. Lint the whole project, not just the staged files:
+  // type-aware rules see other types in a partial program, so a disable
+  // directive the full lint needs would be reported unused. CSS, JSON and
+  // Markdown are only formatted (a lint pass with no lintable file fails).
   staged: {
-    "*.{js,ts}": ["vp check --fix --no-lint", "vp check --no-fmt --deny-warnings"],
+    "*.{js,ts}": (files: ReadonlyArray<string>) => [
+      `vp check --fix --no-lint ${files.map((file) => `'${file.replaceAll("'", `'\\''`)}'`).join(" ")}`,
+      "vp check --no-fmt --deny-warnings"
+    ],
     "*.{css,json,md}": "vp check --fix --no-lint"
   },
   fmt: {
