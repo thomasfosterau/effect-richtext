@@ -1,5 +1,6 @@
 import { assert, describe, it } from "vite-plus/test"
 import { allGrammars, tokenize } from "@thomasfosterau/effect-richtext/CodeHighlight"
+import { gfmParser, gfmSerializer } from "@thomasfosterau/effect-richtext/Markdown"
 import * as Maths from "@thomasfosterau/effect-richtext/Maths"
 import { growth, LINEAR } from "./utils/growth.ts"
 
@@ -21,4 +22,15 @@ describe("time grows with the input, not its square", { timeout: 30_000 }, () =>
       LINEAR
     )
   })
+
+  it.each(["foo.com ", "a@b.co ", "[^a", "[^a]: b\n\n", "- [x] a\n", "|a|\n|-|\n"])(
+    "GFM read and written: %s",
+    (text) => {
+      const parser = gfmParser()
+      assert.isBelow(
+        growth((n) => gfmSerializer.serializeUnsafe(parser.parseUnsafe(repeat(text, n))), 2 * SIZE),
+        LINEAR
+      )
+    }
+  )
 })

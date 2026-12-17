@@ -4,7 +4,12 @@ import * as Effect from "effect/Effect"
 import { assert, describe } from "vite-plus/test"
 import { allGrammars, tokenize } from "@thomasfosterau/effect-richtext/CodeHighlight"
 import * as Html from "@thomasfosterau/effect-richtext/Html"
-import { defaultMarkdownParser, defaultMarkdownSerializer } from "@thomasfosterau/effect-richtext/Markdown"
+import {
+  defaultMarkdownParser,
+  defaultMarkdownSerializer,
+  gfmParser,
+  gfmSerializer
+} from "@thomasfosterau/effect-richtext/Markdown"
 import * as Maths from "@thomasfosterau/effect-richtext/Maths"
 import { schema } from "@thomasfosterau/effect-richtext/SchemaBasic"
 import { failingSeeds } from "./utils/fuzz.ts"
@@ -14,6 +19,10 @@ type Samples = Arr.NonEmptyReadonlyArray<string>
 const MARKDOWN: Samples = [
   '# H\n\npara *em* **strong** `code` [l](http://x "t") ![i](y.png)\\\nbr\n\n> q\n> - a\n>   1. b\n\n```js\nx\n```\n\n---\n\n* x\n\n  y\n',
   "a_b_c **a*b** <http://x.y> &amp; \\* [r][1]\n\n[1]: http://z\n\n    code\n\nSetext\n==="
+]
+const GFM: Samples = [
+  "| a | b\\|c |\n| :-- | --: |\n| ~~x~~ | `y` |\n\n- [x] done www.x.org\n- [ ] a@b.org\n\nn[^1]\n\n[^1]: note\n\n    more\n",
+  ...MARKDOWN
 ]
 const HTML: Samples = [
   "<p>a <em>b</em><strong>c</strong></p><ul><li><p>x</p></li></ul><pre>c\n</pre><blockquote><p>q<br>z</p></blockquote><h2>t</h2><img src=x alt='y'><a href=\"http://x\">l</a>"
@@ -38,6 +47,21 @@ describe("mutated input", () => {
         yield* failingSeeds(MARKDOWN, (text: string) =>
           defaultMarkdownParser.parse(text).pipe(
             Effect.flatMap((doc) => defaultMarkdownSerializer.serialize(doc)),
+            Effect.as(true)
+          )
+        ),
+        []
+      )
+    })
+  )
+
+  it.effect("GFM parses and serializes", () =>
+    Effect.gen(function* () {
+      const parser = gfmParser()
+      assert.deepStrictEqual(
+        yield* failingSeeds(GFM, (text: string) =>
+          parser.parse(text).pipe(
+            Effect.flatMap((doc) => gfmSerializer.serialize(doc)),
             Effect.as(true)
           )
         ),
