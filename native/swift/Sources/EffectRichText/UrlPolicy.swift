@@ -12,13 +12,13 @@ public struct UrlPolicy: Equatable, Sendable {
     self.allowedSchemes = Set(allowedSchemes.map { $0.lowercased() })
   }
 
-  /// What links open by default: `http`, `https` and `mailto`.
-  public static let links = UrlPolicy(allowedSchemes: ["http", "https", "mailto"])
+  /// What links open by default: `http`, `https`, `mailto` and `tel`.
+  public static let links = UrlPolicy(allowedSchemes: ["http", "https", "mailto", "tel"])
 
   /// What images load by default: `http`, `https` and `data`.
   public static let images = UrlPolicy(allowedSchemes: ["http", "https", "data"])
 
-  /// This policy with `schemes` admitted too, e.g. `UrlPolicy.links.with("tel")`.
+  /// This policy with `schemes` admitted too, e.g. `UrlPolicy.links.with("sms")`.
   public func with(_ schemes: String...) -> UrlPolicy {
     UrlPolicy(allowedSchemes: allowedSchemes.union(schemes))
   }

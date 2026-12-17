@@ -17,7 +17,7 @@ public class UrlPolicy(allowedSchemes: Collection<String>) {
         return scheme.lowercase() in allowedSchemes
     }
 
-    /** This policy with [schemes] admitted too, e.g. `UrlPolicy.Links.with("tel")`. */
+    /** This policy with [schemes] admitted too, e.g. `UrlPolicy.Links.with("sms")`. */
     public fun with(vararg schemes: String): UrlPolicy = UrlPolicy(allowedSchemes + schemes)
 
     override fun equals(other: Any?): Boolean = other is UrlPolicy && other.allowedSchemes == allowedSchemes
@@ -29,8 +29,8 @@ public class UrlPolicy(allowedSchemes: Collection<String>) {
     public companion object {
         private val SCHEME = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):")
 
-        /** What links open by default: `http`, `https` and `mailto`. */
-        public val Links: UrlPolicy = UrlPolicy(listOf("http", "https", "mailto"))
+        /** What links open by default: `http`, `https`, `mailto` and `tel`. */
+        public val Links: UrlPolicy = UrlPolicy(listOf("http", "https", "mailto", "tel"))
 
         /** What images load by default: `http`, `https` and `data`. */
         public val Images: UrlPolicy = UrlPolicy(listOf("http", "https", "data"))

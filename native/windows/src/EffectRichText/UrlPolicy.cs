@@ -21,8 +21,8 @@ public sealed class UrlPolicy
         schemes = new HashSet<string>(allowedSchemes, StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>What links open by default: <c>http</c>, <c>https</c> and <c>mailto</c>.</summary>
-    public static UrlPolicy Links { get; } = new(["http", "https", "mailto"]);
+    /// <summary>What links open by default: <c>http</c>, <c>https</c>, <c>mailto</c> and <c>tel</c>.</summary>
+    public static UrlPolicy Links { get; } = new(["http", "https", "mailto", "tel"]);
 
     /// <summary>What images load by default: <c>http</c>, <c>https</c> and <c>data</c>.</summary>
     public static UrlPolicy Images { get; } = new(["http", "https", "data"]);
@@ -30,7 +30,7 @@ public sealed class UrlPolicy
     /// <summary>The admitted schemes.</summary>
     public IReadOnlyCollection<string> AllowedSchemes => schemes;
 
-    /// <summary>This policy with <paramref name="more"/> admitted too, e.g. <c>UrlPolicy.Links.With("tel")</c>.</summary>
+    /// <summary>This policy with <paramref name="more"/> admitted too, e.g. <c>UrlPolicy.Links.With("sms")</c>.</summary>
     public UrlPolicy With(params string[] more) => new(schemes.Concat(more));
 
     /// <summary>Whether <paramref name="url"/> is relative or has one of the allowed schemes.</summary>

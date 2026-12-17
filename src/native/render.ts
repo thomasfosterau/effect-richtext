@@ -3,13 +3,13 @@ import * as P from "effect/Predicate"
 import * as Rec from "effect/Record"
 import type * as S from "effect/Schema"
 import {
-  imageUrlSchemes,
-  isSafeUrl,
+  type DocumentUrlPolicy,
+  isUrlAllowed,
   type Mark,
   type MarkJSON,
   type Node,
   type NodeJSON,
-  type UrlPolicy
+  safeUrlPolicy
 } from "../Model.ts"
 import { viewJSON } from "./view.ts"
 
@@ -53,34 +53,32 @@ export interface RenderNodeJSON extends Omit<NodeJSON, "content" | "marks"> {
  * @category models
  */
 export interface RenderOptions {
-  /** The `href`s a `link` view keeps (by default, `isSafeUrl`'s). */
-  readonly link?: UrlPolicy
-  /** The `src`s an `image` view keeps (by default, relative URLs and `imageUrlSchemes`). */
-  readonly image?: UrlPolicy
+  /** The `href`s a `link` view and the `src`s an `image` view keep. Defaults to `UrlPolicy.safe`. */
+  readonly urlPolicy?: DocumentUrlPolicy
 }
 
 // The view's URL field, set to null when the policy rejects it.
 const isJsonObject = (json: S.Json): json is Rec.ReadonlyRecord<string, S.Json> =>
   P.isObject(json) && !Array.isArray(json)
 
-const withUrl = (view: S.Json, field: string, policy: UrlPolicy): S.Json => {
+const withUrl = (view: S.Json, field: string, policy: DocumentUrlPolicy, kind: "link" | "image"): S.Json => {
   if (!isJsonObject(view)) return view
   const url = view[field]
-  return P.isString(url) && !isSafeUrl(url, policy)
+  return P.isString(url) && !isUrlAllowed(policy, url, kind)
     ? Rec.map(view, (value: S.Json, key) => (key === field ? null : value))
     : view
 }
 
-const rolesOf = (carrier: Node | Mark, policies: Required<RenderOptions>): Option.Option<RoleViewsJSON> =>
+const rolesOf = (carrier: Node | Mark, policy: DocumentUrlPolicy): Option.Option<RoleViewsJSON> =>
   Rec.isEmptyRecord(carrier.type.roles)
     ? Option.none()
     : Option.some(
         Rec.map(carrier.type.roles, (played, id) => {
           const view = viewJSON(played.get(carrier.attrs))
           return id === "link"
-            ? withUrl(view, "href", policies.link)
+            ? withUrl(view, "href", policy, "link")
             : id === "image"
-              ? withUrl(view, "src", policies.image)
+              ? withUrl(view, "src", policy, "image")
               : view
         })
       )
@@ -88,9 +86,9 @@ const rolesOf = (carrier: Node | Mark, policies: Required<RenderOptions>): Optio
 const withRoles = <J extends object>(
   json: J,
   carrier: Node | Mark,
-  policies: Required<RenderOptions>
+  policy: DocumentUrlPolicy
 ): J & { readonly roles?: RoleViewsJSON } =>
-  Option.match(rolesOf(carrier, policies), { onNone: () => json, onSome: (roles) => ({ ...json, roles }) })
+  Option.match(rolesOf(carrier, policy), { onNone: () => json, onSome: (roles) => ({ ...json, roles }) })
 
 /**
  * A document's JSON for rendering outside TypeScript: `toJSON` plus,
@@ -122,16 +120,16 @@ const withRoles = <J extends object>(
  * @category conversions
  */
 export const renderJSON = (node: Node, options: RenderOptions = {}): RenderNodeJSON =>
-  render(node, { link: options.link ?? {}, image: options.image ?? { allowedSchemes: imageUrlSchemes } })
+  render(node, options.urlPolicy ?? safeUrlPolicy)
 
-const render = (node: Node, policies: Required<RenderOptions>): RenderNodeJSON => {
+const render = (node: Node, policy: DocumentUrlPolicy): RenderNodeJSON => {
   const { content: _content, marks: _marks, ...head } = node.toJSON()
-  const out: { -readonly [K in keyof RenderNodeJSON]: RenderNodeJSON[K] } = withRoles(head, node, policies)
+  const out: { -readonly [K in keyof RenderNodeJSON]: RenderNodeJSON[K] } = withRoles(head, node, policy)
   if (node.childCount) {
     const content: Array<RenderNodeJSON> = []
-    node.forEach((child) => content.push(render(child, policies)))
+    node.forEach((child) => content.push(render(child, policy)))
     out.content = content
   }
-  if (node.marks.length) out.marks = node.marks.map((mark) => withRoles(mark.toJSON(), mark, policies))
+  if (node.marks.length) out.marks = node.marks.map((mark) => withRoles(mark.toJSON(), mark, policy))
   return out
 }

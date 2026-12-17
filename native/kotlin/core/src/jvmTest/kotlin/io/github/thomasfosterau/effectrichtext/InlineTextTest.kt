@@ -61,13 +61,13 @@ class InlineTextTest {
             """{"type": "text", "text": "x", "marks": [{"type": "link", "attrs": {"href": "$href"}, "roles": {"link": {"href": "$href", "title": null}}}]}"""
         }
         val paragraph = parseDocument(
-            """{"type": "paragraph", "content": [${listOf("javascript:x", "tel:1", "/notes/a").joinToString(",") { link(it) }}]}""",
+            """{"type": "paragraph", "content": [${listOf("javascript:x", "sms:1", "/notes/a").joinToString(",") { link(it) }}]}""",
         )
         val hrefs = { policy: UrlPolicy ->
             schema.inlineText(paragraph, policy).spans.filterIsInstance<InlineSpan.Link>().map { it.href }
         }
         assertEquals(listOf("/notes/a"), hrefs(UrlPolicy.Links))
-        assertEquals(listOf("tel:1", "/notes/a"), hrefs(UrlPolicy.Links.with("tel")))
+        assertEquals(listOf("sms:1", "/notes/a"), hrefs(UrlPolicy.Links.with("sms")))
     }
 
     @Test

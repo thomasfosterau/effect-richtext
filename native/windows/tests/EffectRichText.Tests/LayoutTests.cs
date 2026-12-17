@@ -64,7 +64,7 @@ public class LayoutTests
     static readonly DocNode UnsafeLinks = DocNode.Parse("""
         {"type": "doc", "content": [{"type": "paragraph", "roles": {"paragraph": {}}, "content": [
           {"type": "text", "text": "a", "marks": [{"type": "link", "attrs": {"href": " JaVa\tscript:x"}, "roles": {"link": {"href": " JaVa\tscript:x", "title": null}}}]},
-          {"type": "text", "text": "b", "marks": [{"type": "link", "attrs": {"href": "tel:1"}, "roles": {"link": {"href": "tel:1", "title": null}}}]},
+          {"type": "text", "text": "b", "marks": [{"type": "link", "attrs": {"href": "sms:1"}, "roles": {"link": {"href": "sms:1", "title": null}}}]},
           {"type": "text", "text": "c", "marks": [{"type": "link", "attrs": {"href": "/notes/c"}, "roles": {"link": {"href": "/notes/c", "title": null}}}]}
         ]}]}
         """);
@@ -73,8 +73,8 @@ public class LayoutTests
     public void A_link_outside_the_policy_lays_out_as_plain_text()
     {
         Assert.Equal("p: ab[link /notes/c: c]\n", Format(new DocumentLayout(), UnsafeLinks));
-        var widened = new DocumentLayout { LinkPolicy = UrlPolicy.Links.With("tel") };
-        Assert.Equal("p: a[link tel:1: b][link /notes/c: c]\n", Format(widened, UnsafeLinks));
+        var widened = new DocumentLayout { LinkPolicy = UrlPolicy.Links.With("sms") };
+        Assert.Equal("p: a[link sms:1: b][link /notes/c: c]\n", Format(widened, UnsafeLinks));
     }
 
     [Theory]

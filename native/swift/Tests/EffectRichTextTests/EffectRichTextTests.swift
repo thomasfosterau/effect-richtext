@@ -88,15 +88,15 @@ final class EffectRichTextTests: XCTestCase {
     func linked(_ href: String) -> NodeJSON {
       NodeJSON(type: "text", marks: [MarkJSON(type: "link", attrs: ["href": .string(href)])], text: href)
     }
-    let hrefs = ["javascript:alert(1)", " JaVa\tscript:alert(1)", "file:///etc/passwd", "tel:1", "/notes/a"]
+    let hrefs = ["javascript:alert(1)", " JaVa\tscript:alert(1)", "file:///etc/passwd", "sms:1", "/notes/a"]
     let paragraph = NodeJSON(type: "paragraph", content: hrefs.map(linked))
     func links(_ inline: InlineRenderer) -> [URL] {
       inline.render(paragraph).runs.compactMap(\.link)
     }
     XCTAssertEqual(links(renderer.inline), [URL(string: "/notes/a")!])
     var widened = renderer.inline
-    widened.linkPolicy = UrlPolicy.links.with("tel")
-    XCTAssertEqual(links(widened), [URL(string: "tel:1")!, URL(string: "/notes/a")!])
+    widened.linkPolicy = UrlPolicy.links.with("sms")
+    XCTAssertEqual(links(widened), [URL(string: "sms:1")!, URL(string: "/notes/a")!])
   }
 
   func testUrlPolicyReadsSchemesAsBrowsersDo() {
