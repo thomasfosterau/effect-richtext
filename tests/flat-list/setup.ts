@@ -23,18 +23,32 @@ const listSpec = createListSpec()
 // An extra attribute that new list nodes inherit when a list splits.
 const marker = { default: "-", splittable: true }
 
+const otherNodes = {
+  paragraph: nodes.paragraph,
+  blockquote: nodes.blockquote,
+  horizontal_rule: nodes.horizontal_rule,
+  heading: nodes.heading,
+  code_block: nodes.code_block,
+  text: nodes.text,
+  image: nodes.image,
+  hard_break: nodes.hard_break
+}
+
 export const schema = DocSchema.makeUnsafe({
   nodes: {
     doc: { content: Content.oneOrMore("block") },
-    paragraph: nodes.paragraph,
-    blockquote: nodes.blockquote,
-    horizontal_rule: nodes.horizontal_rule,
-    heading: nodes.heading,
-    code_block: nodes.code_block,
-    list: { ...listSpec, attrs: { ...listSpec.attrs, marker } },
-    text: nodes.text,
-    image: nodes.image,
-    hard_break: nodes.hard_break
+    ...otherNodes,
+    list: { ...listSpec, attrs: { ...listSpec.attrs, marker } }
+  },
+  marks
+})
+
+/** `schema`, except that a list node must name its `kind`: it has no default. */
+export const requiredKindSchema = DocSchema.makeUnsafe({
+  nodes: {
+    doc: { content: Content.oneOrMore("block") },
+    ...otherNodes,
+    list: { ...listSpec, attrs: { ...listSpec.attrs, kind: { schema: listSpec.attrs.kind.schema }, marker } }
   },
   marks
 })

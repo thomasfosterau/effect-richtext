@@ -301,9 +301,13 @@ export function selectionBetween(
   bias?: number
 ): Selection<any> {
   const custom = view.someProp("createSelectionBetween", (f) => Option.getOrUndefined(f(view, $anchor, $head)))
-  return Option.getOrElse(Option.flatMap(custom, Option.fromUndefinedOr), () =>
+  let selection = Option.getOrElse(Option.flatMap(custom, Option.fromUndefinedOr), () =>
     TextSelection.between($anchor, $head, bias)
   )
+  view.someProp("adjustSelectionFromDOM", (f) => {
+    selection = f(view, selection)
+  })
+  return selection
 }
 
 /** @internal */

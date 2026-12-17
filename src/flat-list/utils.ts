@@ -3,7 +3,16 @@ import * as Arr from "effect/Array"
 import * as Option from "effect/Option"
 import * as P from "effect/Predicate"
 import * as R from "effect/Record"
-import { type AnySchema, type Attrs, type Node, NodeRange, type NodeType, type ResolvedPos, Slice } from "../Model.ts"
+import {
+  type AnySchema,
+  type AttributeDefinition,
+  type Attrs,
+  type Node,
+  NodeRange,
+  type NodeType,
+  type ResolvedPos,
+  Slice
+} from "../Model.ts"
 import { type Command, type EditorState, type EditorViewLike, TextSelection, type Transaction } from "../State.ts"
 import { liftTarget } from "../Transform.ts"
 import type { ListAttributes } from "./schema.ts"
@@ -68,6 +77,43 @@ export const isListType = (type: NodeType<any, any>): boolean => getListTypeName
  */
 export const isListNode = (node: Node<any, any> | Option.Option<Node<any, any>>): boolean =>
   Option.isOption(node) ? Option.exists(node, (n) => isListType(n.type)) : isListType(node.type)
+
+// A new list node keeps the `kind` of the one it splits from, and any
+// attribute whose spec sets `splittable: true` (as prosemirror-splittable
+// reads it); per-item state such as `checked` resets.
+const isSplittable = (spec: AttributeDefinition): boolean =>
+  P.hasProperty(spec, "splittable") && spec.splittable === true
+
+/**
+ * The attributes of a new list node made from `listNode`: its `kind` and
+ * its `splittable` attributes.
+ *
+ * @internal
+ */
+export const deriveListAttributes = (listNode: Node<any, any>): Attrs => {
+  const inherited = R.filter(listNode.type.spec.attrs ?? {}, isSplittable)
+  return { ...R.map(inherited, (_, name) => listNode.attrs[name]), kind: listNode.attrs.kind }
+}
+
+/**
+ * The attributes for a list node a command adds inside `range`: those
+ * derived from the closest list node around or in it (see
+ * `deriveListAttributes`), so that a schema needn't default `kind`.
+ * `undefined`, for the schema's defaults, when there is none.
+ *
+ * @internal
+ */
+export const newListAttributes = (range: NodeRange<any>): Attrs | undefined =>
+  Option.getOrUndefined(Option.map(closestListNode(range), deriveListAttributes))
+
+const closestListNode = (range: NodeRange<any>): Option.Option<Node<any, any>> => {
+  const { $from, depth, parent, startIndex, endIndex } = range
+  const around = Arr.findFirst(Arr.reverse(Arr.range(0, depth)), (d) => isListNode($from.node(d)))
+  if (Option.isSome(around)) return Option.some($from.node(around.value))
+  return Arr.findFirst(Arr.range(startIndex, endIndex - 1), (i) => isListNode(parent.maybeChild(i))).pipe(
+    Option.flatMap((i) => parent.maybeChild(i))
+  )
+}
 
 /**
  * Whether a node is a collapsed list node.
