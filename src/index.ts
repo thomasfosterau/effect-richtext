@@ -104,6 +104,13 @@ export * as BlockId from "./BlockId.ts"
 export * as CodeHighlight from "./CodeHighlight.ts"
 
 /**
+ * Embedded content: transclusions of other documents and link cards, resolved by the host.
+ *
+ * @since 0.9.0
+ */
+export * as Embed from "./Embed.ts"
+
+/**
  * Maths: a presentation AST, TeX input, MathML output, and maths nodes for documents and editors.
  *
  * @since 0.9.0
