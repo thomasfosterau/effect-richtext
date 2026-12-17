@@ -24,6 +24,11 @@ function same(text: string, doc: Node<any>) {
   serialize(doc, text)
 }
 
+const roundTrip = (document: Node<any>) =>
+  defaultMarkdownParser.parseUnsafe(defaultMarkdownSerializer.serializeUnsafe(document)).toString()
+
+const image = (alt: string) => schema.nodeUnsafe("image", { src: "x", alt })
+
 describe("markdown", () => {
   it("parses a paragraph", () => same("hello!", doc(p("hello!"))))
 
@@ -263,4 +268,32 @@ describe("markdown", () => {
   // prosemirror-markdown 1.13.5
   it("keeps an ordered list starting at 0", () =>
     serialize(doc(schema.nodeUnsafe("ordered_list", { order: 0 }, [li(p("x"))])), "0. x"))
+
+  it("escapes entity references and autolinks", () =>
+    same("AT\\&amp;T \\&copy; see \\<https://a.example>", doc(p("AT&amp;T &copy; see <https://a.example>"))))
+
+  it("escapes a `N)` list marker at line start", () => same("1\\) first", doc(p("1) first"))))
+
+  it("keeps a paragraph's leading spaces", () => same("&#32;   indented", doc(p("    indented"))))
+
+  it("escapes line-start text after a hard break", () =>
+    same("a\\\n\\# b\\\n\\> c\\\n\\- d\\\n1\\. e", doc(p("a", br(), "# b", br(), "> c", br(), "- d", br(), "1. e"))))
+
+  it("keeps adjacent lists of the same kind apart", () => {
+    const twoBullets = doc(ul(li(p("a"))), ul(li(p("b"))))
+    ist(roundTrip(twoBullets), twoBullets.toString())
+    const threeOrdered = doc(ol(li(p("a"))), ol(li(p("b"))), ol(li(p("c"))))
+    ist(roundTrip(threeOrdered), threeOrdered.toString())
+  })
+
+  it("keeps an image's whole alt text", () => {
+    parse("![a *b* c](x)", doc(p(image("a b c"))))
+    parse("![AT&amp;T](x)", doc(p(image("AT&T"))))
+    same("![a \\[b\\]](x)", doc(p(image("a [b]"))))
+  })
+
+  it("parses an ordered list starting at 0", () =>
+    ist(defaultMarkdownSerializer.serializeUnsafe(defaultMarkdownParser.parseUnsafe("0. x")), "0. x"))
+
+  it("pads inline code that starts and ends with a space", () => same("`  a  `", doc(p(code(" a ")))))
 })

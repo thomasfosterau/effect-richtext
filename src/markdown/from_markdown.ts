@@ -5,7 +5,6 @@
  */
 // Ported from prosemirror-markdown (MIT, Marijn Haverbeke and others)
 import type * as Effect from "effect/Effect"
-import * as Arr from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
 import * as Rec from "effect/Record"
@@ -374,11 +373,22 @@ export interface MarkdownParserOptions {
   readonly urlPolicy?: DocumentUrlPolicy
 }
 
-const listIsTight = (tokens: ReadonlyArray<Token>, i: number): boolean =>
-  Option.exists(
-    Arr.findFirst(tokens.slice(i + 1), (token) => token.type != "list_item_open"),
-    (token) => token.hidden
-  )
+// The first token after the list's opening that doesn't open an item says
+// whether it is tight. A loop, since slicing the rest of the stream for every
+// list made parsing quadratic.
+const listIsTight = (tokens: ReadonlyArray<Token>, i: number): boolean => {
+  // oxlint-disable-next-line effect/imperative-loops
+  for (let j = i + 1; j < tokens.length; j++) if (tokens[j].type != "list_item_open") return tokens[j].hidden
+  return false
+}
+
+// An image's alt text is its description's inline content as plain text.
+const plainText = (tokens: ReadonlyArray<Token>): string =>
+  tokens
+    .map((t) =>
+      t.children ? plainText(t.children) : t.type == "softbreak" || t.type == "hardbreak" ? "\n" : t.content
+    )
+    .join("")
 
 // Attribute values are null when absent, as the schema's attributes are.
 const attrString = (value: ReturnType<Token["attrGet"]>) => (value == null ? null : String(value))
@@ -411,7 +421,7 @@ export const defaultMarkdownParser: MarkdownParser<typeof markdownSchema> = new 
     ordered_list: {
       block: "ordered_list",
       getAttrs: (tok, tokens, i) => ({
-        order: Number(tok.attrGet("start")) || 1,
+        order: Option.getOrElse(Option.map(Option.fromNullishOr(tok.attrGet("start")), Number), () => 1),
         tight: listIsTight(tokens, i)
       })
     },
@@ -424,7 +434,7 @@ export const defaultMarkdownParser: MarkdownParser<typeof markdownSchema> = new 
       getAttrs: (tok) => ({
         src: attrString(tok.attrGet("src")),
         title: attrString(tok.attrGet("title")) || null,
-        alt: tok.children?.[0]?.content || null
+        alt: plainText(tok.children ?? []) || null
       })
     },
     hardbreak: { node: "hard_break" },

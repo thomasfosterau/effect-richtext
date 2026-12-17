@@ -314,10 +314,12 @@ export class MarkdownSerializer<Sc extends AnySchema = AnySchema> {
 }
 
 function backticksFor(node: Node<any, any>, side: number): string {
-  const len = node.isTextNode()
-    ? Array.from(node.text.matchAll(/`+/g)).reduce((max, m) => Math.max(max, m[0].length), 0)
-    : 0
-  return (len > 0 && side > 0 ? " `" : "`") + "`".repeat(len) + (len > 0 && side < 0 ? " " : "")
+  const text = node.isTextNode() ? node.text : ""
+  const len = Array.from(text.matchAll(/`+/g)).reduce((max, m) => Math.max(max, m[0].length), 0)
+  // A code span strips one space from each end when it has both, so such
+  // text needs a space of padding on each side to keep its own.
+  const pad = len > 0 || /^ .*[^ ].* $/s.test(text)
+  return (pad && side > 0 ? " `" : "`") + "`".repeat(len) + (pad && side < 0 ? " " : "")
 }
 
 function isPlainURL(link: Mark<any, any>, parent: Node<any, any>, index: number): boolean {
@@ -358,13 +360,48 @@ const linkDestination = (href: string, title: Option.Option<string>): string =>
   Option.match(title, { onNone: () => "", onSome: (t) => ` "${t.replace(/"/g, '\\"')}"` }) +
   ")"
 
+// A hard break is written only when something other than hard breaks
+// follows it in its textblock.
+const writeHardBreak = (
+  state: MarkdownSerializerState<any>,
+  node: Node<any, any>,
+  parent: Node<any, any>,
+  index: number
+) => {
+  const siblings = parent.content.content
+  // Stops at the first match without copying the siblings.
+  // oxlint-disable-next-line effect/imperative-loops
+  for (let i = index + 1; i < siblings.length; i++) {
+    if (siblings[i].type != node.type) {
+      state.write("\\\n")
+      return
+    }
+  }
+}
+
+const renderBulletList = (state: MarkdownSerializerState<any>, node: Node<any, any>, bullet: string) => {
+  const marker = state.listMarker(node, bullet, bullet == "*" ? "-" : "*")
+  state.renderList(node, "  ", () => marker + " ")
+}
+
+const renderOrderedList = (state: MarkdownSerializerState<any>, node: Node<any, any>, start: number) => {
+  const delimiter = state.listMarker(node, ".", ")")
+  const maxW = String(start + node.childCount - 1).length
+  const space = state.repeat(" ", maxW + 2)
+  state.renderList(node, space, (i) => {
+    const nStr = String(start + i)
+    return state.repeat(" ", maxW - nStr.length) + nStr + delimiter + " "
+  })
+}
+
 /**
  * Serializers for the core roles (see `Role`), which
  * `defaultMarkdownSerializer` falls back on for types it has no entry
  * for by name: a schema whose types play the core roles serializes
  * whatever it names them. A node that plays `Role.link` (such as a note
  * link) is written as a link whose text is its title, or else its
- * `href`.
+ * `href`, and one that plays `Role.mention` as its label. CommonMark has
+ * no tables, so the table roles have no serializer.
  *
  * @since 0.5.0
  * @category serializers
@@ -406,7 +443,19 @@ export const defaultRoleSerializers: RoleSerializers = {
       )
     }),
     nodeRole(Role.hardBreak, (state, node, _view, parent, index) => {
-      if (parent.content.content.slice(index + 1).some((next) => next.type != node.type)) state.write("\\\n")
+      writeHardBreak(state, node, parent, index)
+    }),
+    nodeRole(Role.bulletList, (state, node) => {
+      renderBulletList(state, node, "*")
+    }),
+    nodeRole(Role.orderedList, (state, node, { start }) => {
+      renderOrderedList(state, node, start)
+    }),
+    nodeRole(Role.listItem, (state, node) => {
+      state.renderContent(node)
+    }),
+    nodeRole(Role.mention, (state, _node, { label }) => {
+      state.text(label)
     }),
     nodeRole(Role.link, (state, _node, { href, title }) => {
       state.write("[" + state.esc(Option.getOrElse(title, () => href)) + "]" + linkDestination(href, Option.none()))
@@ -480,16 +529,10 @@ export const defaultMarkdownSerializer: MarkdownSerializer = new MarkdownSeriali
       state.closeBlock(node)
     },
     bullet_list(state, node) {
-      state.renderList(node, "  ", () => (node.attrs.bullet || "*") + " ")
+      renderBulletList(state, node, node.attrs.bullet || "*")
     },
     ordered_list(state, node) {
-      const start = node.attrs.order ?? 1
-      const maxW = String(start + node.childCount - 1).length
-      const space = state.repeat(" ", maxW + 2)
-      state.renderList(node, space, (i) => {
-        const nStr = String(start + i)
-        return state.repeat(" ", maxW - nStr.length) + nStr + ". "
-      })
+      renderOrderedList(state, node, node.attrs.order ?? 1)
     },
     list_item(state, node) {
       state.renderContent(node)
@@ -510,7 +553,7 @@ export const defaultMarkdownSerializer: MarkdownSerializer = new MarkdownSeriali
       )
     },
     hard_break(state, node, parent, index) {
-      if (parent.content.content.slice(index + 1).some((next) => next.type != node.type)) state.write("\\\n")
+      writeHardBreak(state, node, parent, index)
     },
     text(state, node) {
       // Only called for text nodes.
@@ -561,8 +604,31 @@ export const defaultMarkdownSerializer: MarkdownSerializer = new MarkdownSeriali
 export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
   /** @internal */
   delim: string = ""
+  // The output is kept as chunks plus its last two characters: reading the
+  // end of one growing string flattens it, which made output quadratic.
+  private chunks: Array<string> = []
+  private tail = ""
+  // The marker each list was written with, so an adjacent list of the same
+  // type can use another one and stay a separate list.
+  private readonly listMarkers = new WeakMap<Node<Sc, any>, string>()
+
   /** @internal */
-  out: string = ""
+  get out(): string {
+    const s = this.chunks.join("")
+    this.chunks = s ? [s] : []
+    return s
+  }
+  set out(value: string) {
+    this.chunks = value ? [value] : []
+    this.tail = value.slice(-2)
+  }
+
+  private append(s: string): void {
+    if (!s) return
+    this.chunks.push(s)
+    this.tail = s.length >= 2 ? s.slice(-2) : (this.tail + s).slice(-2)
+  }
+
   /** @internal */
   closed: Option.Option<Node<Sc, any>> = Option.none()
   /** @internal */
@@ -593,12 +659,12 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
   /** @internal */
   flushClose(size: number = 2): void {
     if (Option.isSome(this.closed)) {
-      if (!this.atBlank()) this.out += "\n"
+      if (!this.atBlank()) this.append("\n")
       if (size > 1) {
         let delimMin = this.delim
         const trim = /\s+$/.exec(delimMin)
         if (trim) delimMin = delimMin.slice(0, delimMin.length - trim[0].length)
-        this.out += (delimMin + "\n").repeat(size - 1)
+        this.append((delimMin + "\n").repeat(size - 1))
       }
       this.closed = Option.none()
     }
@@ -638,12 +704,12 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
 
   /** @internal */
   atBlank(): boolean {
-    return !this.out || this.out[this.out.length - 1] == "\n"
+    return !this.tail || this.tail[this.tail.length - 1] == "\n"
   }
 
   /** Ensure the current content ends with a newline. */
   ensureNewLine(): void {
-    if (!this.atBlank()) this.out += "\n"
+    if (!this.atBlank()) this.append("\n")
   }
 
   /**
@@ -653,8 +719,8 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
    */
   write(content?: string): void {
     this.flushClose()
-    if (this.delim && this.atBlank()) this.out += this.delim
-    if (content) this.out += content
+    if (this.delim && this.atBlank()) this.append(this.delim)
+    if (content) this.append(content)
   }
 
   /** Close the block for the given node. */
@@ -666,13 +732,18 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
   text(text: string, escape = true): void {
     const lines = text.split("\n")
     lines.forEach((line, i) => {
+      // Text written at the start of a source line (after a hard break, or
+      // on a later line of the same text) is read as line-start text.
+      const lineStart = this.atBlockStart || this.atBlank()
       this.write()
       // Escape exclamation marks in front of links
-      if (!escape && line[0] == "[" && /(^|[^\\])!$/.test(this.out.slice(-2))) {
-        this.out = this.out.slice(0, this.out.length - 1) + "\\!"
+      if (!escape && line[0] == "[" && /(^|[^\\])!$/.test(this.tail)) {
+        const last = this.chunks.length - 1
+        this.chunks[last] = this.chunks[last].slice(0, -1) + "\\!"
+        this.tail = "\\!"
       }
-      this.out += escape ? this.esc(line, this.atBlockStart) : line
-      if (i != lines.length - 1) this.out += "\n"
+      this.append(escape ? this.esc(line, lineStart) : line)
+      if (i != lines.length - 1) this.append("\n")
     })
   }
 
@@ -874,6 +945,22 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
   }
 
   /**
+   * The marker to write `node`, a list, with: `preferred`, unless the list
+   * right before it has the same type and was written with that marker, in
+   * which case `alternative`. Two adjacent lists with the same marker would
+   * read back as one list.
+   */
+  listMarker(node: Node<Sc, any>, preferred: string, alternative: string): string {
+    const previous = Option.flatMap(
+      Option.filter(this.closed, (closed) => closed.type == node.type),
+      (closed) => Option.fromUndefinedOr(this.listMarkers.get(closed))
+    )
+    const marker = Option.contains(previous, preferred) ? alternative : preferred
+    this.listMarkers.set(node, marker)
+    return marker
+  }
+
+  /**
    * Escape the given string so that it can safely appear in Markdown
    * content. If `startOfLine` is true, also escape characters that have
    * special meaning only at the start of the line.
@@ -882,11 +969,15 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
     str = str.replace(/[`*\\~[\]_]/g, (m, i) =>
       m == "_" && i > 0 && i + 1 < str.length && str[i - 1].match(/\w/) && str[i + 1].match(/\w/) ? m : "\\" + m
     )
+    // Entity and numeric character references, and autolinks or tags.
+    str = str.replace(/&(?=#?[A-Za-z0-9]+;)/g, "\\&").replace(/<(?=[A-Za-z/!?])/g, "\\<")
     if (startOfLine) {
       str = str
         .replace(/^(\+[ ]|[-*>])/, "\\$&")
         .replace(/^(\s*)(#{1,6})(\s|$)/, "$1\\$2$3")
-        .replace(/^(\s*\d+)\.\s/, "$1\\. ")
+        .replace(/^(\s*\d{1,9})([.)])(\s|$)/, "$1\\$2$3")
+        // Leading whitespace would be stripped, or start an indented code block.
+        .replace(/^[ \t]/, (c) => (c == " " ? "&#32;" : "&#9;"))
     }
     if (this.options.escapeExtraCharacters) str = str.replace(this.options.escapeExtraCharacters, "\\$&")
     return str

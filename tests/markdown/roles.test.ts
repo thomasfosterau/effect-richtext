@@ -101,4 +101,35 @@ describe("serializing by role", () => {
   it("still fails in strict mode on a type with no entry", () => {
     assert.throws(() => defaultMarkdownSerializer.serializeUnsafe(doc(widget())), /widget/)
   })
+
+  it("serializes the list and mention roles", () => {
+    const listSchema = DocSchema.makeUnsafe({
+      nodes: {
+        doc: { content: Content.oneOrMore("block") },
+        para: { group: "block", content: Content.zeroOrMore("inline"), roles: [Role.play(Role.paragraph)] },
+        bulletList: { group: "block", content: Content.oneOrMore("listItem"), roles: [Role.play(Role.bulletList)] },
+        orderedList: {
+          group: "block",
+          content: Content.oneOrMore("listItem"),
+          attrs: { first: { schema: S.Int, default: 1 } },
+          roles: [Role.play(Role.orderedList, { get: ({ first }) => ({ start: first }) })]
+        },
+        listItem: { content: Content.oneOrMore("block"), roles: [Role.play(Role.listItem)] },
+        mention: {
+          group: "inline",
+          inline: true,
+          atom: true,
+          attrs: { label: S.String },
+          roles: [Role.play(Role.mention, { get: ({ label }) => ({ kind: "person", id: label, label }) })]
+        },
+        text: { group: "inline" }
+      }
+    })
+    const b = builders(listSchema)
+    const document = b.doc(
+      b.bulletList(b.listItem(b.para("a ", b.mention({ label: "Ada" })))),
+      b.orderedList({ first: 3 }, b.listItem(b.para("b")), b.listItem(b.para("c")))
+    )
+    assert.strictEqual(defaultMarkdownSerializer.serializeUnsafe(document), "* a Ada\n\n3. b\n\n4. c")
+  })
 })
