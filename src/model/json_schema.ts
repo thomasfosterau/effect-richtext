@@ -117,7 +117,6 @@ function attributeSchema(attr: Attribute, definition: Option.Option<AttributeDef
 
 // The `type` of each node or mark in a list that the struct schemas have
 // already decoded, read for the content and mark set checks.
-// oxlint-disable-next-line effect/no-unknown-parameters
 const typeNames = (items: ReadonlyArray<unknown>): ReadonlyArray<string> =>
   items.map((json) => (Predicate.hasProperty(json, "type") && Predicate.isString(json.type) ? json.type : ""))
 

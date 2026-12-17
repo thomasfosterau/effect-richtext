@@ -87,10 +87,15 @@ const compatAliases = [
 
 export default defineConfig({
   // Lint without `--fix`: tsrs's type-assertion autofixes can break the
-  // `check` task's tsc. CSS, JSON and Markdown are only formatted (a lint pass
-  // with no lintable file fails).
+  // `check` task's tsc. Lint the whole project, not just the staged files:
+  // type-aware rules see other types in a partial program, so a disable
+  // directive the full lint needs would be reported unused. CSS, JSON and
+  // Markdown are only formatted (a lint pass with no lintable file fails).
   staged: {
-    "*.{js,ts}": ["vp check --fix --no-lint", "vp check --no-fmt"],
+    "*.{js,ts}": (files: ReadonlyArray<string>) => [
+      `vp check --fix --no-lint ${files.map((file) => `'${file.replaceAll("'", `'\\''`)}'`).join(" ")}`,
+      "vp check --no-fmt --deny-warnings"
+    ],
     "*.{css,json,md}": "vp check --fix --no-lint"
   },
   fmt: {
@@ -178,56 +183,18 @@ export default defineConfig({
             "ist",
             "getSome",
             "applyCommand",
-            "add",
-            "apply",
-            "bad",
             "badEffect",
-            "between",
-            "cmd",
-            "del",
             "expectTags",
-            "fill",
             "fill3",
-            "ins",
-            "invalid",
-            "isAt",
-            "lift",
-            "no",
-            "parse",
             "parseWith",
-            "recover",
-            "rem",
             "remAll",
-            "repl",
-            "rm",
             "roundTrip",
-            "rpl",
-            "same",
-            "serialize",
-            "set",
             "setStr",
             "testDel",
             "testMapping",
             "testStepJSON",
             "testTransform",
-            "valid",
-            "wrap",
-            "yes",
-            "compress",
-            "compose",
-            "cut",
-            "join",
-            "split",
-            "from",
-            "start",
-            "end",
-            "type",
-            "markup",
-            "t",
-            "test",
             "unsyncedComplex",
-            "open",
-            "find",
             "addInAddmark",
             "addInAddnodemark",
             "delInDelete",
@@ -251,6 +218,134 @@ export default defineConfig({
       "jsdoc/check-tag-names": ["error", { definedTags: ["category"] }]
     },
     overrides: [
+      // The ported ProseMirror suites keep their helpers' short names (`apply`,
+      // `t`, `split`, …), so those count as assertions only in these files.
+      {
+        files: [
+          "tests/commands/commands.test.ts",
+          "tests/commands/effect.test.ts",
+          "tests/compat/commands/commands.test.ts",
+          "tests/compat/model/content.test.ts",
+          "tests/compat/model/diff.test.ts",
+          "tests/compat/model/dom.browser.test.ts",
+          "tests/compat/model/mark.test.ts",
+          "tests/compat/model/node.test.ts",
+          "tests/compat/model/replace.test.ts",
+          "tests/compat/model/slice.test.ts",
+          "tests/compat/schema-list/commands.test.ts",
+          "tests/compat/transform/replace_step.test.ts",
+          "tests/compat/transform/step.test.ts",
+          "tests/compat/transform/structure.test.ts",
+          "tests/compat/transform/trans.test.ts",
+          "tests/flat-list/auto-fix-list.test.ts",
+          "tests/flat-list/dedent-list.test.ts",
+          "tests/flat-list/indent-list.test.ts",
+          "tests/flat-list/input-rule.test.ts",
+          "tests/flat-list/keymap.test.ts",
+          "tests/flat-list/move-list.test.ts",
+          "tests/flat-list/protect-collapsed.test.ts",
+          "tests/flat-list/split-list.test.ts",
+          "tests/flat-list/toggle-collapsed.test.ts",
+          "tests/flat-list/toggle-list.test.ts",
+          "tests/flat-list/unwrap-list.test.ts",
+          "tests/flat-list/view.browser.test.ts",
+          "tests/flat-list/wrap-in-list.test.ts",
+          "tests/markdown/parse.test.ts",
+          "tests/model/content.test.ts",
+          "tests/model/diff.test.ts",
+          "tests/model/dom.test.ts",
+          "tests/model/mark.test.ts",
+          "tests/model/node.test.ts",
+          "tests/model/replace.test.ts",
+          "tests/model/slice.test.ts",
+          "tests/schema-list/commands.test.ts",
+          "tests/tables/commands.test.ts",
+          "tests/transform/step.test.ts",
+          "tests/transform/structure.test.ts",
+          "tests/transform/trans.test.ts"
+        ],
+        rules: {
+          "vitest/expect-expect": [
+            "error",
+            {
+              assertFunctionNames: [
+                "expect",
+                "assert",
+                "assert.*",
+                "ist",
+                "getSome",
+                "applyCommand",
+                "badEffect",
+                "expectTags",
+                "fill3",
+                "parseWith",
+                "remAll",
+                "roundTrip",
+                "setStr",
+                "testDel",
+                "testMapping",
+                "testStepJSON",
+                "testTransform",
+                "unsyncedComplex",
+                "addInAddmark",
+                "addInAddnodemark",
+                "delInDelete",
+                "delInDeleterange",
+                "replInReplace",
+                "replInReplacerange",
+                "replInReplacerangewith",
+                "setInSetnodeattribute",
+                "setInSetdocattribute",
+                "typeInSetBlockType",
+                "yesInCansplit",
+                "noInCansplit",
+                "yesInLifttarget",
+                "noInLifttarget",
+                "yesInFindwrapping",
+                "noInFindwrapping",
+                "add",
+                "apply",
+                "bad",
+                "between",
+                "cmd",
+                "del",
+                "fill",
+                "ins",
+                "invalid",
+                "isAt",
+                "lift",
+                "no",
+                "parse",
+                "recover",
+                "rem",
+                "repl",
+                "rm",
+                "rpl",
+                "same",
+                "serialize",
+                "set",
+                "valid",
+                "wrap",
+                "yes",
+                "compress",
+                "compose",
+                "cut",
+                "join",
+                "split",
+                "from",
+                "start",
+                "end",
+                "type",
+                "markup",
+                "t",
+                "test",
+                "open",
+                "find"
+              ]
+            }
+          ]
+        }
+      },
       // Evaluated by Vite in bare Node, before any Effect runtime exists.
       {
         files: ["vite.config.ts"],
@@ -621,7 +716,9 @@ export default defineConfig({
     // gives the suites tsconfig.test.json's `paths`.
     options: {
       typeAware: true,
-      typeCheck: true
+      typeCheck: true,
+      // A directive left behind after a refactor would hide whatever lands on its line next.
+      reportUnusedDisableDirectives: "deny"
     },
     jsPlugins: [
       {
@@ -663,7 +760,7 @@ export default defineConfig({
           "node -e \"console.log('Node ' + process.version); if (process.version.includes('-')) { console.error('pre-release Node ' + process.version); process.exit(1) }\"",
         cache: false
       },
-      lint: { command: "vp check", cache: false },
+      lint: { command: "vp check --deny-warnings", cache: false },
       "ci:audit": { command: "pnpm audit --audit-level high", cache: false },
       // Skipped when `PLAYWRIGHT_CHROMIUM_EXECUTABLE` names an installed
       // Chromium; `--with-deps` (sudo) only on CI.

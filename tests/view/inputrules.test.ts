@@ -1,6 +1,7 @@
 // Tests for @thomasfosterau/effect-richtext/InputRules (prosemirror-inputrules has no
 // test suite of its own).
 import { assert, describe, it } from "@effect/vitest"
+import { afterEach, beforeEach, vi } from "vite-plus/test"
 import * as Cause from "effect/Cause"
 import * as Context from "effect/Context"
 import * as Deferred from "effect/Deferred"
@@ -93,25 +94,31 @@ describe("inputRules", () => {
     ist(view.state.doc, doc(p("foo—")), eq)
   })
 
-  it.live("runs the rules again when a composition ends", () =>
-    Effect.gen(function* () {
+  describe("after a composition", () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it("runs the rules again when it ends", async () => {
       const view = editor(doc(p("foo--<a>")))
       view.dom.dispatchEvent(new CompositionEvent("compositionend"))
       ist(view.state.doc, doc(p("foo--")), eq)
-      yield* Effect.sleep("10 millis")
+      await vi.runAllTimersAsync()
       ist(view.state.doc, doc(p("foo—")), eq)
     })
-  )
 
-  it.live("drops the composition check when the view is destroyed first", () =>
-    Effect.gen(function* () {
+    it("drops the check when the view is destroyed first", async () => {
       const view = editor(doc(p("foo--<a>")))
       view.dom.dispatchEvent(new CompositionEvent("compositionend"))
       view.destroy()
-      yield* Effect.sleep("10 millis")
+      ist(vi.getTimerCount(), 0)
+      await vi.runAllTimersAsync()
       ist(view.state.doc, doc(p("foo--")), eq)
     })
-  )
+  })
 
   it("converts three dots to an ellipsis", () => {
     const view = editor(doc(p("<a>")))

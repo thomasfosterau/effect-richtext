@@ -1,6 +1,7 @@
 // Tests for @thomasfosterau/effect-richtext/DropCursor (prosemirror-dropcursor has no
 // test suite of its own).
 import { afterEach, describe, it } from "@effect/vitest"
+import { vi } from "vite-plus/test"
 import { dropCursor } from "@thomasfosterau/effect-richtext/DropCursor"
 import { DocSchema } from "@thomasfosterau/effect-richtext/Model"
 import { marks, nodes } from "@thomasfosterau/effect-richtext/SchemaBasic"
@@ -72,13 +73,20 @@ describe("dropCursor", () => {
     ist(cursors().length, 0)
   })
 
-  it("removes the cursor shortly after a drop", async () => {
-    const view = tempEditor({ doc: doc(p("hello")), plugins: [dropCursor({ class: "test-dropcursor" })] })
-    drag(view, "dragover", 2)
-    ist(cursors().length, 1)
-    view.dom.dispatchEvent(new DragEvent("dragend", { bubbles: true }))
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    ist(cursors().length, 0)
+  it("removes the cursor shortly after a drop", () => {
+    vi.useFakeTimers()
+    try {
+      const view = tempEditor({ doc: doc(p("hello")), plugins: [dropCursor({ class: "test-dropcursor" })] })
+      drag(view, "dragover", 2)
+      ist(cursors().length, 1)
+      view.dom.dispatchEvent(new DragEvent("dragend", { bubbles: true }))
+      vi.advanceTimersByTime(19)
+      ist(cursors().length, 1)
+      vi.advanceTimersByTime(1)
+      ist(cursors().length, 0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("respects disableDropCursor in node specs", () => {

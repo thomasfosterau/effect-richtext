@@ -274,10 +274,7 @@ const foldInto = (target: Transaction<any>, tr: Transaction<any>): void => {
   }
   if (tr.storedMarksSet) target.setStoredMarks(Option.getOrUndefined(tr.storedMarks))
   if (tr.scrolledIntoView) target.scrollIntoView()
-  // SAFETY: `meta` is the transaction's private record of metadata.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  const meta = (tr as any).meta as Record<string, unknown>
-  Rec.toEntries(meta).forEach(([key, value]) => target.setMeta(key, value))
+  tr.copyMetaInto(target)
 }
 
 const isPlainObject = (u: unknown): u is Attrs => {

@@ -267,7 +267,7 @@
       },
       {
         "from": "markdown",
-        "allow": ["internal", "model"]
+        "allow": ["internal", "model", "schema-basic", "schema-list"]
       },
       {
         "from": "html",

@@ -26,7 +26,6 @@ function changedDescendants(
 ): void {
   const oldSize = old.childCount
   const curSize = cur.childCount
-  // oxlint-disable-next-line no-labels
   outer: for (let i = 0, j = 0; i < curSize; i++) {
     const child = cur.childUnsafe(i)
     for (let scan = j, e = Math.min(oldSize, i + 3); scan < e; scan++) {
