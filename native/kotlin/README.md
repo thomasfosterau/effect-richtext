@@ -50,4 +50,4 @@ For long documents, `LazyColumn { richTextItems(document, schema) }` composes on
 ./gradlew :compose:snapshot     # render the fixture documents to compose/build/snapshot/document.png
 ```
 
-The build downloads Compose and the Android Gradle plugin from Google's Maven repository. CI ([native-kotlin.yml](../../.github/workflows/native-kotlin.yml)) runs the build and prints the snapshot, base64-encoded, to its log.
+The build downloads Compose and the Android Gradle plugin from Google's Maven repository. It needs JDK 17, which Gradle finds through `JAVA_HOME` or the usual install locations, and an Android SDK with the platform `compileSdk` names. CI ([native.yml](../../.github/workflows/native.yml)) runs the build on Temurin 17 and prints the snapshot, base64-encoded, to its log.

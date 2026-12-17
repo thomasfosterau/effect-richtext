@@ -116,3 +116,42 @@ updates:
       nuget:
         patterns:
           - "*"
+
+  # The .NET SDK pinned in native/windows/global.json.
+  - package-ecosystem: "dotnet-sdk"
+    directory: "/native/windows"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "06:00"
+      timezone: "Australia/Melbourne"
+    assignees:
+      - thomasfosterau
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore"
+    cooldown:
+      default-days: 1
+
+  # The Kotlin packages in native/kotlin: the version catalog and the Gradle
+  # wrapper, in one PR.
+  - package-ecosystem: "gradle"
+    directory: "/native/kotlin"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "06:00"
+      timezone: "Australia/Melbourne"
+    assignees:
+      - thomasfosterau
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore"
+    cooldown:
+      default-days: 1
+    groups:
+      gradle:
+        patterns:
+          - "*"

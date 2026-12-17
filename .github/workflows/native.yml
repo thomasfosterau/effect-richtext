@@ -1,21 +1,24 @@
 name: Native
 
-# Keeps the native packages in step with the TypeScript core
-# (native/README.md): native/fixtures must be what the core generates. Each
-# package's own workflow tests it against them, and also runs when they change.
+# Every check of the native packages (native/README.md), behind one gate. The
+# `changes` job decides from the changed paths which checks run, so a pull
+# request that touches none of them pays for no macOS or Windows minutes, and
+# `native` always reports: it is the check the trunk ruleset requires.
+#
+# - fixtures: native/fixtures must be what the core generates.
+# - swift: the Swift package on macOS (Xcode) and Linux, on the Swift in
+#   .swift-version; the SwiftUI views build for iOS.
+# - kotlin: the Kotlin packages on the JVM, Android and Compose desktop.
+# - dotnet: the C# library on Linux and Windows, and the WinUI renderer and
+#   viewer on Windows, which alone has the Windows SDK build tools.
+#
+# Runner images and toolchains are pinned, so a verdict changes only with a
+# commit. Pinned Xcode versions leave the images over time: bump the Xcode
+# below, `.swift-version` and the Linux container together.
 
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-    paths:
-      - ".github/workflows/native.yml"
-      - "native/fixtures/**"
-      - "src/**"
-      - "tests/native/**"
-      - "tests/transform/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "vite.config.ts"
   push:
     branches: [trunk]
   workflow_dispatch:
@@ -27,9 +30,64 @@ concurrency:
 permissions: {}
 
 jobs:
+  changes:
+    name: changed paths
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      fixtures: ${{ steps.paths.outputs.fixtures }}
+      swift: ${{ steps.paths.outputs.swift }}
+      kotlin: ${{ steps.paths.outputs.kotlin }}
+      dotnet: ${{ steps.paths.outputs.dotnet }}
+    steps:
+      - name: List the changed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          case "$EVENT" in
+            pull_request)
+              gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[].filename' > "$RUNNER_TEMP/changed"
+              ;;
+            push)
+              if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+                echo "*" > "$RUNNER_TEMP/changed"
+              else
+                gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq '.files[].filename' > "$RUNNER_TEMP/changed"
+              fi
+              ;;
+            *)
+              echo "*" > "$RUNNER_TEMP/changed"
+              ;;
+          esac
+          cat "$RUNNER_TEMP/changed"
+      - name: Decide which checks run
+        id: paths
+        run: |
+          # Each check runs when a file under one of its paths changed, or on
+          # a manual run ("*"). The workflow itself is in every list.
+          matches() {
+            grep -qE "^(\*|\.github/workflows/native\.yml|$1)$" "$RUNNER_TEMP/changed" && echo true || echo false
+          }
+          {
+            echo "fixtures=$(matches 'native/fixtures/.*|src/.*|tests/native/.*|tests/transform/.*|package\.json|pnpm-lock\.yaml|vite\.config\.ts')"
+            echo "swift=$(matches 'native/fixtures/.*|native/swift/.*|Package\.swift|\.swift-version')"
+            echo "kotlin=$(matches 'native/fixtures/.*|native/kotlin/.*')"
+            echo "dotnet=$(matches 'native/fixtures/.*|native/windows/.*')"
+          } | tee -a "$GITHUB_OUTPUT"
+
   fixtures:
     name: fixtures up to date
-    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.fixtures == 'true'
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -44,12 +102,167 @@ jobs:
           node-version: lts
           cache: true
           run-install: true
-      - name: Regenerate the fixtures
-        run: vp run native:fixtures
-      - name: Fail if they changed
+      - name: Regenerate the fixtures and fail if they changed
+        run: vp run native:fixtures:check
+
+  swift-macos:
+    name: swift (macOS)
+    needs: changes
+    if: needs.changes.outputs.swift == 'true'
+    runs-on: macos-26
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+      - name: Check the Swift version
         run: |
-          git add --intent-to-add native/fixtures
-          git diff --exit-code --stat -- native/fixtures || {
-            echo "::error::native/fixtures is stale: run 'vp run native:fixtures' and commit the result."
+          swift --version
+          swift --version 2>&1 | grep -q "Swift version $(cat .swift-version) " || {
+            echo "::error::Xcode's Swift is not $(cat .swift-version) (.swift-version)."
             exit 1
           }
+      - run: swift test
+      - name: Build the SwiftUI views for iOS
+        run: xcodebuild build -scheme EffectRichText-Package -destination 'generic/platform=iOS Simulator' -quiet CODE_SIGNING_ALLOWED=NO
+      - name: Render the fixture document
+        # Printed as base64 between markers, so the picture can be read back from the log.
+        run: |
+          swift run RenderSnapshot "$RUNNER_TEMP/snapshot.png"
+          echo "-----BEGIN SNAPSHOT-----"
+          base64 -i "$RUNNER_TEMP/snapshot.png" | fold -w 4000
+          echo "-----END SNAPSHOT-----"
+
+  swift-linux:
+    name: swift (Linux)
+    needs: changes
+    if: needs.changes.outputs.swift == 'true'
+    runs-on: ubuntu-26.04
+    # The official image of the Swift in .swift-version.
+    container: swift:6.3.3-noble
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the Swift version
+        run: |
+          swift --version
+          swift --version 2>&1 | grep -q "Swift version $(cat .swift-version) " || {
+            echo "::error::The container's Swift is not $(cat .swift-version) (.swift-version)."
+            exit 1
+          }
+      - run: swift test
+
+  kotlin:
+    name: kotlin
+    needs: changes
+    if: needs.changes.outputs.kotlin == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: native/kotlin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      # Caches and prunes the Gradle user home, and validates the wrapper JAR.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+      - name: Install the Android platform
+        # compileSdk in core/ and compose/build.gradle.kts.
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.1"'
+      - name: Build and test
+        run: ./gradlew build
+      - name: Render the fixture document
+        run: ./gradlew :compose:snapshot
+      - name: Print the snapshot
+        # Decode with `base64 -d > document.png` to review the renderer's output.
+        run: base64 -w0 compose/build/snapshot/document.png
+
+  dotnet:
+    name: dotnet (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.dotnet == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, windows-2025-vs2026]
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    defaults:
+      run:
+        working-directory: native/windows
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: native/windows/global.json
+      - run: dotnet --version
+      - name: Test the library
+        run: dotnet test --project tests/EffectRichText.Tests
+      - name: Build the WinUI renderer and the viewer
+        if: runner.os == 'Windows'
+        run: |
+          dotnet build src/EffectRichText.WinUI -c Release
+          dotnet build samples/Viewer -c Release -r win-x64
+      - name: Pack
+        if: runner.os == 'Windows'
+        run: |
+          dotnet pack src/EffectRichText -c Release -o "${{ runner.temp }}/packages"
+          dotnet pack src/EffectRichText.WinUI -c Release -o "${{ runner.temp }}/packages"
+      - name: Render the fixture document
+        if: runner.os == 'Windows'
+        # Printed as base64 between markers, so the picture can be read back from the log.
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Recurse -Filter Viewer.exe samples/Viewer/bin/Release | Select-Object -First 1
+          $out = Join-Path $env:RUNNER_TEMP snapshot.png
+          $p = Start-Process $exe.FullName -ArgumentList '--snapshot', $out -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "The viewer did not exit." }
+          if (Test-Path "$out.log") { Get-Content "$out.log" }
+          Get-ChildItem $exe.Directory -Filter *.pri | ForEach-Object { "Found $($_.Name)" }
+          if (-not (Test-Path $out)) { throw "The viewer wrote no snapshot (exit code $($p.ExitCode))." }
+          "-----BEGIN SNAPSHOT-----"
+          $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($out))
+          for ($i = 0; $i -lt $b64.Length; $i += 4000) { $b64.Substring($i, [Math]::Min(4000, $b64.Length - $i)) }
+          "-----END SNAPSHOT-----"
+
+  native:
+    name: native
+    # Reports on every run, so the ruleset can require it: a job skipped by
+    # its `if:` counts as passed, a failed or cancelled one fails the gate.
+    if: always()
+    needs: [changes, fixtures, swift-macos, swift-linux, kotlin, dotnet]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*) exit 1 ;;
+          esac
