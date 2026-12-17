@@ -28,6 +28,7 @@ describe("exports map", () => {
     const newer = [
       "./Autocomplete",
       "./BlockId",
+      "./CodeHighlight",
       "./FlatList",
       "./Maths",
       "./Native",

@@ -51,6 +51,7 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 | `/Keymap`, `/Commands`, `/History`, `/InputRules` | the matching prosemirror-\* package |
 | `/GapCursor`, `/DropCursor`, `/Placeholder` | cursors and placeholder decorations |
 | `/BlockId` | stable block ids that survive edits, splits and merges, for links to a block |
+| `/CodeHighlight` | syntax highlighting for code blocks: a pluggable highlighter, small built-in grammars, editor decorations and highlighted HTML |
 | `/Autocomplete` | trigger-based autocomplete queries (`@`, `[[`) for a UI's suggestion menu |
 | `/SchemaBasic`, `/SchemaList`, `/TestBuilder` | the matching prosemirror-\* package |
 | `/Tables` | prosemirror-tables: table nodes, cell selections, commands, column resizing; `defineTable` for `/Extensions` |

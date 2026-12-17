@@ -4,6 +4,7 @@
     "src/index.ts",
     "src/Autocomplete.ts",
     "src/BlockId.ts",
+    "src/CodeHighlight.ts",
     "src/Commands.ts",
     "src/DropCursor.ts",
     "src/Extensions.ts",
@@ -171,6 +172,10 @@
         "patterns": ["src/BlockId.ts", "src/block-id/**"]
       },
       {
+        "name": "code-highlight",
+        "patterns": ["src/CodeHighlight.ts", "src/code-highlight/**"]
+      },
+      {
         "name": "placeholder",
         "patterns": ["src/Placeholder.ts", "src/placeholder/**"]
       },
@@ -293,6 +298,10 @@
         "allow": ["internal", "markdown", "model", "state", "view"]
       },
       {
+        "from": "code-highlight",
+        "allow": ["extensions", "internal", "model", "state", "transform", "view"]
+      },
+      {
         "from": "placeholder",
         "allow": ["internal", "model", "state", "view"]
       },
@@ -373,6 +382,7 @@
         "allow": [
           "autocomplete",
           "block-id",
+          "code-highlight",
           "maths",
           "internal",
           "model",
