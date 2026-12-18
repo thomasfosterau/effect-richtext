@@ -12,3 +12,14 @@ export const schemeOf = (url: string): Option.Option<string> =>
   Option.map(Option.fromNullOr(scheme.exec(url.replace(ignoredAnywhere, "").replace(leadingControls, ""))), (match) =>
     match[1].toLowerCase()
   )
+
+/**
+ * A Markdown link destination, escaped: spaces and control characters
+ * end a destination, and `<` opens the angle-bracket form, so they are
+ * percent-encoded or escaped.
+ */
+export const escapeDestination = (url: string): string =>
+  url
+    .replace(/[\\()"<>]/g, "\\$&")
+    // oxlint-disable-next-line no-control-regex -- control characters are what it encodes
+    .replace(/[\u0000-\u0020\u007f]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"))

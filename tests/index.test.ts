@@ -29,6 +29,7 @@ describe("exports map", () => {
       "./Autocomplete",
       "./BlockId",
       "./CodeHighlight",
+      "./Embed",
       "./FlatList",
       "./Maths",
       "./Native",

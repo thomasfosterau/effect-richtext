@@ -5,6 +5,7 @@
     "src/Autocomplete.ts",
     "src/BlockId.ts",
     "src/CodeHighlight.ts",
+    "src/Embed.ts",
     "src/Commands.ts",
     "src/DropCursor.ts",
     "src/Extensions.ts",
@@ -176,6 +177,10 @@
         "patterns": ["src/CodeHighlight.ts", "src/code-highlight/**"]
       },
       {
+        "name": "embed",
+        "patterns": ["src/Embed.ts", "src/embed/**"]
+      },
+      {
         "name": "placeholder",
         "patterns": ["src/Placeholder.ts", "src/placeholder/**"]
       },
@@ -290,6 +295,10 @@
         "allow": ["internal", "model", "state", "transform", "view"]
       },
       {
+        "from": "embed",
+        "allow": ["block-id", "extensions", "html", "internal", "markdown", "model", "state", "view"]
+      },
+      {
         "from": "maths",
         "allow": ["extensions", "inputrules", "internal", "markdown", "model", "state", "view"]
       },
@@ -383,6 +392,7 @@
           "autocomplete",
           "block-id",
           "code-highlight",
+          "embed",
           "maths",
           "internal",
           "model",

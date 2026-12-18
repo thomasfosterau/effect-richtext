@@ -19,6 +19,7 @@ const entries = [
   "CodeHighlight",
   "Commands",
   "DropCursor",
+  "Embed",
   "Extensions",
   "FlatList",
   "GapCursor",
@@ -607,6 +608,14 @@ export default defineConfig({
           "effect/use-console-service": "off",
           "effect/use-filesystem-service": "off",
           "typescript/no-unsafe-type-assertion": "off"
+        }
+      },
+      // A node view is a DOM boundary: it starts the host's resolver and
+      // draws the result into its element when it arrives.
+      {
+        files: ["src/embed/view.ts"],
+        rules: {
+          "effect/effect-run-in-body": "off"
         }
       },
       {
