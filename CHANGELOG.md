@@ -1,5 +1,46 @@
 # @thomasfosterau/effect-richtext
 
+## 0.9.0
+
+### Minor Changes
+
+- [#260](https://github.com/thomasfosterau/effect-richtext/pull/260) [`8a1ef96`](https://github.com/thomasfosterau/effect-richtext/commit/8a1ef963397c678b442c4a9deb0ec64af6b21044) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Add `/CodeHighlight`: syntax highlighting for code blocks. A `Highlighter` turns code in a language into tokens, so a host can plug in any engine; `regexHighlighter` with small built-in grammars (JavaScript, TypeScript, JSON, CSS, HTML, shell, Python, Rust, SQL) is the default, each grammar its own export. `codeHighlight` highlights code blocks in the editor as decorations that follow edits, `highlightSerializer` writes token spans with stable `tok-*` classes into HTML so pages need no script, `codeBlockSpec` is a code block with a `language` attribute, and `defineCodeHighlight` adds both to an `/Extensions` editor. `languageOf` also reads the Markdown schema's fence info string.
+
+- [#263](https://github.com/thomasfosterau/effect-richtext/pull/263) [`92c9ca2`](https://github.com/thomasfosterau/effect-richtext/commit/92c9ca2ab442d0a3cac933f09e9c6b5619e10b67) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Add `/Embed`: transclusion nodes (another document, or one block of it by its block id) and link card nodes (a URL as a preview card). The host resolves them through the `EmbedResolver` service. `resolveEmbeds` resolves a document's embeds and those of the content they show, refusing transclusions that would show a document inside itself (`TransclusionCycle`) or nest too deep, and `checkTransclusion` refuses such a reference before it is saved. `embedSerializer`, `embedsToHTML` and `resolveToHTML` render the resolved content and previews, or a fallback link that parses back to the node. `EmbedView` shows a placeholder while it resolves. `embedToMarkdown` writes embeds as links, and `defineEmbeds` adds the nodes and view to an editor. Link card URLs and preview images follow the URL policy.
+
+- [#254](https://github.com/thomasfosterau/effect-richtext/pull/254) [`e3fb52b`](https://github.com/thomasfosterau/effect-richtext/commit/e3fb52be594f37b6e8452ee3076b3efa4e5a3485) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - The Markdown schema is now built from `SchemaBasic`'s and `SchemaList`'s specs, so its nodes and marks play the shared roles (`Native.renderJSON` and role-based serializers now see its headings, links, lists and the rest; a code block's language is the first word of its info string). `makeSchema({ link, image })`, `makeNodes` and `makeMarks` build one with its own link and image URL policies. Its blockquote is now `defining`, like `SchemaBasic`'s.
+  
+  Heading `level` in `SchemaBasic` and the Markdown schema must now be an integer from 1 to 6. A stored document with another level no longer loads: clamp the level in your next document version's migration step. `compat/schema-basic` is unchanged.
+
+- [#259](https://github.com/thomasfosterau/effect-richtext/pull/259) [`ed6f692`](https://github.com/thomasfosterau/effect-richtext/commit/ed6f6929490ab6e18db3a31b762fadda8af30d22) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Add `/Maths`: maths stored as a typed AST (`MathNode`), parsed from TeX and printed back, rendered as MathML with a TeX annotation, and read back from MathML. It adds `math_inline` and `math_block` nodes, Markdown `$…$` and `$$…$$` support for markdown-it and the serializer, input rules, a node view that edits the TeX in place, and `defineMaths()` for `/Extensions`.
+
+- [#257](https://github.com/thomasfosterau/effect-richtext/pull/257) [`288047f`](https://github.com/thomasfosterau/effect-richtext/commit/288047fcc0b3bf7e5d62f5831e736e19b0881f13) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - `Native.renderJSON` applies the URL policy to role views: an unsafe link `href` or image `src` (such as `javascript:` or `file:`) becomes `null`. Pass `{ urlPolicy }` to change it; it defaults to `UrlPolicy.safe`. The Kotlin, Swift and .NET renderers gain a `UrlPolicy` and render a link outside it as plain text and an image outside it as its alt text.
+
+- [#253](https://github.com/thomasfosterau/effect-richtext/pull/253) [`eeefca0`](https://github.com/thomasfosterau/effect-richtext/commit/eeefca09ed7ef3dffd0ab4b63c47db43935b4e22) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Add `/BlockId`: stable block ids that survive edits, splits, joins, copies and pastes, so links can point at a block. `withBlockIds` adds an `id` attribute to a schema's block nodes (rendered as an HTML `id` and parsed back), `blockIdPlugin` keeps ids present and unique as a document is edited, and `find`, `ids`, `duplicates`, `assign`, `UniqueBlockIds` and `migrate` look ids up, check them and fill them into stored documents. `markdownNodes` and `fromMarkdownMarkers` write and read ids as `^id` markers at the end of paragraphs and headings.
+
+- [#255](https://github.com/thomasfosterau/effect-richtext/pull/255) [`53efa0b`](https://github.com/thomasfosterau/effect-richtext/commit/53efa0bb04a11f3cb0eb6b3767b126e385fd9941) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Add `/UrlPolicy`, and apply `UrlPolicy.safe` by default to the links and images (any node or mark that plays `Role.link` or `Role.image`) in documents from `DocFromJSON`, `Html.fromHTML` / `parse` / `parseSlice`, `MarkdownParser` and the view's clipboard, and in `Html.toHTML` / `serialize` output. `safe` admits relative URLs, `http:`, `https:`, `mailto:` and `tel:` in links, plus `data:` in images. A refused link mark is dropped (its text kept) and a refused link or image node removed; `DocFromJSON(schema, { onDisallowed: "fail" })` fails instead.
+  
+  This changes behaviour: a document with, say, an `ftp:` link now loses that link on load and on output. Pass `urlPolicy: UrlPolicy.make({ schemes: [...] })` (or `clipboardUrlPolicy` on the view, or a fourth `MarkdownParser` argument) to widen it, or `UrlPolicy.unrestricted` for the old behaviour. The Markdown schema's `link` mark and `image` node now play `Role.link` and `Role.image`.
+
+### Patch Changes
+
+- [#252](https://github.com/thomasfosterau/effect-richtext/pull/252) [`b408951`](https://github.com/thomasfosterau/effect-richtext/commit/b40895105d53efaac5ba645aabf4e5581be22a7f) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Parsing and validation fixes.
+  
+  - HTML parsing reads integer attributes (`<ol start>`, a cell's `colspan` and `rowspan`) as browsers do, taking leading digits and falling back to the default, instead of failing the whole parse on a value like `start="x"`.
+  - The standalone HTML parser ends `<!-->` and `<!--->` as empty comments instead of swallowing the text up to the next `-->`.
+  - `ResolvedPos.blockRange` applies its predicate when `other` is before the position.
+  - `DocJSONSchema` / `NodeJSONSchemaOf` say where content fails its content expression (`list_item can't hold blockquote here; expected paragraph`, at the child's path) and which marks broke a mark set, instead of `Expected <filter>`.
+
+- [#251](https://github.com/thomasfosterau/effect-richtext/pull/251) [`8a0bb34`](https://github.com/thomasfosterau/effect-richtext/commit/8a0bb340fa497b3dd49cb1de1523ec2bb3b3f2e7) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Markdown round-trips more documents and runs in linear time.
+  
+  - The serializer escapes entity references (`&amp;`), autolinks and tags (`<…`), `N)` list markers, a paragraph's leading whitespace (as `&[#32](https://github.com/thomasfosterau/effect-richtext/issues/32);`), and line-start text after a hard break.
+  - Two adjacent lists of the same kind are written with different markers (`*` / `+`, `.` / `)`), so they stay two lists.
+  - Inline code that starts and ends with a space keeps both spaces.
+  - `defaultRoleSerializers` covers the `bulletList`, `orderedList`, `listItem` and `mention` roles.
+  - The parser keeps an image's whole alt text and an ordered list that starts at 0.
+  - Serializing and parsing long documents no longer take quadratic time: the serializer's output is kept in chunks, and the parser and the hard-break serializers no longer copy the rest of a stream or a paragraph at each list or break.
+  - A line that is only `+`, and a heading's trailing `#` run (which would close the heading), are escaped; so is an `!` before a link when a backslash precedes it.
+
 ## 0.8.1
 
 ### Patch Changes
