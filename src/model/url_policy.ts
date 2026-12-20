@@ -28,8 +28,9 @@ export interface DocumentUrlPolicy {
 
 /**
  * The default policy: relative URLs, `http:`, `https:`, `mailto:` and
- * `tel:` in links, and relative URLs, `http:`, `https:` and `data:` in
- * images (an `<img>` runs no script, whatever its `data:` media type).
+ * `tel:` in links, and relative URLs, `http:`, `https:` and safe raster
+ * `data:` images (`image/png`, `image/jpeg`, `image/gif`, `image/webp` and
+ * `image/avif`) in images.
  *
  * @since 0.9.0
  * @category urls

@@ -1,7 +1,8 @@
 /**
  * A small DOM, enough for the model's `DOMSerializer` and `DOMParser`
  * to build and read HTML outside a browser (for example in a Worker).
- * Serialization follows the HTML fragment serialization algorithm.
+ * Serialization follows the HTML fragment serialization algorithm, except
+ * that comment data which could terminate the comment early is rejected.
  */
 // Its members are reached through the DOM's `Document` and `Node` types,
 // which the model's serializer and parser call.
@@ -49,6 +50,13 @@ const attributePrefixes = {
 function assertValidName(valid: boolean, kind: string, name: string): void {
   if (!valid)
     throw Object.assign(new Error(`${showJson(name)} is not a valid ${kind} name`), {
+      name: "InvalidCharacterError"
+    })
+}
+
+function assertValidCommentData(data: string): void {
+  if (data.includes("--") || data.startsWith(">") || data.startsWith("->") || data.endsWith("-"))
+    throw Object.assign(new Error(`${showJson(data)} is not valid HTML comment data`), {
       name: "InvalidCharacterError"
     })
 }
@@ -178,6 +186,7 @@ export class SComment extends SNode {
   }
 
   serialize(out: Array<string>): void {
+    assertValidCommentData(this.data)
     out.push(`<!--${this.data}-->`)
   }
 }

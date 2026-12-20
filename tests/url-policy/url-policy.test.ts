@@ -78,11 +78,19 @@ describe("isAllowed", () => {
     expect(urls.filter((url) => !UrlPolicy.isAllowed(UrlPolicy.safe, url))).toEqual([])
   })
 
-  it("admits data: URLs in images only", () => {
-    const png = "data:image/png;base64,AAAA"
-    expect(UrlPolicy.isAllowed(UrlPolicy.safe, png, "image")).toBe(true)
-    expect(UrlPolicy.isAllowed(UrlPolicy.safe, png)).toBe(false)
-    expect(UrlPolicy.isAllowed(UrlPolicy.make({ allowDataImages: false }), png, "image")).toBe(false)
+  it("admits only safe raster data: URLs in images", () => {
+    const accepted = ["png", "jpeg", "gif", "webp", "avif"].map((type) => `data:image/${type};base64,AAAA`)
+    accepted.forEach((url) => expect(UrlPolicy.isAllowed(UrlPolicy.safe, url, "image")).toBe(true))
+    expect(UrlPolicy.isAllowed(UrlPolicy.safe, accepted[0])).toBe(false)
+    expect(UrlPolicy.isAllowed(UrlPolicy.make({ allowDataImages: false }), accepted[0], "image")).toBe(false)
+
+    const rejected = [
+      "data:image/svg+xml;base64,PHN2Zz4=",
+      "data:text/html;base64,PHNjcmlwdD4=",
+      "data:image/jpg;base64,AAAA",
+      "data:;base64,AAAA"
+    ]
+    rejected.forEach((url) => expect(UrlPolicy.isAllowed(UrlPolicy.safe, url, "image")).toBe(false))
   })
 
   it("can refuse relative URLs", () => {
@@ -95,6 +103,7 @@ describe("isAllowed", () => {
 
   it("admits everything when unrestricted", () => {
     expect(unsafe.filter((url) => !UrlPolicy.isAllowed(UrlPolicy.unrestricted, url))).toEqual([])
+    expect(UrlPolicy.isAllowed(UrlPolicy.unrestricted, "data:text/html,<script>alert(1)</script>", "image")).toBe(true)
   })
 
   it("checks attribute values with Url", () => {

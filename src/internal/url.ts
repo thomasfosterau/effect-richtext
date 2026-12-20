@@ -7,10 +7,15 @@ const ignoredAnywhere = /[\t\n\r]/g
 const leadingControls = /^[\u0000-\u0020]+/
 const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/
 
+const normalized = (url: string): string => url.replace(ignoredAnywhere, "").replace(leadingControls, "")
+
 /** A URL's scheme, lowercased, read the way a browser reads it; none for a relative URL. */
 export const schemeOf = (url: string): Option.Option<string> =>
-  Option.map(Option.fromNullOr(scheme.exec(url.replace(ignoredAnywhere, "").replace(leadingControls, ""))), (match) =>
-    match[1].toLowerCase()
+  Option.map(Option.fromNullOr(scheme.exec(normalized(url))), (match) => match[1].toLowerCase())
+
+export const dataMimeTypeOf = (url: string): Option.Option<string> =>
+  Option.map(Option.fromNullOr(/^data:([^,]*),/i.exec(normalized(url))), (match) =>
+    match[1].split(";", 1)[0].trim().toLowerCase()
   )
 
 /**

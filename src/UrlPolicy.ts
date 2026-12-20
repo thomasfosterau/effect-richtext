@@ -50,7 +50,7 @@ export type DisallowedUrl = ModelDisallowedUrl
 
 /**
  * Relative URLs, `http:`, `https:`, `mailto:` and `tel:` in links;
- * relative URLs, `http:`, `https:` and `data:` in images. The default.
+ * relative URLs, `http:`, `https:` and safe raster `data:` images. The default.
  *
  * @since 0.9.0
  * @category policies
@@ -78,13 +78,14 @@ export interface MakeOptions {
   readonly imageSchemes?: ReadonlyArray<string>
   /** Whether relative URLs are admitted. Defaults to `true`. */
   readonly allowRelative?: boolean
-  /** Whether `data:` URLs are admitted in images. Defaults to `true`. */
+  /** Whether safe raster `data:` URLs are admitted in images. Defaults to `true`. */
   readonly allowDataImages?: boolean
 }
 
 /**
- * Make a policy. Admitting `javascript`, `vbscript` or `data` in a link
- * lets a document run script when the link is followed.
+ * Make a policy. Admitting `javascript` or `vbscript` in a link lets a
+ * document run script when the link is followed. Data URLs are limited to
+ * safe raster image media types.
  *
  * @since 0.9.0
  * @category policies
