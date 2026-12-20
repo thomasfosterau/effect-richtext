@@ -323,6 +323,216 @@ function backticksFor(node: Node<any, any>, side: number): string {
   return (pad && side > 0 ? " `" : "`") + "`".repeat(len) + (pad && side < 0 ? " " : "")
 }
 
+const markPlays = (mark: Mark<any, any>, role: Role.Any): boolean => Role.plays(mark, role)
+const nodePlays = (node: Node<any, any>, role: Role.Any): boolean => Role.plays(node, role)
+
+const isEmphasisMark = (mark: Mark<any, any>): boolean => markPlays(mark, Role.emphasis) || markPlays(mark, Role.strong)
+
+const isLinkMark = (mark: Mark<any, any>): boolean => markPlays(mark, Role.link)
+
+const isCodeMark = (mark: Mark<any, any>): boolean => markPlays(mark, Role.code)
+
+const sameEmphasisKind = (left: Mark<any, any>, right: Mark<any, any>): boolean =>
+  (markPlays(left, Role.emphasis) && markPlays(right, Role.emphasis)) ||
+  (markPlays(left, Role.strong) && markPlays(right, Role.strong))
+
+interface EmphasisEntry<Sc extends AnySchema> {
+  readonly mark: Mark<Sc, any>
+  readonly marker: string
+}
+
+interface EmphasisRun<Sc extends AnySchema> {
+  readonly parent: Node<Sc, any>
+  readonly index: number
+  readonly open: boolean
+  readonly marker: string
+}
+
+const nestedEmphasisRun = <Sc extends AnySchema>(
+  previous: Option.Option<EmphasisRun<Sc>>,
+  parent: Node<Sc, any>,
+  index: number,
+  open: boolean
+): boolean => Option.exists(previous, (run) => run.parent === parent && run.index === index && run.open === open)
+
+const previousEmphasisOfKind = <Sc extends AnySchema>(
+  entries: ReadonlyArray<EmphasisEntry<Sc>>,
+  mark: Mark<Sc, any>
+): Option.Option<EmphasisEntry<Sc>> => Arr.findLast(entries, (entry) => sameEmphasisKind(entry.mark, mark))
+
+const newEmphasisMarker = <Sc extends AnySchema>(
+  last: Option.Option<string>,
+  previous: Option.Option<EmphasisEntry<Sc>>,
+  open: ReadonlyArray<EmphasisEntry<Sc>>,
+  universal: boolean
+): string => {
+  if (Option.isSome(previous) && (Arr.isReadonlyArrayNonEmpty(open) || universal)) {
+    const marker = previous.value.marker === "*" ? "_" : "*"
+    return open.some((entry) => entry.marker === marker) ? previous.value.marker : marker
+  }
+  const lastMarker = Option.getOrElse(last, () => "")
+  return lastMarker === "*" ? "_" : lastMarker === "_" ? "*" : "*"
+}
+
+type EdgeClass = "word" | "punct" | "space"
+
+const charEdgeClass = (char: Option.Option<string>): EdgeClass =>
+  Option.match(char, {
+    onNone: () => "space",
+    onSome: (value) =>
+      /^\s$/u.test(value) ? "space" : /^[!-/:-@[-`{-~]$/.test(value) || /^\p{P}$/u.test(value) ? "punct" : "word"
+  })
+
+const nodeEdgeClass = (node: Node<any, any>, start: boolean, other?: Node<any, any>): EdgeClass => {
+  if (node.isText) {
+    if (node.marks.some((mark) => (isCodeMark(mark) || isLinkMark(mark)) && (!other || !mark.isInSet(other.marks))))
+      return "punct"
+    const chars = Array.from(node.textContent)
+    return charEdgeClass(start ? Arr.head(chars) : Arr.last(chars))
+  }
+  if (node.type.name === "hard_break" || nodePlays(node, Role.hardBreak)) return "space"
+  if (node.isLeaf || nodePlays(node, Role.image) || nodePlays(node, Role.link)) return "punct"
+  const chars = Array.from(node.textContent)
+  return charEdgeClass(start ? Arr.head(chars) : Arr.last(chars))
+}
+
+const sameEmphasis = (left: Node<any, any>, right: Node<any, any>): boolean => {
+  const a = left.marks.filter(isEmphasisMark)
+  const b = right.marks.filter(isEmphasisMark)
+  return a.length === b.length && a.every((mark) => mark.isInSet(b))
+}
+
+interface InlineTextEdges {
+  readonly starts: ReadonlyArray<boolean>
+  readonly ends: ReadonlyArray<boolean>
+}
+
+const inlineTextEdges = (parent: Node<any, any>): InlineTextEdges => {
+  const starts = parent.content.content.map(() => false)
+  const ends = parent.content.content.map(() => false)
+  // oxlint-disable-next-line effect/imperative-loops
+  for (let i = 1; i < parent.childCount; i++) {
+    const left = parent.childUnsafe(i - 1)
+    const right = parent.childUnsafe(i)
+    if (sameEmphasis(left, right)) continue
+    const closing = left.marks.filter((mark) => !mark.isInSet(right.marks))
+    const opening = right.marks.filter((mark) => !mark.isInSet(left.marks))
+    const leftEdge = nodeEdgeClass(left, false, right)
+    const rightEdge = nodeEdgeClass(right, true, left)
+    if (
+      leftEdge === "word" &&
+      rightEdge === "punct" &&
+      Arr.isReadonlyArrayEmpty(closing) &&
+      opening.some(isEmphasisMark) &&
+      !opening.some(isLinkMark)
+    )
+      ends[i - 1] = true
+    if (
+      leftEdge === "punct" &&
+      rightEdge === "word" &&
+      Arr.isReadonlyArrayEmpty(opening) &&
+      closing.some(isEmphasisMark)
+    )
+      starts[i] = true
+  }
+  return { starts, ends }
+}
+
+const sameMarks = (left: Node<any, any>, right: Node<any, any>): boolean =>
+  left.marks.length === right.marks.length && left.marks.every((mark) => mark.isInSet(right.marks))
+
+const needsUniversalInline = (parent: Node<any, any>): boolean => {
+  if (parent.content.content.some((node) => node.type.name === "hard_break" || nodePlays(node, Role.hardBreak)))
+    return false
+  // oxlint-disable-next-line effect/imperative-loops
+  for (let i = 1; i < parent.childCount; i++) {
+    const left = parent.childUnsafe(i - 1)
+    const right = parent.childUnsafe(i)
+    const leftEdge = nodeEdgeClass(left, false, right)
+    const rightEdge = nodeEdgeClass(right, true, left)
+    if (
+      (left.marks.some(isEmphasisMark) || right.marks.some(isEmphasisMark)) &&
+      !sameMarks(left, right) &&
+      leftEdge !== "space" &&
+      rightEdge !== "space" &&
+      (leftEdge === "punct" || (rightEdge === "punct" && right.marks.some((mark) => !mark.isInSet(left.marks))))
+    )
+      return true
+  }
+  return false
+}
+
+const groupInlineText = <Sc extends AnySchema>(parent: Node<Sc, any>): Node<Sc, any> => {
+  const children: Array<Node<Sc, any>> = []
+  parent.forEach((child) => {
+    const previous = children[children.length - 1]
+    if (previous && previous.isTextNode() && child.isTextNode() && Mark.sameSet(previous.marks, child.marks)) {
+      children[children.length - 1] = previous.withText(previous.text + child.text)
+    } else children.push(child)
+  })
+  return children.length === parent.childCount ? parent : parent.type.createUnsafe(parent.attrs, children, parent.marks)
+}
+
+const numericEntity = (char: string): string => `&#${char.codePointAt(0) ?? 0};`
+
+const encodeEntities = (text: string): string => Array.from(text, numericEntity).join("")
+
+const moveMarkToFront = (
+  marks: ReadonlyArray<Mark<any, any>>,
+  start: number,
+  end: number,
+  predicate: (mark: Mark<any, any>) => boolean
+): ReadonlyArray<Mark<any, any>> => {
+  const index = marks.slice(start, end).findIndex(predicate)
+  if (index <= 0) return marks
+  const found = start + index
+  return marks
+    .slice(0, start)
+    .concat(marks[found])
+    .concat(marks.slice(start, found))
+    .concat(marks.slice(found + 1))
+}
+
+const keepCodeInnermost = <Sc extends AnySchema>(
+  marks: ReadonlyArray<Mark<Sc, any>>,
+  inner: Option.Option<Mark<Sc, any>>,
+  noEsc: boolean
+): ReadonlyArray<Mark<Sc, any>> =>
+  noEsc && Option.isSome(inner) ? marks.filter((mark) => !mark.eq(inner.value)).concat(inner.value) : marks
+
+interface BufferedTransition<Sc extends AnySchema> {
+  readonly marks: ReadonlyArray<Mark<Sc, any>>
+  readonly keep: number
+}
+
+const bufferTransition = <Sc extends AnySchema>(
+  marks: ReadonlyArray<Mark<Sc, any>>,
+  active: ReadonlyArray<Mark<Sc, any>>,
+  keep: number,
+  len: number,
+  leading: string,
+  node: Option.Option<Node<Sc, any>>,
+  closed: boolean,
+  tail: string
+): BufferedTransition<Sc> => {
+  const previousEdge = closed ? "space" : charEdgeClass(Arr.last(Array.from(tail)))
+  const nextEdge = Option.map(node, (n) => nodeEdgeClass(n, true))
+  if (
+    leading ||
+    previousEdge !== "word" ||
+    !Option.contains(nextEdge, "punct") ||
+    keep !== active.length ||
+    !marks.slice(keep, len).some(isEmphasisMark)
+  )
+    return { marks, keep }
+  if (marks.slice(keep, len).some(isLinkMark)) return { marks: moveMarkToFront(marks, keep, len, isLinkMark), keep }
+  if (Arr.isReadonlyArrayEmpty(active)) return { marks, keep }
+  return {
+    marks: marks.slice(0, len).some(isLinkMark) ? moveMarkToFront(marks, 0, len, isLinkMark) : marks,
+    keep: 0
+  }
+}
+
 function isPlainURL(link: Mark<any, any>, parent: Node<any, any>, index: number): boolean {
   return isPlainLink(link, link.attrs.href, !!link.attrs.title, parent, index)
 }
@@ -456,11 +666,21 @@ export const defaultRoleSerializers: RoleSerializers = {
     })
   ],
   marks: [
-    markRole(Role.emphasis, { open: "*", close: "*", mixable: true, expelEnclosingWhitespace: true }),
-    markRole(Role.strong, { open: "**", close: "**", mixable: true, expelEnclosingWhitespace: true }),
+    markRole(Role.emphasis, {
+      open: (state, _view, mark, parent, index) => state.emphasisDelimiter(mark, true, parent, index, 1),
+      close: (state, _view, mark, parent, index) => state.emphasisDelimiter(mark, false, parent, index, 1),
+      mixable: true,
+      expelEnclosingWhitespace: true
+    }),
+    markRole(Role.strong, {
+      open: (state, _view, mark, parent, index) => state.emphasisDelimiter(mark, true, parent, index, 2),
+      close: (state, _view, mark, parent, index) => state.emphasisDelimiter(mark, false, parent, index, 2),
+      mixable: true,
+      expelEnclosingWhitespace: true
+    }),
     markRole(Role.link, {
       open(state, { href, title }, mark, parent, index) {
-        state.inAutolink = isPlainLink(mark, href, Option.isSome(title), parent, index)
+        state.inAutolink = !state.inUniversal && isPlainLink(mark, href, Option.isSome(title), parent, index)
         return state.inAutolink ? "<" : "["
       },
       close(state, { href, title }) {
@@ -556,11 +776,21 @@ export const defaultMarkdownSerializer: MarkdownSerializer = new MarkdownSeriali
     }
   },
   {
-    em: { open: "*", close: "*", mixable: true, expelEnclosingWhitespace: true },
-    strong: { open: "**", close: "**", mixable: true, expelEnclosingWhitespace: true },
+    em: {
+      open: (state, mark, parent, index) => state.emphasisDelimiter(mark, true, parent, index, 1),
+      close: (state, mark, parent, index) => state.emphasisDelimiter(mark, false, parent, index, 1),
+      mixable: true,
+      expelEnclosingWhitespace: true
+    },
+    strong: {
+      open: (state, mark, parent, index) => state.emphasisDelimiter(mark, true, parent, index, 2),
+      close: (state, mark, parent, index) => state.emphasisDelimiter(mark, false, parent, index, 2),
+      mixable: true,
+      expelEnclosingWhitespace: true
+    },
     link: {
       open(state, mark, parent, index) {
-        state.inAutolink = isPlainURL(mark, parent, index)
+        state.inAutolink = !state.inUniversal && isPlainURL(mark, parent, index)
         return state.inAutolink ? "<" : "["
       },
       close(state, mark) {
@@ -631,6 +861,15 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
   closed: Option.Option<Node<Sc, any>> = Option.none()
   /** @internal */
   inAutolink: boolean = false
+  private emphasisMarkers = new WeakMap<Mark<Sc, any>, string>()
+  private openEmphasis: Array<EmphasisEntry<Sc>> = []
+  private closedEmphasis: Array<EmphasisEntry<Sc>> = []
+  private emphasisRun: Option.Option<EmphasisRun<Sc>> = Option.none()
+  private textEdgeStart = false
+  private textEdgeEnd = false
+  /** @internal */
+  inUniversal = false
+  private encodeText = false
   /** @internal */
   atBlockStart: boolean = false
   /** @internal */
@@ -740,7 +979,13 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
         this.chunks[last] = this.chunks[last].slice(0, -1) + "\\!"
         this.tail = "\\!"
       }
-      this.append(escape ? this.esc(line, lineStart) : line)
+      this.append(
+        escape
+          ? this.encodeText
+            ? encodeEntities(line)
+            : this.esc(line, lineStart, this.textEdgeStart && i === 0, this.textEdgeEnd && i === lines.length - 1)
+          : line
+      )
       if (i != lines.length - 1) this.append("\n")
     })
   }
@@ -774,6 +1019,38 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
   /** Render the contents of `parent` as inline content. */
   renderInline(parent: Node<Sc, any>, fromBlockStart = true): void {
     this.atBlockStart = fromBlockStart
+    const textEdges = inlineTextEdges(parent)
+    const previousTextEdgeStart = this.textEdgeStart
+    const previousTextEdgeEnd = this.textEdgeEnd
+    const previousEmphasisMarkers = this.emphasisMarkers
+    const previousOpenEmphasis = this.openEmphasis
+    const previousClosedEmphasis = this.closedEmphasis
+    const previousEmphasisRun = this.emphasisRun
+    const previousInUniversal = this.inUniversal
+    const previousEncodeText = this.encodeText
+    this.emphasisMarkers = new WeakMap()
+    this.openEmphasis = []
+    this.closedEmphasis = []
+    this.emphasisRun = Option.none()
+    this.inUniversal = false
+    this.encodeText = false
+    const restore = () => {
+      this.textEdgeStart = previousTextEdgeStart
+      this.textEdgeEnd = previousTextEdgeEnd
+      this.emphasisMarkers = previousEmphasisMarkers
+      this.openEmphasis = previousOpenEmphasis
+      this.closedEmphasis = previousClosedEmphasis
+      this.emphasisRun = previousEmphasisRun
+      this.inUniversal = previousInUniversal
+      this.encodeText = previousEncodeText
+    }
+    if (needsUniversalInline(parent)) {
+      this.inUniversal = true
+      this.renderUniversal(groupInlineText(parent))
+      restore()
+      this.atBlockStart = false
+      return
+    }
     const active: Array<Mark<Sc, any>> = []
     let trailing = ""
     // Called for each child, then once more with `None` to close the marks still open.
@@ -827,10 +1104,12 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
         }
       }
 
+      marks = keepCodeInnermost(marks, inner, noEsc)
+
       // Find the prefix of the mark set that didn't change
       const shared = Math.min(active.length, len)
       const changed = marks.slice(0, shared).findIndex((mark, k) => !mark.eq(active[k]))
-      const keep = changed < 0 ? shared : changed
+      let keep = changed < 0 ? shared : changed
 
       let leading = trailing
       trailing = ""
@@ -872,6 +1151,19 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
         }
       }
 
+      const transition = bufferTransition(
+        marks,
+        active,
+        keep,
+        len,
+        leading,
+        node,
+        Option.isSome(this.closed),
+        this.tail
+      )
+      marks = transition.marks
+      keep = transition.keep
+
       // Close the marks that need to be closed
       if (Option.isSome(node) || index == parent.childCount) {
         active
@@ -892,19 +1184,16 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
           this.atBlockStart = false
         })
 
-        // Render the node. Special case code marks, since their content
-        // may not be escaped.
-        if (noEsc && Option.isSome(inner) && rendered.isTextNode()) {
-          const code = inner.value
-          this.text(
-            this.markString(code, true, parent, index) +
-              rendered.text +
-              this.markString(code, false, parent, index + 1),
-            false
-          )
-        } else {
-          this.render(rendered, parent, index)
-        }
+        this.renderInlineNode(
+          rendered,
+          parent,
+          index,
+          inner,
+          noEsc,
+          textEdges,
+          previousTextEdgeStart,
+          previousTextEdgeEnd
+        )
         this.atBlockStart = false
 
         // After the first non-empty text node is rendered, the end of output
@@ -918,7 +1207,68 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
     }
     parent.forEach((child, _offset, index) => progress(Option.some(child), index))
     progress(Option.none(), parent.childCount)
+    restore()
     this.atBlockStart = false
+  }
+
+  private renderInlineNode(
+    rendered: Node<Sc, any>,
+    parent: Node<Sc, any>,
+    index: number,
+    inner: Option.Option<Mark<Sc, any>>,
+    noEsc: boolean,
+    textEdges: InlineTextEdges,
+    previousTextEdgeStart: boolean,
+    previousTextEdgeEnd: boolean
+  ): void {
+    this.textEdgeStart = textEdges.starts[index] ?? false
+    this.textEdgeEnd = textEdges.ends[index] ?? false
+    if (noEsc && Option.isSome(inner) && rendered.isTextNode()) {
+      const code = inner.value
+      this.text(
+        this.markString(code, true, parent, index) + rendered.text + this.markString(code, false, parent, index + 1),
+        false
+      )
+    } else {
+      this.render(rendered, parent, index)
+    }
+    this.textEdgeStart = previousTextEdgeStart
+    this.textEdgeEnd = previousTextEdgeEnd
+  }
+
+  private renderUniversal(parent: Node<Sc, any>): void {
+    parent.forEach((node, _offset, index) => {
+      const marks = node.marks
+      const ordered = marks
+        .filter(isLinkMark)
+        .concat(marks.filter((mark) => !isLinkMark(mark) && !isCodeMark(mark)))
+        .concat(marks.filter(isCodeMark))
+      const inner = Arr.last(ordered)
+      const noEsc = Option.exists(inner, (mark) => this.getMark(mark.type).escape === false)
+      const len = ordered.length - (noEsc ? 1 : 0)
+      ordered.slice(0, len).forEach((mark) => {
+        this.text(this.markString(mark, true, parent, index), false)
+        this.atBlockStart = false
+      })
+      const previousEncodeText = this.encodeText
+      this.encodeText = true
+      if (noEsc && Option.isSome(inner) && node.isTextNode()) {
+        this.text(
+          this.markString(inner.value, true, parent, index) +
+            node.text +
+            this.markString(inner.value, false, parent, index + 1),
+          false
+        )
+      } else {
+        this.render(node, parent, index)
+      }
+      this.encodeText = previousEncodeText
+      ordered
+        .slice(0, len)
+        .reverse()
+        .forEach((mark) => this.text(this.markString(mark, false, parent, index + 1), false))
+      this.atBlockStart = false
+    })
   }
 
   /**
@@ -963,9 +1313,17 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
    * content. If `startOfLine` is true, also escape characters that have
    * special meaning only at the start of the line.
    */
-  esc(str: string, startOfLine = false): string {
+  esc(str: string, startOfLine = false, entityStart = false, entityEnd = false): string {
     str = str.replace(/[`*\\~[\]_]/g, (m, i) =>
-      m == "_" && i > 0 && i + 1 < str.length && str[i - 1].match(/\w/) && str[i + 1].match(/\w/) ? m : "\\" + m
+      m == "_" &&
+      !entityStart &&
+      !entityEnd &&
+      i > 0 &&
+      i + 1 < str.length &&
+      str[i - 1].match(/\w/) &&
+      str[i + 1].match(/\w/)
+        ? m
+        : "\\" + m
     )
     // Entity and numeric character references, and autolinks or tags.
     str = str.replace(/&(?=#?[A-Za-z0-9]+;)/g, "\\&").replace(/<(?=[A-Za-z/!?])/g, "\\<")
@@ -978,6 +1336,14 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
         .replace(/^[ \t]/, (c) => (c == " " ? "&#32;" : "&#9;"))
     }
     if (this.options.escapeExtraCharacters) str = str.replace(this.options.escapeExtraCharacters, "\\$&")
+    if (entityStart || entityEnd) {
+      const chars = Array.from(str)
+      if (chars.length === 1 && entityStart && entityEnd) return numericEntity(chars[0] ?? "")
+      if (entityStart && Arr.isArrayNonEmpty(chars)) chars[0] = numericEntity(chars[0] ?? "")
+      if (entityEnd && Arr.isArrayNonEmpty(chars))
+        chars[chars.length - 1] = numericEntity(chars[chars.length - 1] ?? "")
+      str = chars.join("")
+    }
     return str
   }
 
@@ -1004,6 +1370,46 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
   /** Repeat the given string `n` times. */
   repeat(str: string, n: number): string {
     return str.repeat(Math.max(0, Math.ceil(n)))
+  }
+
+  /** @internal */
+  emphasisDelimiter(mark: Mark<Sc, any>, open: boolean, parent: Node<Sc, any>, index: number, length: number): string {
+    const previous = this.emphasisRun
+    const nested = nestedEmphasisRun(previous, parent, index, open)
+    let marker: string
+    if (open) {
+      const nestedMarker = nested ? Option.map(previous, (run) => run.marker) : Option.none()
+      marker = Option.getOrElse(nestedMarker, () =>
+        newEmphasisMarker(
+          Option.isSome(this.closed) ? Option.none() : Option.fromUndefinedOr(this.tail[this.tail.length - 1]),
+          previousEmphasisOfKind(this.closedEmphasis, mark),
+          this.openEmphasis,
+          this.inUniversal
+        )
+      )
+      this.emphasisMarkers.set(mark, marker)
+      this.openEmphasis.push({ mark, marker })
+    } else {
+      marker = this.closeEmphasis(mark, previous)
+    }
+    this.emphasisRun = Option.some({ parent, index, open, marker })
+    return marker.repeat(length)
+  }
+
+  private closeEmphasis(mark: Mark<Sc, any>, previous: Option.Option<EmphasisRun<Sc>>): string {
+    const marker = Option.getOrElse(
+      Option.orElse(Option.fromUndefinedOr(this.emphasisMarkers.get(mark)), () =>
+        Option.map(previous, (run) => run.marker)
+      ),
+      () => "*"
+    )
+    const index = this.openEmphasis.findIndex((entry) => entry.mark.eq(mark))
+    if (index >= 0) {
+      const closed = this.openEmphasis[index]
+      this.openEmphasis.splice(index, 1)
+      if (closed) this.closedEmphasis.push(closed)
+    }
+    return marker
   }
 
   /** Get the markdown string for a given opening or closing mark. */

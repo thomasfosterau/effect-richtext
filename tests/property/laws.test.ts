@@ -62,10 +62,6 @@ const markdownOptions: GenerateOptions = {
   // has no delimiters to carry marks of its own.
   innerOnly: ["hard_break"],
   codeMarksOnTextOnly: true,
-  // The serializer can't yet write emphasis that meets other delimiters
-  // (`*a**[![](x.png)](https://x.org)***`) so that it parses back: these laws
-  // leave it out.
-  excludeMarks: ["em", "strong"],
   attrs: {
     // The parser reads an empty alt as none.
     image: (pick) => ({
