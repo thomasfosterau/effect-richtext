@@ -222,6 +222,7 @@ export default defineConfig({
       {
         files: ["scripts/verify-release-artifact.ts"],
         rules: {
+          "eslint/no-console": "off",
           "effect/avoid-direct-json": "off",
           "effect/avoid-native-fetch": "off",
           "effect/avoid-native-object-helpers": "off",
@@ -233,7 +234,10 @@ export default defineConfig({
           "effect/casting-awareness": "off",
           "effect/imperative-loops": "off",
           "effect/no-length-comparison": "off",
+          "effect/no-runtime-typeof": "off",
+          "effect/no-unsafe-dictionary-type": "off",
           "effect/prefer-arr-match": "off",
+          "effect/prefer-effect-is": "off",
           "effect/prefer-option-over-null": "off",
           "effect/use-command-executor-service": "off",
           "effect/use-console-service": "off",
