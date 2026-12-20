@@ -1,5 +1,11 @@
 # @thomasfosterau/effect-richtext
 
+## 0.9.2
+
+### Patch Changes
+
+- [#275](https://github.com/thomasfosterau/effect-richtext/pull/275) [`a85000b`](https://github.com/thomasfosterau/effect-richtext/commit/a85000bcc6b5fa9b637e770dc0c098164f0faad7) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Round-trip `em` and `strong` marks when their Markdown delimiters meet other emphasis runs, links, images, code spans, or punctuation. Choose flanking-safe delimiters and preserve shared link and code marks across inline boundaries.
+
 ## 0.9.1
 
 ### Patch Changes
