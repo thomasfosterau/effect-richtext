@@ -44,7 +44,7 @@ CI ([ci.yml](../.github/workflows/ci.yml)) runs `vp run ci` on Node `lts`, and `
 
 ## Changesets
 
-Every change to the published package's behaviour carries a changeset (`vp exec changeset`), including doc-comment changes that reach the emitted `.d.ts` (`patch`). Other docs, CI and tooling changes need none. Never version or publish by hand: the Release workflow opens a "chore: version packages" PR, and merging it publishes ([PUBLISHING.md](PUBLISHING.md)).
+Every change to the published package's behaviour carries a changeset (`vp exec changeset`), including doc-comment changes that reach the emitted `.d.ts` (`patch`). Other docs, CI and tooling changes need none. Never version or publish by hand: the Release workflow opens the `chore: version packages` PR, then isolates build/pack, npm OIDC publishing, and tagging in separate jobs. `vp run release:dry-run` shows what a local release would publish; see [PUBLISHING.md](PUBLISHING.md).
 
 A change to the stored JSON of a node or mark this package defines (`SchemaBasic`, `SchemaList`, `/Extensions`' `define…` helpers) is breaking for stored documents, so it ships its migration. Export the `Migration.Rewrite`s for it from the module that defines the node, in a `migrations` record keyed by the release (`export const migrations = { "0.6.0": [Migration.renameNode("code_block", "codeBlock")] }`), test that they turn the old JSON into the new, and say in the changeset which entry consumers fold into their next document version's step.
 
