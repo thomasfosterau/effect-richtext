@@ -1,5 +1,11 @@
 # @thomasfosterau/effect-richtext
 
+## 0.9.1
+
+### Patch Changes
+
+- [#272](https://github.com/thomasfosterau/effect-richtext/pull/272) [`9621efb`](https://github.com/thomasfosterau/effect-richtext/commit/9621efbf3ee53a92d479a10905fa4f3e868c3e09) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Restrict `data:` URLs admitted by URL policies and the stock image schemas to PNG, JPEG, GIF, WebP and AVIF raster images. Reject standalone DOM comment data that could break out of HTML comment serialization, including `--`, leading `>` or `->`, and trailing `-`.
+
 ## 0.9.0
 
 ### Minor Changes
