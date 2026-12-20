@@ -314,4 +314,37 @@ describe("markdown", () => {
     ist(defaultMarkdownSerializer.serializeUnsafe(defaultMarkdownParser.parseUnsafe("0. x")), "0. x"))
 
   it("pads inline code that starts and ends with a space", () => same("`  a  `", doc(p(code(" a ")))))
+
+  it("round-trips emphasis next to other inline delimiters", () => {
+    const linkedImage = () => em(strong(link({ href: "https://x.org" }, img({ src: "x.png", alt: "" }))))
+    const documents = [
+      doc(p(em("a"), linkedImage())),
+      doc(h1(linkedImage(), link({ href: "https://x.org" }, code("# 1")))),
+      doc(p(em(strong(img())), em(br()), em("ba"), linkedImage())),
+      doc(p(em(strong(img())), em("~."), em(strong(link({ href: "https://x.org" }, code("a")))))),
+      doc(p(em(link({ href: "x(1)" }, "a~~`b")), "a[a_<"))
+    ]
+    documents.forEach((document) => {
+      const text = defaultMarkdownSerializer.serializeUnsafe(document)
+      const parsed = defaultMarkdownParser.parseUnsafe(text)
+      ist(parsed.toString(), document.toString())
+      ist(defaultMarkdownSerializer.serializeUnsafe(parsed), text)
+    })
+  })
+
+  it("round-trips emphasis next to punctuation and parsed delimiter runs", () => {
+    const documents: Array<Node<any>> = [
+      doc(p(em(img()), "b1")),
+      doc(p("a", em("!"))),
+      ...["#### *[alt](x.png)**", "*a**[[](x.png)](https://x.org)***"].map((source) =>
+        defaultMarkdownParser.parseUnsafe(source)
+      )
+    ]
+    documents.forEach((document) => {
+      const text = defaultMarkdownSerializer.serializeUnsafe(document)
+      const parsed = defaultMarkdownParser.parseUnsafe(text)
+      ist(parsed.toString(), document.toString())
+      ist(defaultMarkdownSerializer.serializeUnsafe(parsed), text)
+    })
+  })
 })
