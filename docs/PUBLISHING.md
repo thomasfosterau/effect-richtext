@@ -16,7 +16,28 @@ Releases use [Changesets](https://github.com/changesets/changesets) and npm [tru
 ## One-time setup
 
 1. **Settings → Actions → General**: allow GitHub Actions to create pull requests.
-2. **Bootstrap the package**: a trusted publisher needs an existing package, so publish the first version by hand from a clean `trunk`: `vp install --frozen-lockfile`, `vp run release:dry-run`, then `vp run release`, then `git push origin --tags`.
+2. For a package not yet on npm, follow **First publish / new package** below.
 3. **npm → package → Settings → Trusted Publisher**: GitHub Actions, `thomasfosterau/effect-richtext`, workflow `release.yml`, environment `release`. Remove any automation tokens.
 4. **Settings → Environments → `release`**: deployments from `trunk` only; the owner as a required reviewer.
 5. **Protect `trunk`**: require PRs and the `ci (node lts)` and `ci (node latest)` checks.
+
+## First publish / new package
+
+npm can attach a Trusted Publisher only to a package that already exists. Check out the Version Packages PR head and confirm which package versions are absent from npm. Use the repository-pinned pnpm through `vp` for installation, building and packing; use the npm CLI only for login, tarball publication and logout. Publish **only the unpublished package(s)**. Do not use the release task for this manual step: it can publish other unpublished packages and create local tags.
+
+```sh
+vp install --frozen-lockfile
+vp run build
+PACK_DIR="$PWD/.first-publish"
+mkdir -p "$PACK_DIR"
+vp pm pack --pack-destination "$PACK_DIR"
+npm login
+npm publish "$PACK_DIR/<tarball>" --access public
+npm logout
+```
+
+Replace `<tarball>` with the filename printed by `vp pm pack`. Run these commands only while `@thomasfosterau/effect-richtext` at the Version Packages PR version is absent from npm; never republish a version already on npm.
+
+Do not push local tags, including with `git push origin --tags`. After the Version Packages PR merges, the release workflow skips versions already on npm and creates the tags and GitHub releases.
+
+After the first publish creates the npm package, configure its Trusted Publisher on npmjs.com for GitHub Actions: repository `thomasfosterau/effect-richtext`, workflow `release.yml`, environment `release`. Under **Allowed actions**, enable **Allow `npm publish` / Direct publishing**. npm defaults new Trusted Publishers to staged publishing only; without this setting, the release workflow fails with `403 OIDC permission denied for this action`. Configure the Trusted Publisher within 2 days of running the release workflow so it does not expire; a new unused binding expires after 2 days.
