@@ -21,13 +21,13 @@ export const linkUrlSchemes: ReadonlyArray<string> = ["http", "https", "mailto"]
  */
 export const imageUrlSchemes: ReadonlyArray<string> = ["http", "https", "data"]
 
-const safeDataImageMimeTypes: ReadonlyArray<string> = [
+const safeDataImageMimeTypes: ReadonlySet<string> = new Set([
   "image/png",
   "image/jpeg",
   "image/gif",
   "image/webp",
   "image/avif"
-]
+])
 
 /**
  * Options for `isSafeUrl`.
@@ -77,5 +77,5 @@ export const isSafeUrl = (url: string, policy: UrlPolicy = {}): boolean => {
   const name = schemeOf(url)
   if (Option.isNone(name)) return true
   if (!(policy.allowedSchemes ?? linkUrlSchemes).includes(name.value)) return false
-  return name.value !== "data" || safeDataImageMimeTypes.includes(Option.getOrElse(dataMimeTypeOf(url), () => ""))
+  return name.value !== "data" || safeDataImageMimeTypes.has(Option.getOrElse(dataMimeTypeOf(url), () => ""))
 }
