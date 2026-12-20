@@ -54,13 +54,13 @@ jobs:
         run: |
           case "$EVENT" in
             pull_request)
-              gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[].filename' > "$RUNNER_TEMP/changed"
+              gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/changed"
               ;;
             push)
               if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
                 echo "*" > "$RUNNER_TEMP/changed"
               else
-                gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq '.files[].filename' > "$RUNNER_TEMP/changed"
+                gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq '.files[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/changed"
               fi
               ;;
             *)
@@ -77,7 +77,7 @@ jobs:
             grep -qE "^(\*|\.github/workflows/native\.yml|$1)$" "$RUNNER_TEMP/changed" && echo true || echo false
           }
           {
-            echo "fixtures=$(matches 'native/fixtures/.*|src/.*|tests/native/.*|tests/transform/.*|package\.json|pnpm-lock\.yaml|vite\.config\.ts')"
+            echo "fixtures=$(matches 'native/fixtures/.*|src/.*|tests/.*|package\.json|pnpm-lock\.yaml|vite\.config\.ts')"
             echo "swift=$(matches 'native/fixtures/.*|native/swift/.*|Package\.swift|\.swift-version')"
             echo "kotlin=$(matches 'native/fixtures/.*|native/kotlin/.*')"
             echo "dotnet=$(matches 'native/fixtures/.*|native/windows/.*')"
@@ -251,8 +251,8 @@ jobs:
 
   native:
     name: native
-    # Reports on every run, so the ruleset can require it: a job skipped by
-    # its `if:` counts as passed, a failed or cancelled one fails the gate.
+    # Reports on every run, so the ruleset can require it. Skipped path-filtered
+    # jobs pass; empty, failed, cancelled, or unexpected results fail the gate.
     if: always()
     needs: [changes, fixtures, swift-macos, swift-linux, kotlin, dotnet]
     runs-on: ubuntu-26.04
@@ -263,6 +263,10 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "$RESULTS"
-          case " $RESULTS " in
-            *" failure "*|*" cancelled "*) exit 1 ;;
-          esac
+          [ -n "$RESULTS" ] || exit 1
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) exit 1 ;;
+            esac
+          done
