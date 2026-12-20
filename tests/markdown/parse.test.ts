@@ -29,6 +29,8 @@ const roundTrip = (document: Node<any>) =>
 
 const image = (alt: string) => schema.nodeUnsafe("image", { src: "x", alt })
 
+const linkedImage = () => em(strong(link({ href: "https://x.org" }, img({ src: "x.png", alt: "" }))))
+
 const h = (level: number, text: string) => schema.nodeUnsafe("heading", { level }, [schema.textUnsafe(text)])
 
 describe("markdown", () => {
@@ -316,7 +318,6 @@ describe("markdown", () => {
   it("pads inline code that starts and ends with a space", () => same("`  a  `", doc(p(code(" a ")))))
 
   it("round-trips emphasis next to other inline delimiters", () => {
-    const linkedImage = () => em(strong(link({ href: "https://x.org" }, img({ src: "x.png", alt: "" }))))
     const documents = [
       doc(p(em("a"), linkedImage())),
       doc(h1(linkedImage(), link({ href: "https://x.org" }, code("# 1")))),

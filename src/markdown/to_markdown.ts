@@ -380,7 +380,7 @@ const charEdgeClass = (char: Option.Option<string>): EdgeClass =>
   Option.match(char, {
     onNone: () => "space",
     onSome: (value) =>
-      /^\s$/u.test(value) ? "space" : /^[!-\/\:-@\[-`{-~]$/.test(value) || /^\p{P}$/u.test(value) ? "punct" : "word"
+      /^\s$/u.test(value) ? "space" : /^[!-/:-@[-`{-~]$/.test(value) || /^\p{P}$/u.test(value) ? "punct" : "word"
   })
 
 const nodeEdgeClass = (node: Node<any, any>, start: boolean, other?: Node<any, any>): EdgeClass => {
@@ -473,7 +473,9 @@ const groupInlineText = <Sc extends AnySchema>(parent: Node<Sc, any>): Node<Sc, 
   return children.length === parent.childCount ? parent : parent.type.createUnsafe(parent.attrs, children, parent.marks)
 }
 
-const encodeEntities = (text: string): string => Array.from(text, (char) => `&#${char.codePointAt(0) ?? 0};`).join("")
+const numericEntity = (char: string): string => `&#${char.codePointAt(0) ?? 0};`
+
+const encodeEntities = (text: string): string => Array.from(text, numericEntity).join("")
 
 const moveMarkToFront = (
   marks: ReadonlyArray<Mark<any, any>>,
@@ -498,6 +500,11 @@ const keepCodeInnermost = <Sc extends AnySchema>(
 ): ReadonlyArray<Mark<Sc, any>> =>
   noEsc && Option.isSome(inner) ? marks.filter((mark) => !mark.eq(inner.value)).concat(inner.value) : marks
 
+interface BufferedTransition<Sc extends AnySchema> {
+  readonly marks: ReadonlyArray<Mark<Sc, any>>
+  readonly keep: number
+}
+
 const bufferTransition = <Sc extends AnySchema>(
   marks: ReadonlyArray<Mark<Sc, any>>,
   active: ReadonlyArray<Mark<Sc, any>>,
@@ -507,7 +514,7 @@ const bufferTransition = <Sc extends AnySchema>(
   node: Option.Option<Node<Sc, any>>,
   closed: boolean,
   tail: string
-): { readonly marks: ReadonlyArray<Mark<Sc, any>>; readonly keep: number } => {
+): BufferedTransition<Sc> => {
   const previousEdge = closed ? "space" : charEdgeClass(Arr.last(Array.from(tail)))
   const nextEdge = Option.map(node, (n) => nodeEdgeClass(n, true))
   if (
@@ -1331,10 +1338,10 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
     if (this.options.escapeExtraCharacters) str = str.replace(this.options.escapeExtraCharacters, "\\$&")
     if (entityStart || entityEnd) {
       const chars = Array.from(str)
-      const entity = (char: string) => `&#${char.codePointAt(0) ?? 0};`
-      if (chars.length === 1 && entityStart && entityEnd) return entity(chars[0] ?? "")
-      if (entityStart && Arr.isArrayNonEmpty(chars)) chars[0] = entity(chars[0] ?? "")
-      if (entityEnd && Arr.isArrayNonEmpty(chars)) chars[chars.length - 1] = entity(chars[chars.length - 1] ?? "")
+      if (chars.length === 1 && entityStart && entityEnd) return numericEntity(chars[0] ?? "")
+      if (entityStart && Arr.isArrayNonEmpty(chars)) chars[0] = numericEntity(chars[0] ?? "")
+      if (entityEnd && Arr.isArrayNonEmpty(chars))
+        chars[chars.length - 1] = numericEntity(chars[chars.length - 1] ?? "")
       str = chars.join("")
     }
     return str
