@@ -219,6 +219,29 @@ export default defineConfig({
       "jsdoc/check-tag-names": ["error", { definedTags: ["category"] }]
     },
     overrides: [
+      {
+        files: ["scripts/verify-release-artifact.ts"],
+        rules: {
+          "effect/avoid-direct-json": "off",
+          "effect/avoid-native-fetch": "off",
+          "effect/avoid-native-object-helpers": "off",
+          "effect/avoid-node-imports": "off",
+          "effect/avoid-process-env": "off",
+          "effect/avoid-sync-fs": "off",
+          "effect/avoid-try-catch": "off",
+          "effect/avoid-untagged-errors": "off",
+          "effect/casting-awareness": "off",
+          "effect/imperative-loops": "off",
+          "effect/no-length-comparison": "off",
+          "effect/prefer-arr-match": "off",
+          "effect/prefer-option-over-null": "off",
+          "effect/use-command-executor-service": "off",
+          "effect/use-console-service": "off",
+          "effect/use-filesystem-service": "off",
+          "effect/use-path-service": "off",
+          "typescript/no-unsafe-type-assertion": "off"
+        }
+      },
       // The ported ProseMirror suites keep their helpers' short names (`apply`,
       // `t`, `split`, …), so those count as assertions only in these files.
       {
@@ -856,6 +879,10 @@ export default defineConfig({
       release: {
         command: ["vp pm publish -r --access public --no-git-checks -- --ignore-scripts", "changeset git-tag"],
         dependsOn: ["build"],
+        cache: false
+      },
+      "release:tag": {
+        command: "changeset git-tag",
         cache: false
       },
       // What `release` would publish, without publishing or tagging.

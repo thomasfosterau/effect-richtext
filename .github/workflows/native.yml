@@ -143,7 +143,7 @@ jobs:
     if: needs.changes.outputs.swift == 'true'
     runs-on: ubuntu-26.04
     # The official image of the Swift in .swift-version.
-    container: swift:6.3.3-noble
+    container: swift:6.3.3-noble@sha256:d537278870c89bf370127584b7953f11885b9255b64970e681f7473a7cebfbc6
     timeout-minutes: 20
     permissions:
       contents: read
