@@ -6,7 +6,7 @@ import {
   defaultMarkdownSerializer,
   schema as markdownSchema
 } from "@thomasfosterau/effect-richtext/Markdown"
-import { DocSchema, isSafeUrl, linkUrlSchemes } from "@thomasfosterau/effect-richtext/Model"
+import { DocSchema, imageUrlSchemes, isSafeUrl, linkUrlSchemes } from "@thomasfosterau/effect-richtext/Model"
 import { linkSpec, marks, nodes, schema } from "@thomasfosterau/effect-richtext/SchemaBasic"
 import { schema as compatSchema } from "@thomasfosterau/effect-richtext/compat/schema-basic"
 import { DOMParser as CompatDOMParser } from "@thomasfosterau/effect-richtext/compat/model"
@@ -57,6 +57,22 @@ describe("isSafeUrl", () => {
     assert.isTrue(isSafeUrl("tel:1", { allowedSchemes: [...linkUrlSchemes, "tel"] }))
     assert.isFalse(isSafeUrl("https://x", { allowedSchemes: ["tel"] }))
   })
+
+  it("admits only safe raster data URL media types", () => {
+    const accepted = ["png", "jpeg", "gif", "webp", "avif"].map((type) => `data:image/${type};base64,AAAA`)
+    accepted.forEach((url) => assert.isTrue(isSafeUrl(url, { allowedSchemes: imageUrlSchemes }), url))
+    assert.isTrue(isSafeUrl(" \tDaTa:IMAGE/PNG;charset=utf-8;base64,AAAA", { allowedSchemes: imageUrlSchemes }))
+
+    const rejected = [
+      "data:image/svg+xml;base64,PHN2Zz4=",
+      "data:text/html;base64,PHNjcmlwdD4=",
+      "data:image/jpg;base64,AAAA",
+      "data:;base64,AAAA",
+      "da\tta:image/svg+xml;base64,PHN2Zz4=",
+      "data:image/png;base64"
+    ]
+    rejected.forEach((url) => assert.isFalse(isSafeUrl(url, { allowedSchemes: imageUrlSchemes }), url))
+  })
 })
 
 describe("the stock schemas' URL policy", () => {
@@ -70,9 +86,17 @@ describe("the stock schemas' URL policy", () => {
     })
   })
 
-  it("keeps data: images", () => {
-    const parsed = Html.fromHTMLUnsafe(schema, '<p><img src="data:image/png;base64,AA=="></p>')
-    ist(parsed.toString(), "doc(paragraph(image))")
+  it("keeps safe raster data: images and drops other media types", () => {
+    ;[{}, { document: standalone }].forEach((options) => {
+      ;["png", "jpeg", "gif", "webp", "avif"].forEach((type) => {
+        const parsed = Html.fromHTMLUnsafe(schema, `<p><img src="data:image/${type};base64,AA=="></p>`, options)
+        ist(parsed.toString(), "doc(paragraph(image))")
+      })
+      ;["data:image/svg+xml;base64,PHN2Zz4=", "data:text/html;base64,PHNjcmlwdD4="].forEach((src) => {
+        const parsed = Html.fromHTMLUnsafe(schema, `<p><img src="${src}"></p>`, options)
+        ist(parsed.toString(), "doc(paragraph)")
+      })
+    })
   })
 
   it("leaves an unsafe URL out when rendering a stored document", () => {

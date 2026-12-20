@@ -1,5 +1,6 @@
+import * as HashSet from "effect/HashSet"
 import * as Option from "effect/Option"
-import { schemeOf } from "../internal/url.ts"
+import { dataMimeTypeOf, schemeOf } from "../internal/url.ts"
 
 /**
  * The URL schemes that `isSafeUrl` admits by default, and the stock
@@ -13,13 +14,15 @@ export const linkUrlSchemes: ReadonlyArray<string> = ["http", "https", "mailto"]
 
 /**
  * The URL schemes the stock schemas admit in an image's `src`: `http`,
- * `https` and `data` (an `<img>` runs no script, whatever its `data:`
- * media type).
+ * `https` and `data`. Data URLs are limited to PNG, JPEG, GIF, WebP and
+ * AVIF raster images.
  *
  * @since 0.7.0
  * @category urls
  */
 export const imageUrlSchemes: ReadonlyArray<string> = ["http", "https", "data"]
+
+const safeDataImageMimeTypes = HashSet.make("image/png", "image/jpeg", "image/gif", "image/webp", "image/avif")
 
 /**
  * Options for `isSafeUrl`.
@@ -31,8 +34,9 @@ export interface UrlPolicy {
   /**
    * The schemes to admit, lowercase and without the colon. Replaces
    * the default (`linkUrlSchemes`), so pass `[...linkUrlSchemes, "tel"]`
-   * to widen it. Admitting `javascript`, `vbscript` or `data` in a link lets a
-   * document run script when the link is followed.
+   * to widen it. Admitting `javascript` or `vbscript` in a link lets a
+   * document run script when the link is followed. Data URLs are limited to
+   * safe raster image media types.
    */
   readonly allowedSchemes?: ReadonlyArray<string>
 }
@@ -42,7 +46,9 @@ export interface UrlPolicy {
  * path, query or fragment), or its scheme is one of the allowed schemes
  * (`linkUrlSchemes` unless `policy.allowedSchemes` says otherwise).
  * The scheme is read the way a browser reads it, so `" JaVa\tscript:"`
- * is a `javascript:` URL.
+ * is a `javascript:` URL. An admitted `data:` URL must have a PNG, JPEG, GIF,
+ * WebP or AVIF image media type; other media types and malformed data URLs
+ * are refused.
  *
  * The stock schemas (`SchemaBasic`, `compat/schema-basic` and the
  * Markdown schema) check link and image URLs with it when parsing and
@@ -64,5 +70,13 @@ export interface UrlPolicy {
  */
 export const isSafeUrl = (url: string, policy: UrlPolicy = {}): boolean => {
   const name = schemeOf(url)
-  return Option.isNone(name) || (policy.allowedSchemes ?? linkUrlSchemes).includes(name.value)
+  if (Option.isNone(name)) return true
+  if (!(policy.allowedSchemes ?? linkUrlSchemes).includes(name.value)) return false
+  return (
+    name.value !== "data" ||
+    HashSet.has(
+      safeDataImageMimeTypes,
+      Option.getOrElse(dataMimeTypeOf(url), () => "")
+    )
+  )
 }

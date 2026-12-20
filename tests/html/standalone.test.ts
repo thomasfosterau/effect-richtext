@@ -86,6 +86,26 @@ describe("makeDocument", () => {
     ist(Html.fromHTMLUnsafe(schema, "<p><!-->a<!--->b<!-- c -->d</p>", { document: standalone }), doc(p("abd")), eq)
   })
 
+  it("rejects comment data that could break out during serialization", () => {
+    const div = standalone.createElement("div")
+    const invalid = [
+      "two--dashes",
+      "--><img src=x onerror=alert(1)>",
+      "><img src=x onerror=alert(1)>",
+      "-><img src=x onerror=alert(1)>",
+      "trailing-"
+    ]
+    invalid.forEach((data) => {
+      div.replaceChildren(standalone.createComment(data))
+      ist(
+        thrownName(() => div.innerHTML),
+        "InvalidCharacterError"
+      )
+    })
+    div.replaceChildren(standalone.createComment(" ordinary comment "))
+    ist(div.innerHTML, "<!-- ordinary comment -->")
+  })
+
   it("reads malformed integer attributes leniently", () => {
     const parsed = Html.fromHTMLUnsafe(
       schema,
