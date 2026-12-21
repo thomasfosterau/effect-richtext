@@ -5,17 +5,24 @@ catalogMode: strict
 catalog:
   "@changesets/changelog-github": ^1.0.1
   "@changesets/cli": ^3.0.3
-  "@effect/docgen": ^4.1.6
+  "@effect/docgen": ^4.2.1
   "@effect/language-service": ^0.87.5
   # For tests/bench/run.ts's child processes. Same version as `effect`.
-  "@effect/platform-node": 4.1.6
+  "@effect/platform-node": 4.2.1
   # `effect-tsgo patch` (in `prepare`) supports only the TypeScript, oxlint and
   # tsrs versions in the `components` table of
   # node_modules/@effect/tsgo/dist/effect-tsgo.cjs, and fails `pnpm install`
   # on any other: move it with `@typescript/native` and `vite-plus`.
   "@effect/tsgo": 0.73.4
-  "@effect/vitest": 4.1.6
+  # With effect-platform-browser, for the /Annotation tests: selectors made
+  # from the rendered page. Same version as `effect`.
+  "@effect/platform-browser": 4.2.1
+  "@effect/vitest": 4.2.1
   "@enfect/oxlint": 0.10.0
+  # /Annotation only: Web Annotation selectors and anchoring.
+  "@thomasfosterau/effect-ext": ^0.13.0
+  # The /Annotation tests check against its TextSelection (the rendered page).
+  "@thomasfosterau/effect-platform-browser": ^0.13.0
   # Consumers of the prosemirror-* packages, for the conformance suite
   # (tests/conformance), which aliases those packages to the compat facade.
   "@prosekit/basic": ^0.9.15
@@ -31,7 +38,7 @@ catalog:
   # Both peer on the exact `vitest` version.
   "@vitest/browser-playwright": 5.1.1
   "@vitest/coverage-istanbul": 5.1.1
-  effect: 4.1.6
+  effect: 4.2.1
   # HTML entity decoding for /Html's DOM-free parser; markdown-it depends on it too.
   entities: ^8.1.0
   fallow: 3.48.0
@@ -69,6 +76,8 @@ catalogs:
     effect: ^4.0.0
     # /Svelte only: attachments (5.29) and `createSubscriber` (5.7).
     svelte: ^5.29.0
+    # /Annotation only: `TextAnchor` (0.11), which needs effect ^4.2.
+    "@thomasfosterau/effect-ext": ^0.13.0
 
 overrides:
   # Two copies of `effect` break Context / Layer / Schema identity.

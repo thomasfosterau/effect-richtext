@@ -14,6 +14,7 @@ const srcDir = new URL("./src/", import.meta.url).pathname
  */
 const entries = [
   "index",
+  "Annotation",
   "Autocomplete",
   "BlockId",
   "CodeHighlight",

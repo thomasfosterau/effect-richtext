@@ -16,7 +16,13 @@ describe("package root", () => {
   it("leaves out only the modules that register state on import or need an optional peer", () => {
     const names = Arr.map(modules, (key) => key.slice(2))
     const missing = Arr.difference(names, R.keys(Root))
-    assert.deepStrictEqual(Arr.sort(missing, Order.String), ["GapCursor", "Svelte", "Tables", "TestBuilder"])
+    assert.deepStrictEqual(Arr.sort(missing, Order.String), [
+      "Annotation",
+      "GapCursor",
+      "Svelte",
+      "Tables",
+      "TestBuilder"
+    ])
   })
 })
 
@@ -26,6 +32,7 @@ describe("exports map", () => {
     const aliased = Arr.filter(deprecated, (key) => key !== "./package.json")
     // Modules added after 0.2 have no lowercase alias.
     const newer = [
+      "./Annotation",
       "./Autocomplete",
       "./BlockId",
       "./CodeHighlight",

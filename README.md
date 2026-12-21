@@ -50,6 +50,7 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 | `/Model`, `/Transform`, `/State`, `/View`, `/ViewCss` | prosemirror-model, -transform, -state, -view (and its stylesheet) |
 | `/Keymap`, `/Commands`, `/History`, `/InputRules` | the matching prosemirror-\* package |
 | `/GapCursor`, `/DropCursor`, `/Placeholder` | cursors and placeholder decorations |
+| `/Annotation` | W3C Web Annotation selectors: describe a range, anchor it again after edits, keep it mapped, draw highlights; needs the optional `@thomasfosterau/effect-ext` peer |
 | `/BlockId` | stable block ids that survive edits, splits and merges, for links to a block |
 | `/CodeHighlight` | syntax highlighting for code blocks: a pluggable highlighter, small built-in grammars, editor decorations and highlighted HTML |
 | `/Embed` | transclusions (another document, or a block of one) and link cards, resolved by a host resolver, with placeholders, fallbacks and cycle refusal |

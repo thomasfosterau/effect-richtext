@@ -2,6 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
   "entry": [
     "src/index.ts",
+    "src/Annotation.ts",
     "src/Autocomplete.ts",
     "src/BlockId.ts",
     "src/CodeHighlight.ts",
@@ -189,6 +190,10 @@
         "patterns": ["src/Reactive.ts", "src/reactive/**"]
       },
       {
+        "name": "annotation",
+        "patterns": ["src/Annotation.ts", "src/annotation/**"]
+      },
+      {
         "name": "svelte",
         "patterns": ["src/Svelte.ts", "src/svelte/**"]
       },
@@ -319,6 +324,10 @@
         "allow": ["internal", "model", "state", "view"]
       },
       {
+        "from": "annotation",
+        "allow": ["block-id", "internal", "model", "state", "transform", "view"]
+      },
+      {
         "from": "svelte",
         "allow": ["internal", "model", "state", "view"]
       },
@@ -389,6 +398,7 @@
       {
         "from": "tests",
         "allow": [
+          "annotation",
           "autocomplete",
           "block-id",
           "code-highlight",

@@ -42,6 +42,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./Annotation": {
+      "types": "./dist/Annotation.d.ts",
+      "default": "./dist/Annotation.js"
+    },
     "./Autocomplete": {
       "types": "./dist/Autocomplete.d.ts",
       "default": "./dist/Autocomplete.js"
@@ -293,6 +297,7 @@
     "@changesets/cli": "catalog:",
     "@effect/docgen": "catalog:",
     "@effect/language-service": "catalog:",
+    "@effect/platform-browser": "catalog:",
     "@effect/platform-node": "catalog:",
     "@effect/tsgo": "catalog:",
     "@effect/vitest": "catalog:",
@@ -301,6 +306,8 @@
     "@prosekit/core": "catalog:",
     "@prosekit/extensions": "catalog:",
     "@sveltejs/vite-plugin-svelte": "catalog:",
+    "@thomasfosterau/effect-ext": "catalog:",
+    "@thomasfosterau/effect-platform-browser": "catalog:",
     "@tiptap/core": "catalog:",
     "@tiptap/extensions": "catalog:",
     "@tiptap/pm": "catalog:",
@@ -330,10 +337,14 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
+    "@thomasfosterau/effect-ext": "catalog:peers",
     "effect": "catalog:peers",
     "svelte": "catalog:peers"
   },
   "peerDependenciesMeta": {
+    "@thomasfosterau/effect-ext": {
+      "optional": true
+    },
     "svelte": {
       "optional": true
     }
