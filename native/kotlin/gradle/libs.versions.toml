@@ -1,8 +1,8 @@
 [versions]
 kotlin = "2.5.0"
 compose-multiplatform = "1.13.0"
-android-gradle-plugin = "9.5.0"
-kotlinx-serialization = "1.10.0"
+android-gradle-plugin = "9.5.3"
+kotlinx-serialization = "1.13.0"
 
 [libraries]
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
