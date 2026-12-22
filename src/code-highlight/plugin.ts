@@ -138,8 +138,8 @@ const isAttrs = (value: unknown): value is DomAttrs =>
   P.isObject(value) && !Array.isArray(value) && !P.hasProperty(value, "nodeType")
 
 const withClass = (attrs: DomAttrs, className: string) => {
-  const existing = Option.filter(Option.fromNullishOr(attrs.class), Str.isNonEmpty)
-  return { ...attrs, class: Option.match(existing, { onNone: () => className, onSome: (c) => `${c} ${className}` }) }
+  const existing = Arr.filter((attrs.class ?? "").split(/\s+/), Str.isNonEmpty)
+  return { ...attrs, class: Arr.join(Arr.dedupe([...existing, className]), " ") }
 }
 
 const spans = (text: string, tokens: ReadonlyArray<Token>): ReadonlyArray<DOMOutputSpec> => {

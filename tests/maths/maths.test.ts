@@ -237,6 +237,16 @@ describe("documents", () => {
       const parsed = yield* parser.parse("$$x^2$$\n\nIt costs $5 and $10, or $x$.")
       effectAssert.strictEqual(parsed.childUnsafe(0).type.name, "math_block")
       effectAssert.strictEqual(parsed.childUnsafe(1).childCount, 3)
+      effectAssert.strictEqual(parsed.childUnsafe(1).childUnsafe(0).textContent, "It costs $5 and $10, or ")
+      effectAssert.deepStrictEqual(mathOf(parsed.childUnsafe(1).childUnsafe(1)), parseTexUnsafe("x"))
+    })
+  )
+
+  it.effect("keeps an escaped $ inside maths", () =>
+    Effect.gen(function* () {
+      const parsed = yield* parser.parse("$\\text{a \\$ b}$")
+      effectAssert.strictEqual(parsed.childUnsafe(0).childCount, 1)
+      effectAssert.deepStrictEqual(mathOf(parsed.childUnsafe(0).childUnsafe(0)), parseTexUnsafe("\\text{a \\$ b}"))
     })
   )
 })

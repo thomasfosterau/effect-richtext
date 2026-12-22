@@ -68,25 +68,27 @@ export const mathBlockSpec = nodeSpec({
  */
 export const mathNodes = { math_inline: mathInlineSpec, math_block: mathBlockSpec }
 
+// Whether an odd number of backslashes precedes the character at `pos`.
+const isEscaped = (src: string, pos: number): boolean => {
+  let start = pos
+  // oxlint-disable-next-line effect/imperative-loops -- counting escapes before the `$`
+  while (src.charAt(start - 1) === "\\") start--
+  return (pos - start) % 2 === 1
+}
+
 // `$…$`: the opening `$` is not followed by a space, the closing one not
-// preceded by a space nor followed by a digit, so prices stay text.
+// preceded by a space nor followed by a digit, so prices stay text. Only the
+// next `$` can close: scanning past it would join a price to later maths.
 const inlineMath = (state: StateInline, silent: boolean): boolean => {
   const src = state.src
   const start = state.pos
   if (src.charCodeAt(start) !== 0x24 || src.charCodeAt(start + 1) === 0x24) return false
   if (/\s/.test(src.charAt(start + 1)) || start + 1 >= state.posMax) return false
-  let end = start + 1
+  let end = src.indexOf("$", start + 1)
   // oxlint-disable-next-line effect/imperative-loops -- a markdown-it rule scans its source
-  while (end < state.posMax) {
-    end = src.indexOf("$", end)
-    if (end < 0 || end >= state.posMax) return false
-    let backslashes = 0
-    // oxlint-disable-next-line effect/imperative-loops -- counting escapes before the `$`
-    while (src.charAt(end - 1 - backslashes) === "\\") backslashes++
-    if (backslashes % 2 === 0 && !/\s/.test(src.charAt(end - 1)) && !/\d/.test(src.charAt(end + 1))) break
-    end++
-  }
-  if (end >= state.posMax) return false
+  while (end >= 0 && isEscaped(src, end)) end = src.indexOf("$", end + 1)
+  if (end < 0 || end >= state.posMax) return false
+  if (/\s/.test(src.charAt(end - 1)) || /\d/.test(src.charAt(end + 1))) return false
   if (!silent) {
     const token = state.push("math_inline", "math", 0)
     token.markup = "$"
