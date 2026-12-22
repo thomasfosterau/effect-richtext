@@ -1,5 +1,15 @@
 # @thomasfosterau/effect-richtext
 
+## 0.10.0
+
+### Minor Changes
+
+- [#279](https://github.com/thomasfosterau/effect-richtext/pull/279) [`06e0c60`](https://github.com/thomasfosterau/effect-richtext/commit/06e0c609ed57ee4dc6cf0667bcb99c17661ec877) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Add `/Annotation`: W3C Web Annotation selectors for document ranges. `describe` turns a range into a quote, a position and, for blocks with ids, fragment selectors; `anchor` finds them again after edits, following a block when it moves and falling back to fuzzy text matching. Selectors made from the rendered page with effect-platform-browser's `TextSelection` anchor in the document and the other way round. `mapRange` keeps a range in step with transactions, and the `highlights` plugin draws and maps annotation highlights. Needs the new optional peer `@thomasfosterau/effect-ext` (^0.13.0), which needs `effect` ^4.2.
+
+### Patch Changes
+
+- [#282](https://github.com/thomasfosterau/effect-richtext/pull/282) [`445a538`](https://github.com/thomasfosterau/effect-richtext/commit/445a538eff79135a580617ff16e32e0a33530699) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Markdown: a price no longer joins later maths, so in `From $5 to $10, $x^2$` only `x^2` is maths. Highlighted code: `highlightSerializer` no longer repeats a `language-*` class the base serializer already wrote.
+
 ## 0.9.2
 
 ### Patch Changes
