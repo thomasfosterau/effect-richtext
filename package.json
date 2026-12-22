@@ -293,6 +293,8 @@
     "w3c-keyname": "catalog:"
   },
   "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@alchemy.run/github": "catalog:",
     "@changesets/changelog-github": "catalog:",
     "@changesets/cli": "catalog:",
     "@effect/docgen": "catalog:",
@@ -306,6 +308,7 @@
     "@prosekit/core": "catalog:",
     "@prosekit/extensions": "catalog:",
     "@sveltejs/vite-plugin-svelte": "catalog:",
+    "@thomasfosterau/alchemy-github": "catalog:",
     "@thomasfosterau/effect-ext": "catalog:",
     "@thomasfosterau/effect-platform-browser": "catalog:",
     "@tiptap/core": "catalog:",
@@ -316,6 +319,7 @@
     "@typescript/native": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-istanbul": "catalog:",
+    "alchemy": "catalog:",
     "effect": "catalog:",
     "fallow": "catalog:",
     "happy-dom": "catalog:",

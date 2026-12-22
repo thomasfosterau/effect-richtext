@@ -36,3 +36,6 @@ __screenshots__/
 # Swift Package Manager build output (Package.swift).
 .build/
 .swiftpm/
+
+# Alchemy's local cache (alchemy.run.ts).
+.alchemy/
