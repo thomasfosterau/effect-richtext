@@ -265,6 +265,25 @@ describe("HTML", () => {
     )
   })
 
+  it("writes a language class the base serializer already writes once", () => {
+    const classed = DocSchema.makeUnsafe({
+      nodes: {
+        doc: { content: Content.oneOrMore("code_block") },
+        code_block: {
+          ...codeBlockSpec,
+          toDOM: (node: Node<any, any>) => ["pre", ["code", { class: `code language-${node.attrs.language}` }, 0]]
+        },
+        text: {}
+      }
+    })
+    const doc = classed.nodes.doc.createUnsafe(undefined, [
+      classed.nodes.code_block.createUnsafe({ language: "json" }, classed.textUnsafe("1"))
+    ])
+    expect(toHTML(doc, { serializer: highlightSerializer(classed, highlighter), document })).toBe(
+      '<pre><code class="code language-json"><span class="tok-number">1</span></code></pre>'
+    )
+  })
+
   it("round-trips through HTML", () => {
     const doc = docOf(code("ts", "let a = 1"))
     expect(fromHTMLUnsafe(schema, toHTML(doc, { serializer, document }), { document }).eq(doc)).toBe(true)
