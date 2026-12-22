@@ -17,5 +17,5 @@
     "noUnusedParameters": false,
     "noImplicitOverride": false
   },
-  "include": ["src", "tests", "vite.config.ts"]
+  "include": ["alchemy.run.ts", "src", "tests", "vite.config.ts"]
 }

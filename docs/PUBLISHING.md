@@ -18,8 +18,16 @@ Releases use [Changesets](https://github.com/changesets/changesets) and npm [tru
 1. **Settings → Actions → General**: allow GitHub Actions to create pull requests.
 2. For a package not yet on npm, follow **First publish / new package** below.
 3. **npm → package → Settings → Trusted Publisher**: GitHub Actions, `thomasfosterau/effect-richtext`, workflow `release.yml`, environment `release`. Remove any automation tokens.
-4. **Settings → Environments → `release`**: deployments from `trunk` only; the owner as a required reviewer.
-5. **Protect `trunk`**: require PRs and the `ci (node lts)` and `ci (node latest)` checks.
+4. Deploy [`alchemy.run.ts`](../alchemy.run.ts) for the `release` environment, the rulesets and the security settings (below).
+
+[`alchemy.run.ts`](../alchemy.run.ts) declares the `release` environment (deployments from `trunk` only, the owner as a required reviewer), the `trunk` and release-tag rulesets, immutable releases, Dependabot alerts, private vulnerability reporting and secret scanning with push protection. The owner runs it, never CI or an agent:
+
+```sh
+vp run github:plan     # what differs from the live settings
+vp run github:deploy   # applies it
+```
+
+Both need a `GITHUB_TOKEN` with admin access to this repository, and `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for the state store, from the environment or an untracked `.env`. A later plan shows any setting changed by hand.
 
 ## First publish / new package
 
