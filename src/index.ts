@@ -104,6 +104,13 @@ export * as Native from "./Native.ts"
 export * as BlockId from "./BlockId.ts"
 
 /**
+ * Tracked changes, ported from `prosemirror-changeset`.
+ *
+ * @since 0.11.0
+ */
+export * as Changeset from "./Changeset.ts"
+
+/**
  * Syntax highlighting for code blocks, in the editor and in HTML output.
  *
  * @since 0.9.0

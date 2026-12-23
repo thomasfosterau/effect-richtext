@@ -6,6 +6,7 @@
     "src/Annotation.ts",
     "src/Autocomplete.ts",
     "src/BlockId.ts",
+    "src/Changeset.ts",
     "src/CodeHighlight.ts",
     "src/Collab.ts",
     "src/Embed.ts",
@@ -186,6 +187,10 @@
         "patterns": ["src/Collab.ts", "src/collab/**"]
       },
       {
+        "name": "changeset",
+        "patterns": ["src/Changeset.ts", "src/changeset/**"]
+      },
+      {
         "name": "search",
         "patterns": ["src/Search.ts", "src/search/**"]
       },
@@ -336,6 +341,10 @@
         "allow": ["internal", "model", "state", "transform", "view"]
       },
       {
+        "from": "changeset",
+        "allow": ["internal", "model", "transform"]
+      },
+      {
         "from": "search",
         "allow": ["internal", "model", "state", "view"]
       },
@@ -460,6 +469,7 @@
           "compat",
           "native",
           "url-policy",
+          "changeset",
           "search",
           "text-projection"
         ]
