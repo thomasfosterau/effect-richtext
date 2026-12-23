@@ -1,2 +1,0 @@
-p: script mixed case file deep link[link https://example.com:  safe]
-p: Local file

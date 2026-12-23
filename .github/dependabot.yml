@@ -100,9 +100,11 @@ updates:
     cooldown:
       default-days: 1
 
-  # The C# packages in native/windows: one PR for every NuGet update.
+  # The C# packages in native/windows: one PR for every NuGet update, on the
+  # branch that holds them.
   - package-ecosystem: "nuget"
     directory: "/native/windows"
+    target-branch: "feature/windows"
     schedule:
       interval: "weekly"
       day: "wednesday"
@@ -124,6 +126,7 @@ updates:
   # The .NET SDK pinned in native/windows/global.json.
   - package-ecosystem: "dotnet-sdk"
     directory: "/native/windows"
+    target-branch: "feature/windows"
     schedule:
       interval: "weekly"
       day: "wednesday"
