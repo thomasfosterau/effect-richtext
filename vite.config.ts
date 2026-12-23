@@ -18,6 +18,7 @@ const entries = [
   "Autocomplete",
   "BlockId",
   "CodeHighlight",
+  "Collab",
   "Commands",
   "DropCursor",
   "Embed",
@@ -44,6 +45,7 @@ const entries = [
   "UrlPolicy",
   "View",
   "ViewCss",
+  "compat/collab",
   "compat/commands",
   "compat/keymap",
   "compat/model",
@@ -186,6 +188,9 @@ export default defineConfig({
             "getSome",
             "applyCommand",
             "badEffect",
+            "rebase",
+            "rebaseAll",
+            "s.conv",
             "expectTags",
             "fill3",
             "parseWith",
@@ -700,6 +705,7 @@ export default defineConfig({
           "tests/commands/commands.test.ts",
           "tests/compat/bridge.test.ts",
           "tests/flat-list/setup.ts",
+          "tests/collab/collab.test.ts",
           "tests/history/history.test.ts",
           "tests/inputrules/inputrules.test.ts",
           "tests/keymap/keymap.test.ts",
@@ -955,7 +961,7 @@ export default defineConfig({
           name,
           include: ["tests/conformance/**/*.test.ts"],
           environment: "happy-dom",
-          server: { deps: { inline: [/@tiptap\//, /@prosekit\//, /prosemirror-/, /orderedmap/] } }
+          server: { deps: { inline: [/@tiptap\//, /@prosekit\//, /prosemirror-/, /y-prosemirror/, /orderedmap/] } }
         }
       })),
       {

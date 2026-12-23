@@ -7,6 +7,7 @@
     "src/Autocomplete.ts",
     "src/BlockId.ts",
     "src/CodeHighlight.ts",
+    "src/Collab.ts",
     "src/Embed.ts",
     "src/Commands.ts",
     "src/DropCursor.ts",
@@ -33,6 +34,7 @@
     "src/UrlPolicy.ts",
     "src/View.ts",
     "src/ViewCss.ts",
+    "src/compat/collab.ts",
     "src/compat/commands.ts",
     "src/compat/keymap.ts",
     "src/compat/model.ts",
@@ -178,6 +180,10 @@
         "patterns": ["src/CodeHighlight.ts", "src/code-highlight/**"]
       },
       {
+        "name": "collab",
+        "patterns": ["src/Collab.ts", "src/collab/**"]
+      },
+      {
         "name": "embed",
         "patterns": ["src/Embed.ts", "src/embed/**"]
       },
@@ -316,6 +322,10 @@
         "allow": ["extensions", "internal", "model", "state", "transform", "view"]
       },
       {
+        "from": "collab",
+        "allow": ["internal", "model", "state", "transform", "view"]
+      },
+      {
         "from": "placeholder",
         "allow": ["internal", "model", "state", "view"]
       },
@@ -374,6 +384,7 @@
       {
         "from": "compat",
         "allow": [
+          "collab",
           "commands",
           "dropcursor",
           "gapcursor",
@@ -402,6 +413,7 @@
           "autocomplete",
           "block-id",
           "code-highlight",
+          "collab",
           "embed",
           "maths",
           "internal",

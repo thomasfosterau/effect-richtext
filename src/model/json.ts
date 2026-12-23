@@ -69,12 +69,15 @@ export function nodeFromJSON<Sc extends AnySchema>(schema: Sc, json: any): Node<
   const content = fragmentFromJSON(schema, json.content)
   const type = schema.nodes[json.type]
   if (!type) return fail("Unknown node type: " + json.type)
-  // SAFETY: `type` was looked up in `schema`, so the node belongs to `Sc`.
-  return type.createDecodedUnsafe(
+  // `any`, because `type` was looked up in `schema`, so the node belongs to
+  // `Sc`; whether an assertion needs a lint directive for that varies with the
+  // order the compiler checks files in.
+  const node: any = type.createDecodedUnsafe(
     decodeAttrsOrFail(type.attrs, json.attrs, "node", json.type),
     content,
     marks
-  ) as Node<Sc>
+  )
+  return node
 }
 
 /** @internal */

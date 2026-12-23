@@ -62,6 +62,10 @@
       "types": "./dist/Embed.d.ts",
       "default": "./dist/Embed.js"
     },
+    "./Collab": {
+      "types": "./dist/Collab.d.ts",
+      "default": "./dist/Collab.js"
+    },
     "./Commands": {
       "types": "./dist/Commands.d.ts",
       "default": "./dist/Commands.js"
@@ -181,6 +185,10 @@
     "./compat/keymap": {
       "types": "./dist/compat/keymap.d.ts",
       "default": "./dist/compat/keymap.js"
+    },
+    "./compat/collab": {
+      "types": "./dist/compat/collab.d.ts",
+      "default": "./dist/compat/collab.js"
     },
     "./compat/commands": {
       "types": "./dist/compat/commands.d.ts",
@@ -324,6 +332,7 @@
     "fallow": "catalog:",
     "happy-dom": "catalog:",
     "playwright": "catalog:",
+    "prosemirror-collab": "catalog:",
     "prosemirror-commands": "catalog:",
     "prosemirror-history": "catalog:",
     "prosemirror-keymap": "catalog:",
@@ -338,7 +347,10 @@
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "y-prosemirror": "catalog:",
+    "y-protocols": "catalog:",
+    "yjs": "catalog:"
   },
   "peerDependencies": {
     "@thomasfosterau/effect-ext": "catalog:peers",

@@ -10,6 +10,7 @@
 | `prosemirror-view`         | `@thomasfosterau/effect-richtext/compat/view`         |
 | `prosemirror-keymap`       | `@thomasfosterau/effect-richtext/compat/keymap`       |
 | `prosemirror-commands`     | `@thomasfosterau/effect-richtext/compat/commands`     |
+| `prosemirror-collab`       | `@thomasfosterau/effect-richtext/compat/collab`       |
 | `prosemirror-schema-basic` | `@thomasfosterau/effect-richtext/compat/schema-basic` |
 | `prosemirror-schema-list`  | `@thomasfosterau/effect-richtext/compat/schema-list`  |
 | `prosemirror-test-builder` | `@thomasfosterau/effect-richtext/compat/test-builder` |
@@ -42,7 +43,7 @@ Alias every `prosemirror-*` package you use together. A facade object from a com
 
 ## Conformance
 
-[tests/conformance](../tests/conformance) runs [TipTap](https://tiptap.dev) 3, [ProseKit](https://prosekit.dev) and ProseMirror's own add-ons (history, input rules, tables, gap cursor, drop cursor, changeset, flat lists) unmodified, with the packages above aliased to the compat modules as in the Vite example. The same suite also runs on ProseMirror itself, so a scenario that fails only on the facade is a compatibility gap. [tests/compat/surface.types.ts](../tests/compat/surface.types.ts) checks that each compat module declares every public export and class member of its ProseMirror package.
+[tests/conformance](../tests/conformance) runs [TipTap](https://tiptap.dev) 3, [ProseKit](https://prosekit.dev) and ProseMirror's own add-ons (history, input rules, tables, gap cursor, drop cursor, changeset, collab, flat lists) and [y-prosemirror](https://github.com/yjs/y-prosemirror) unmodified, with the packages above aliased to the compat modules as in the Vite example. The same suite also runs on ProseMirror itself, so a scenario that fails only on the facade is a compatibility gap. [tests/compat/surface.types.ts](../tests/compat/surface.types.ts) checks that each compat module declares every public export and class member of its ProseMirror package.
 
 There are no known gaps.
 

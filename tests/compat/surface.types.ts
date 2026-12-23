@@ -14,6 +14,8 @@ import type * as keymap from "@thomasfosterau/effect-richtext/compat/keymap"
 import type * as PmKeymap from "prosemirror-keymap"
 import type * as commands from "@thomasfosterau/effect-richtext/compat/commands"
 import type * as PmCommands from "prosemirror-commands"
+import type * as collab from "@thomasfosterau/effect-richtext/compat/collab"
+import type * as PmCollab from "prosemirror-collab"
 import type * as schemaBasic from "@thomasfosterau/effect-richtext/compat/schema-basic"
 import type * as PmSchemaBasic from "prosemirror-schema-basic"
 import type * as schemaList from "@thomasfosterau/effect-richtext/compat/schema-list"
@@ -24,6 +26,9 @@ import type { Equals, Expect } from "../utils/types.ts"
 
 /** The public names of `Real` that `Compat` lacks. */
 type Missing<Real, Compat> = Exclude<keyof Real, keyof Compat>
+
+// prosemirror-collab
+type _collab = Expect<Equals<Missing<typeof PmCollab, typeof collab>, never>>
 
 // prosemirror-model
 type _model = Expect<Equals<Missing<typeof PmModel, typeof model>, never>>

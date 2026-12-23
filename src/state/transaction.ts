@@ -141,6 +141,19 @@ export class Transaction<Sc extends AnySchema = AnySchema> extends Transform<Sc>
     return this
   }
 
+  /**
+   * Like `setSelectionUnsafe`, for a selection that only follows the
+   * document's changes: `selectionSet` stays as it was.
+   *
+   * @internal
+   */
+  mapSelectionToUnsafe(selection: Selection<Sc>): this {
+    const set = this.updated & UPDATED_SEL
+    this.setSelectionUnsafe(selection)
+    this.updated = (this.updated & ~UPDATED_SEL) | set
+    return this
+  }
+
   /** Whether the selection was explicitly updated by this transaction. */
   get selectionSet(): boolean {
     return (this.updated & UPDATED_SEL) > 0

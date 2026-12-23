@@ -53,6 +53,7 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 | `/Annotation` | W3C Web Annotation selectors: describe a range, anchor it again after edits, keep it mapped, draw highlights; needs the optional `@thomasfosterau/effect-ext` peer |
 | `/BlockId` | stable block ids that survive edits, splits and merges, for links to a block |
 | `/CodeHighlight` | syntax highlighting for code blocks: a pluggable highlighter, small built-in grammars, editor decorations and highlighted HTML |
+| `/Collab` | prosemirror-collab: collaborative editing through a central authority, with the authority as an Effect service and `connect` to keep an editor in sync with it |
 | `/Embed` | transclusions (another document, or a block of one) and link cards, resolved by a host resolver, with placeholders, fallbacks and cycle refusal |
 | `/Autocomplete` | trigger-based autocomplete queries (`@`, `[[`) for a UI's suggestion menu |
 | `/SchemaBasic`, `/SchemaList`, `/TestBuilder` | the matching prosemirror-\* package |

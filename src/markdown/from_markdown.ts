@@ -350,8 +350,9 @@ export class MarkdownParser<Sc extends AnySchema = AnySchema> {
     state.stack.slice().forEach(() => (doc = state.closeNode()))
     const result = Option.orElse(doc, () => this.schema.topNodeType.createAndFillOption())
     if (Option.isNone(result)) throw new MarkdownError({ message: "Can't create an empty document for the schema" })
-    // SAFETY: built from this parser's schema, `Sc`.
-    return sanitizeUrls(this.options.urlPolicy ?? safeUrlPolicy, result.value as Node<Sc>)
+    // `any`, as in `nodeFromJSON`: it is built from this parser's schema, `Sc`.
+    const node: any = result.value
+    return sanitizeUrls<Node<Sc>>(this.options.urlPolicy ?? safeUrlPolicy, node)
   }
 }
 

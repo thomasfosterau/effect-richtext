@@ -36,6 +36,7 @@ describe("exports map", () => {
       "./Autocomplete",
       "./BlockId",
       "./CodeHighlight",
+      "./Collab",
       "./Embed",
       "./FlatList",
       "./Maths",
