@@ -12,20 +12,17 @@ import { schema as compatSchema } from "@thomasfosterau/effect-richtext/compat/s
 import { DOMParser as CompatDOMParser } from "@thomasfosterau/effect-richtext/compat/model"
 import { TableMap } from "@thomasfosterau/effect-richtext/Tables"
 import * as UrlPolicy from "@thomasfosterau/effect-richtext/UrlPolicy"
+import { growth, LINEAR } from "./utils/growth.ts"
 import ist from "./utils/ist.ts"
 import { schema as tableSchema } from "./tables/build.ts"
 
 const standalone = Html.makeDocument()
 
-// Milliseconds to parse a tag with `n` attributes.
-const timeManyAttributes = (n: number) => {
+const parseManyAttributes = (n: number) => {
   const attrs = Array.from({ length: n }, (_, i) => ` a${i}="${i}"`).join("")
   const div = standalone.createElement("div")
-  const start = performance.now()
   div.innerHTML = `<p${attrs}>x</p>`
-  const elapsed = performance.now() - start
   ist(div.querySelector("p")?.attributes.length, 1024)
-  return elapsed
 }
 
 describe("isSafeUrl", () => {
@@ -183,10 +180,8 @@ describe("the standalone HTML parser's bounds", () => {
     ist(inert.body.innerHTML, "<span><span><span><span></span>x</span></span></span>")
   })
 
-  it("parses a tag with many attributes in linear time", () => {
-    timeManyAttributes(25_000)
-    // Four times the attributes takes about four times as long; a quadratic tokenizer takes sixteen.
-    assert.isBelow(timeManyAttributes(100_000) / Math.max(timeManyAttributes(25_000), 1), 10)
+  it("parses a tag with many attributes in linear time", { timeout: 30_000 }, () => {
+    assert.isBelow(growth(parseManyAttributes, 12_500), LINEAR)
   })
 })
 
