@@ -18,6 +18,7 @@ Read [README.md](README.md) and [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) fir
 `trunk` holds only TypeScript. The Swift, Kotlin and C# packages live on the `feature/swift`, `feature/kotlin` and `feature/windows` branches: open their PRs into those branches, not `trunk`. They replay `native/fixtures`, which the core generates ([native/README.md](native/README.md)).
 
 - **After changing `src/`, `tests/native/` or `tests/transform/`,** run `vp run native:fixtures` and commit the result. `vp run ci` does not check this; `vp run native:fixtures:check` does, as the Native workflow's `fixtures` job.
+- **Build the Kotlin packages locally before pushing,** rather than iterating in CI: `./gradlew build` in `native/kotlin` (`./gradlew :core:jvmTest :compose:desktopTest` without an Android SDK). The dev container has the pinned JDK 17. Only CI runs the snapshot.
 
 ## Git hooks
 
