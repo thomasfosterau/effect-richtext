@@ -2,12 +2,13 @@
 
 Renderers and editors for documents of this package in Swift, Kotlin and C#, kept in step with the TypeScript core by shared golden files.
 
-| Directory   | What it holds                                                                                   |
-| ----------- | ----------------------------------------------------------------------------------------------- |
-| `fixtures/` | Golden JSON generated from the core. Never edit by hand.                                        |
-| `swift/`    | SwiftUI and TextKit package; its `Package.swift` is at the repository root (`swift test` there) |
-| `kotlin/`   | Kotlin Multiplatform core and Compose package (`./gradlew test`)                                |
-| `windows/`  | C# core and WinUI package (`dotnet test --project tests/EffectRichText.Tests`)                  |
+| Directory   | What it holds                                                                  |
+| ----------- | ------------------------------------------------------------------------------ |
+| `fixtures/` | Golden JSON generated from the core. Never edit by hand.                       |
+| `kotlin/`   | Kotlin Multiplatform core and Compose package (`./gradlew test`)               |
+| `windows/`  | C# core and WinUI package (`dotnet test --project tests/EffectRichText.Tests`) |
+
+The Swift package (`swift/`) is developed on the [`feature/swift`](https://github.com/thomasfosterau/effect-richtext/tree/feature/swift/native/swift) branch, with its CI. It replays the fixtures as of the trunk commit the branch is based on: rebase the branch onto `trunk` to pick up format changes.
 
 ## Keeping in step
 

@@ -33,9 +33,5 @@ __screenshots__/
 # The generated git-hook runner; the editable hook itself is committed.
 .vite-hooks/_/
 
-# Swift Package Manager build output (Package.swift).
-.build/
-.swiftpm/
-
 # Alchemy's local cache (alchemy.run.ts).
 .alchemy/
