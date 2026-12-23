@@ -134,6 +134,10 @@
       "types": "./dist/SchemaList.d.ts",
       "default": "./dist/SchemaList.js"
     },
+    "./Search": {
+      "types": "./dist/Search.d.ts",
+      "default": "./dist/Search.js"
+    },
     "./State": {
       "types": "./dist/State.d.ts",
       "default": "./dist/State.js"
@@ -149,6 +153,10 @@
     "./TestBuilder": {
       "types": "./dist/TestBuilder.d.ts",
       "default": "./dist/TestBuilder.js"
+    },
+    "./TextProjection": {
+      "types": "./dist/TextProjection.d.ts",
+      "default": "./dist/TextProjection.js"
     },
     "./Transform": {
       "types": "./dist/Transform.d.ts",

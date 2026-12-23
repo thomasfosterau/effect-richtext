@@ -40,6 +40,8 @@ describe("exports map", () => {
       "./Embed",
       "./FlatList",
       "./Maths",
+      "./Search",
+      "./TextProjection",
       "./Native",
       "./Svelte",
       "./Tables",
