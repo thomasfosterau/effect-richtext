@@ -47,7 +47,8 @@ export default Alchemy.Stack(
       requiredStatusChecks: {
         checks: [
           { context: "ci (node lts)", integrationId: 15368 },
-          { context: "ci (node latest)", integrationId: 15368 }
+          { context: "ci (node latest)", integrationId: 15368 },
+          { context: "native", integrationId: 15368 }
         ],
         strictRequiredStatusChecksPolicy: false
       }
