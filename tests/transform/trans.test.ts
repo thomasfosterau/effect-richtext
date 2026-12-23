@@ -331,6 +331,9 @@ describe("Transform", () => {
     it("preserves positions after the range", () =>
       delInDelete(doc(blockquote(p("a"), "<a>", p("b"), "<b>"), p("c<1>")), doc(blockquote(p("a")), p("c<1>"))))
 
+    it("can delete up to a node its parent can't start with", () =>
+      delInDelete(doc("<a>", hr(), ol(li(p("x"), pre("a<b>b"), hr()))), doc("<a>", ol(li(p(), pre("b"), hr())))))
+
     it("doesn't join incompatible nodes", () =>
       delInDelete(doc(pre("fo<a>o"), p("b<b>ar", img())), doc(pre("fo"), p("ar", img()))))
 

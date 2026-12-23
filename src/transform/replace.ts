@@ -361,8 +361,9 @@ class Fitter {
   openFrontierNode(type: NodeType<any, any>, attrs?: Attrs, content?: Fragment<any>): void {
     const top = this.frontier[this.depth]
     const match = top.match.matchType(type)
-    if (Option.isNone(match)) throw new TransformError({ message: type.name + " doesn't fit in " + top.type.name })
-    top.match = match.value
+    // Reopening the nodes after the replaced range can leave a node its
+    // parent's content doesn't allow yet. The step that is made checks that.
+    top.match = Option.getOrElse(match, () => top.match)
     this.placed = addToFragment(this.placed, this.depth, Fragment.from(type.createUnsafe(attrs, content)))
     this.frontier.push({ type, match: type.contentMatch })
   }
