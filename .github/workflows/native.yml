@@ -4,13 +4,20 @@ name: Native
 # its own branch (native/README.md), are tested against them. Each of those
 # branches adds its package's jobs here. The `changes` job decides from the
 # changed paths which checks run, and `native` always reports: it is the check
-# the trunk ruleset requires.
+# the trunk ruleset requires. This branch adds:
+#
+# - swift: the Swift package on macOS (Xcode) and Linux, on the Swift in
+#   .swift-version; the SwiftUI views build for iOS.
+#
+# Runner images and toolchains are pinned, so a verdict changes only with a
+# commit. Pinned Xcode versions leave the images over time: bump the Xcode
+# below, `.swift-version` and the Linux container together.
 
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
   push:
-    branches: [trunk]
+    branches: [trunk, feature/swift]
   workflow_dispatch:
 
 concurrency:
@@ -29,6 +36,7 @@ jobs:
       pull-requests: read
     outputs:
       fixtures: ${{ steps.paths.outputs.fixtures }}
+      swift: ${{ steps.paths.outputs.swift }}
     steps:
       - name: List the changed files
         env:
@@ -65,6 +73,7 @@ jobs:
           }
           {
             echo "fixtures=$(matches 'native/fixtures/.*|src/.*|tests/.*|package\.json|pnpm-lock\.yaml|vite\.config\.ts')"
+            echo "swift=$(matches 'native/fixtures/.*|native/swift/.*|Package\.swift|\.swift-version')"
           } | tee -a "$GITHUB_OUTPUT"
 
   fixtures:
@@ -89,12 +98,67 @@ jobs:
       - name: Regenerate the fixtures and fail if they changed
         run: vp run native:fixtures:check
 
+  swift-macos:
+    name: swift (macOS)
+    needs: changes
+    if: needs.changes.outputs.swift == 'true'
+    runs-on: macos-26
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+      - name: Check the Swift version
+        run: |
+          swift --version
+          swift --version 2>&1 | grep -q "Swift version $(cat .swift-version) " || {
+            echo "::error::Xcode's Swift is not $(cat .swift-version) (.swift-version)."
+            exit 1
+          }
+      - run: swift test
+      - name: Build the SwiftUI views for iOS
+        run: xcodebuild build -scheme EffectRichText-Package -destination 'generic/platform=iOS Simulator' -quiet CODE_SIGNING_ALLOWED=NO
+      - name: Render the fixture document
+        # Printed as base64 between markers, so the picture can be read back from the log.
+        run: |
+          swift run RenderSnapshot "$RUNNER_TEMP/snapshot.png"
+          echo "-----BEGIN SNAPSHOT-----"
+          base64 -i "$RUNNER_TEMP/snapshot.png" | fold -w 4000
+          echo "-----END SNAPSHOT-----"
+
+  swift-linux:
+    name: swift (Linux)
+    needs: changes
+    if: needs.changes.outputs.swift == 'true'
+    runs-on: ubuntu-26.04
+    # The official image of the Swift in .swift-version.
+    container: swift:6.3.3-noble@sha256:d537278870c89bf370127584b7953f11885b9255b64970e681f7473a7cebfbc6
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the Swift version
+        run: |
+          swift --version
+          swift --version 2>&1 | grep -q "Swift version $(cat .swift-version) " || {
+            echo "::error::The container's Swift is not $(cat .swift-version) (.swift-version)."
+            exit 1
+          }
+      - run: swift test
+
   native:
     name: native
     # Reports on every run, so the ruleset can require it. Skipped path-filtered
     # jobs pass; empty, failed, cancelled, or unexpected results fail the gate.
     if: always()
-    needs: [changes, fixtures]
+    needs: [changes, fixtures, swift-macos, swift-linux]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}

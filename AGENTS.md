@@ -18,6 +18,7 @@ Read [README.md](README.md) and [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) fir
 `trunk` holds only TypeScript. The Swift, Kotlin and C# packages live on the `feature/swift`, `feature/kotlin` and `feature/windows` branches: open their PRs into those branches, not `trunk`. They replay `native/fixtures`, which the core generates ([native/README.md](native/README.md)).
 
 - **After changing `src/`, `tests/native/` or `tests/transform/`,** run `vp run native:fixtures` and commit the result. `vp run ci` does not check this; `vp run native:fixtures:check` does, as the Native workflow's `fixtures` job.
+- **Build the Swift package locally before pushing,** rather than iterating in CI: `swift test` at the root (on Linux, install Swift with `swiftly install "$(cat .swift-version)"`). Only CI runs the iOS build and the snapshot. The toolchain is pinned: `.swift-version` with the Xcode and container in `native.yml`.
 
 ## Git hooks
 
