@@ -55,6 +55,8 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 | `/CodeHighlight` | syntax highlighting for code blocks: a pluggable highlighter, small built-in grammars, editor decorations and highlighted HTML |
 | `/Collab` | prosemirror-collab: collaborative editing through a central authority, with the authority as an Effect service and `connect` to keep an editor in sync with it |
 | `/Embed` | transclusions (another document, or a block of one) and link cards, resolved by a host resolver, with placeholders, fallbacks and cycle refusal |
+| `/Search` | prosemirror-search: a query, highlighted matches, and commands to find and replace them |
+| `/TextProjection` | a document as plain text, with a map from text offsets to document positions and back, for search indexes, spell checkers and models |
 | `/Autocomplete` | trigger-based autocomplete queries (`@`, `[[`) for a UI's suggestion menu |
 | `/SchemaBasic`, `/SchemaList`, `/TestBuilder` | the matching prosemirror-\* package |
 | `/Tables` | prosemirror-tables: table nodes, cell selections, commands, column resizing; `defineTable` for `/Extensions` |

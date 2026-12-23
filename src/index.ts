@@ -153,11 +153,25 @@ export * as SchemaBasic from "./SchemaBasic.ts"
 export * as SchemaList from "./SchemaList.ts"
 
 /**
+ * Find and replace, ported from `prosemirror-search`.
+ *
+ * @since 0.11.0
+ */
+export * as Search from "./Search.ts"
+
+/**
  * Editor state: selections, transactions, plugins and `EditorState`.
  *
  * @since 0.3.0
  */
 export * as State from "./State.ts"
+
+/**
+ * A document as plain text, with a map between text offsets and document positions.
+ *
+ * @since 0.11.0
+ */
+export * as TextProjection from "./TextProjection.ts"
 
 /**
  * Document transformations: steps, position mapping and the `Transform` builder.

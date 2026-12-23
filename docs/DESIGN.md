@@ -35,6 +35,8 @@ src/
   TestBuilder.ts    @thomasfosterau/effect-richtext/TestBuilder
   History.ts        @thomasfosterau/effect-richtext/History   (undo/redo, uses rope-sequence)
   Collab.ts         @thomasfosterau/effect-richtext/Collab    (prosemirror-collab, the CollabAuthority service, connect)
+  Search.ts         @thomasfosterau/effect-richtext/Search    (prosemirror-search: query, match highlights, find/replace commands)
+  TextProjection.ts @thomasfosterau/effect-richtext/TextProjection  (plain text of a document, mapped to its positions)
   Html.ts           @thomasfosterau/effect-richtext/Html      (HTML string helpers, HtmlEnvironment)
   Markdown.ts       @thomasfosterau/effect-richtext/Markdown  (markdown-it parser + serializer)
   Reactive.ts       @thomasfosterau/effect-richtext/Reactive  (SubscriptionRef/Stream bindings)
