@@ -1,0 +1,14 @@
+table
+  row
+    th
+      p: Role
+    th
+      p: Native
+  row
+    td 2x1
+      p: spans two columns
+  row
+    td
+      p: strong
+    td
+      p: bold

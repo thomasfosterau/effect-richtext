@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/Viewer/Viewer.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/EffectRichText.WinUI/EffectRichText.WinUI.csproj" />
+    <Project Path="src/EffectRichText/EffectRichText.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EffectRichText.Tests/EffectRichText.Tests.csproj" />
+  </Folder>
+</Solution>

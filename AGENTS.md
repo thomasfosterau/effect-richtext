@@ -18,6 +18,7 @@ Read [README.md](README.md) and [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) fir
 `trunk` holds only TypeScript. The Swift, Kotlin and C# packages live on the `feature/swift`, `feature/kotlin` and `feature/windows` branches: open their PRs into those branches, not `trunk`. They replay `native/fixtures`, which the core generates ([native/README.md](native/README.md)).
 
 - **After changing `src/`, `tests/native/` or `tests/transform/`,** run `vp run native:fixtures` and commit the result. `vp run ci` does not check this; `vp run native:fixtures:check` does, as the Native workflow's `fixtures` job.
+- **Build the C# packages locally before pushing,** rather than iterating in CI. On Linux (the dev container has the .NET SDK): `dotnet test --project tests/EffectRichText.Tests` in `native/windows`, and `dotnet build src/EffectRichText.WinUI -p:AppxGeneratePriEnabled=false` to compile the WinUI C#. Only CI runs the WinUI XAML compiler, `makepri` and the snapshot. The toolchain is pinned in `native/windows/global.json`.
 
 ## Git hooks
 
