@@ -10,6 +10,8 @@
 
 /** @since 0.1.0 */
 export * from "./transform/attr_step.ts"
+/** @since 0.11.0 */
+export * from "./transform/diff.ts"
 /** @since 0.1.0 */
 export * from "./transform/errors.ts"
 /** @since 0.1.0 */

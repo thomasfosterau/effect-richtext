@@ -18,6 +18,7 @@ const entries = [
   "Annotation",
   "Autocomplete",
   "BlockId",
+  "Changeset",
   "CodeHighlight",
   "Collab",
   "Commands",
@@ -211,6 +212,12 @@ export default defineConfig({
             "testMapping",
             "testStepJSON",
             "testSearch",
+            "testChanges",
+            "testDiff",
+            "testRanges",
+            "testMerge",
+            "testSimplify",
+            "testLaw",
             "testSelection",
             "testReplace",
             "testTransform",
@@ -485,6 +492,20 @@ export default defineConfig({
           "effect/imperative-loops": "off",
           "effect/avoid-native-object-helpers": "off",
           "effect/prefer-option-over-null": "off"
+        }
+      },
+      // Merging changes and Myers' diff are prosemirror-changeset's, ported
+      // loop for loop; they walk lists of tokens by index, and run per
+      // keystroke while changes are tracked.
+      {
+        files: [
+          "src/changeset/**",
+          "src/transform/diff.ts",
+          "src/transform/markup_diff.ts",
+          "src/transform/token_diff.ts"
+        ],
+        rules: {
+          "effect/imperative-loops": "off"
         }
       },
       // The flat list algorithms are prosemirror-flat-list's, ported loop
