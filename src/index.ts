@@ -20,6 +20,13 @@ export * as Autocomplete from "./Autocomplete.ts"
 export * as Commands from "./Commands.ts"
 
 /**
+ * Collaborative editing through a central authority, ported from `prosemirror-collab`.
+ *
+ * @since 0.11.0
+ */
+export * as Collab from "./Collab.ts"
+
+/**
  * A plugin that shows a drop cursor when something is dragged over the editor.
  *
  * @since 0.3.0

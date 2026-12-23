@@ -551,18 +551,20 @@ export class Editor<T extends ExtensionTypes> {
   }
 }
 
+const parseJSON = <Sc extends DocSchema<any, any>>(schema: Sc, json: unknown): Node<Sc> => {
+  // `any`, as in `nodeFromJSON`: a node decoded by `schema` belongs to it.
+  const node: any = schema.nodeFromJSONUnsafe(json)
+  return node
+}
+
 const parseContent = <Sc extends DocSchema<any, any>>(schema: Sc, content: EditorContent<Sc>): Node<Sc> => {
   if (content instanceof Node) {
     // Nodes from another schema (say, another editor's) are converted
     // through their JSON representation.
-    // SAFETY: a node decoded by `schema` belongs to it.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    return content.type.schema === schema ? content : (schema.nodeFromJSONUnsafe(content.toJSON()) as Node<Sc>)
+    return content.type.schema === schema ? content : parseJSON(schema, content.toJSON())
   }
   if (Predicate.isString(content)) return fromHTMLUnsafe(schema, content)
-  // SAFETY: a node decoded by `schema` belongs to it.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  return schema.nodeFromJSONUnsafe(content) as Node<Sc>
+  return parseJSON(schema, content)
 }
 
 // -----------------------------------------------------------------------------

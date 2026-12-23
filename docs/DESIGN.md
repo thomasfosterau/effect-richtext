@@ -34,6 +34,7 @@ src/
   FlatList.ts       @thomasfosterau/effect-richtext/FlatList  (prosemirror-flat-list: the `list` node, commands, plugins, defineFlatList)
   TestBuilder.ts    @thomasfosterau/effect-richtext/TestBuilder
   History.ts        @thomasfosterau/effect-richtext/History   (undo/redo, uses rope-sequence)
+  Collab.ts         @thomasfosterau/effect-richtext/Collab    (prosemirror-collab, the CollabAuthority service, connect)
   Html.ts           @thomasfosterau/effect-richtext/Html      (HTML string helpers, HtmlEnvironment)
   Markdown.ts       @thomasfosterau/effect-richtext/Markdown  (markdown-it parser + serializer)
   Reactive.ts       @thomasfosterau/effect-richtext/Reactive  (SubscriptionRef/Stream bindings)
@@ -161,6 +162,15 @@ observer.isMarkActive("strong") // Stream<boolean>
 Both share `EditorStreams`: `state` (a read-only ref: `get`, `getUnsafe`, `changes`), `transactions` (hot, `{ tr, transactions, state, prevState }`), `docChanges`, `selection` (deduplicated with `Selection.eq`), `select(f, eq = Equal.equals)`, `isMarkActive`, `isNodeActive` and `canExecute(command)`; the observer adds `focus`. State-like streams start with the current value (SubscriptionRef replay) and only emit changes; `transactions` only carries transactions applied after subscribing. All pubsubs are shut down, and listeners removed, when the creating scope closes, which ends every stream.
 
 The observer uses `view.subscribe(listener)`, a minimal listener hook on `EditorView`: listeners are called after every state update (after the DOM and plugin views) with a `ViewUpdate` (`state`, `prevState`, and the `transactions` of the dispatch that caused it: the dispatched transaction plus appended ones, only the dispatched one with a custom `dispatchTransaction`, none for direct `updateState`/`setProps` calls).
+
+### Collaboration (`@thomasfosterau/effect-richtext/Collab`)
+
+`collab`, `sendableSteps` and `receiveTransaction` are prosemirror-collab's. Around them:
+
+- `Authority` is the contract between clients and the server that orders their steps: `submit(version, steps, clientID)` and `changesSince(version)`. It exchanges step JSON, so a server implements it over its storage and a client over its connection; `CollabMessage` is a schema for the messages between them. `CollabAuthority` is the service, and `layerMemory` keeps the log in memory.
+- The memory authority applies and checks steps before accepting them, all or none, so a faulty client can't corrupt the document for the others (`InvalidSteps`).
+- `connect(view, { authority })` holds no queue of its own. A state change prompts a look at `sendableSteps`; a `VersionConflict` is ignored, because the changes that caused it arrive and prompt another try. Submitted steps count as confirmed only when they come back in `changesSince`.
+- An error that retrying can't fix ends the sync and goes to `onError`. An authority over a network retries lost connections itself.
 
 ### Extensions (`@thomasfosterau/effect-richtext/Extensions`)
 
