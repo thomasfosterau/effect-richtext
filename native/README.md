@@ -2,18 +2,21 @@
 
 Renderers and editors for documents of this package in Swift, Kotlin and C#, kept in step with the TypeScript core by shared golden files.
 
-| Directory   | What it holds                                                                  |
-| ----------- | ------------------------------------------------------------------------------ |
-| `fixtures/` | Golden JSON generated from the core. Never edit by hand.                       |
-| `windows/`  | C# core and WinUI package (`dotnet test --project tests/EffectRichText.Tests`) |
+`trunk` holds the contract: this file and `fixtures/`, the golden JSON generated from the core (never edit it by hand). Each package is on its own branch, with its CI:
 
-The Swift package (`swift/`) is developed on the [`feature/swift`](https://github.com/thomasfosterau/effect-richtext/tree/feature/swift/native/swift) branch and the Kotlin packages (`kotlin/`) on [`feature/kotlin`](https://github.com/thomasfosterau/effect-richtext/tree/feature/kotlin/native/kotlin), each with its CI. A branch's package replays the fixtures of the `trunk` commit it is based on, so a format change on `trunk` reaches it only when the branch is rebased: run its tests then.
+| Branch | Directory | What it holds |
+| --- | --- | --- |
+| [`feature/swift`](https://github.com/thomasfosterau/effect-richtext/tree/feature/swift/native/swift) | `swift/` | SwiftUI and TextKit package; its `Package.swift` is at the repository root (`swift test` there) |
+| [`feature/kotlin`](https://github.com/thomasfosterau/effect-richtext/tree/feature/kotlin/native/kotlin) | `kotlin/` | Kotlin Multiplatform core and Compose package (`./gradlew test`) |
+| [`feature/windows`](https://github.com/thomasfosterau/effect-richtext/tree/feature/windows/native/windows) | `windows/` | C# core and WinUI package (`dotnet test --project tests/EffectRichText.Tests`) |
+
+A branch's package replays the fixtures of the `trunk` commit it is based on, so a format change on `trunk` reaches it only when the branch is rebased: run its tests then.
 
 ## Keeping in step
 
 `vp run native:fixtures` regenerates `fixtures/` from the core: the manifests and documents from [tests/native/fixtures.test.ts](../tests/native/fixtures.test.ts), and the step cases by recording every step that the ported transform suites apply, plus seeded random steps ([tests/native/random.steps.ts](../tests/native/random.steps.ts)). Commit the result with the change that caused it.
 
-The [Native workflow](../.github/workflows/native.yml) runs every native check, each only when its paths change: it fails when `fixtures/` differs from what the core generates (`vp run native:fixtures:check`), and runs each package's tests whenever its sources or `native/fixtures/**` change. Its `native` job always reports, so it is the one check to require. The unit suite also replays every recorded step against the core, so a change in the core's behaviour fails there first.
+The [Native workflow](../.github/workflows/native.yml) runs each check only when its paths change: it fails when `fixtures/` differs from what the core generates (`vp run native:fixtures:check`), and on a package's branch it also runs that package's tests whenever its sources or `native/fixtures/**` change. Its `native` job always reports, so it is the one check to require. The unit suite also replays every recorded step against the core, so a change in the core's behaviour fails there first.
 
 Each package reads `../fixtures` from its own directory, and its tests must:
 
