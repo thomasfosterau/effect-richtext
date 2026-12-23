@@ -22,7 +22,8 @@ const scriptRules = (keywords: string, types: ReadonlyArray<Rule>): ReadonlyArra
   doubleQuoted,
   singleQuoted,
   ["string", /`(?:\\[\s\S]|[^`\\])*`?/],
-  ["regexp", /\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[dgimsuvy]*(?=\s*(?:[),;.\]}]|$))/],
+  // Bounded, so a line of unfinished literals isn't scanned to its end from every slash.
+  ["regexp", /\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n]){0,200}\]|[^/\\\n[]){1,500}\/[dgimsuvy]*(?=\s*(?:[),;.\]}]|$))/],
   number,
   ["keyword", words(keywords)],
   ["constant", words("true false null undefined NaN Infinity this super")],
@@ -103,7 +104,7 @@ export const css: Grammar = {
     ["keyword", /@[\w-]+/],
     ["number", /#[\da-fA-F]{3,8}\b/],
     // A name before a colon, unless the colon starts a pseudo-class in a selector (`a:hover {`).
-    ["property", /-{0,2}[A-Za-z][\w-]*(?=\s*:(?!:?[\w-]+(?:\([^)]*\))?\s*[{,]))/],
+    ["property", /-{0,2}[A-Za-z][\w-]*(?=\s*:(?!:?[\w-]+(?:\([^()]*\))?\s*[{,]))/],
     ["number", /-?(?:\d+\.?\d*|\.\d+)(?:%|[a-zA-Z]+)?/],
     ["function", /[\w-]+(?=\()/],
     ["keyword", /!important\b/],
@@ -131,7 +132,8 @@ export const html: Grammar = {
     ["attribute", /[A-Za-z_:@][\w:.-]*(?=\s*=)/],
     ["string", /"[^"]*"?|'[^']*'?/],
     ["constant", /&#?\w+;/],
-    ["plain", /[^<&"'\w]+|\w+/]
+    // A whole name at once: the attribute rule has already read it to its end.
+    ["plain", /[A-Za-z_:@][\w:.-]*|[^<&"'\w]+|\w+/]
   ]
 }
 
