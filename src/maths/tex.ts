@@ -4,6 +4,7 @@ import * as Option from "effect/Option"
 import * as P from "effect/Predicate"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
+import * as Str from "effect/String"
 import type { AccentKind, MathNode, MatrixKind, Variant } from "./ast.ts"
 import { row } from "./ast.ts"
 import {
@@ -42,6 +43,18 @@ const fail = (cursor: Cursor, message: string): never => {
 
 const peek = (cursor: Cursor): string => cursor.src.charAt(cursor.pos)
 
+// The text a sticky pattern matches at the cursor. Matching against
+// `src.slice(pos)` instead would copy the rest of the source at every step.
+const matchHere = (cursor: Cursor, sticky: RegExp): Option.Option<string> => {
+  sticky.lastIndex = cursor.pos
+  return Option.map(Option.fromNullishOr(sticky.exec(cursor.src)), (found) => found[0])
+}
+
+const commandLetters = /[a-zA-Z]+/y
+const environmentName = /[a-z]+/y
+const cellEnd = /&|\\\\|\\end\b/y
+const numeral = /\d+(?:\.\d+)?|\.\d+/y
+
 const skipSpace = (cursor: Cursor): void => {
   // A tokenizer's inner loop.
   // oxlint-disable-next-line effect/imperative-loops
@@ -50,8 +63,7 @@ const skipSpace = (cursor: Cursor): void => {
 
 const readCommand = (cursor: Cursor): string => {
   cursor.pos++ // the backslash
-  const letters = /^[a-zA-Z]+/.exec(cursor.src.slice(cursor.pos))
-  const name = letters ? letters[0] : cursor.src.charAt(cursor.pos)
+  const name = Option.getOrElse(matchHere(cursor, commandLetters), () => peek(cursor))
   if (name === "") fail(cursor, "Expected a command name after \\")
   cursor.pos += name.length
   return name
@@ -165,23 +177,22 @@ const isEmptyRow = (cells: ReadonlyArray<MathNode>): boolean =>
 
 const readEnvironment = (cursor: Cursor): MathNode => {
   consume(cursor, "{")
-  const name = /^[a-z]+/.exec(cursor.src.slice(cursor.pos))?.[0] ?? ""
+  const name = Option.getOrElse(matchHere(cursor, environmentName), () => "")
   if (!isMatrixKind(name)) return fail(cursor, `Unknown environment ${name}`)
   cursor.pos += name.length
   consume(cursor, "}")
   const rows: Array<Array<MathNode>> = [[]]
-  const atEnd = (c: Cursor) => /^(&|\\\\|\\end\b)/.test(c.src.slice(c.pos))
+  const atEnd = (c: Cursor) => Option.isSome(matchHere(c, cellEnd))
   // oxlint-disable-next-line effect/imperative-loops
   for (;;) {
     const cell = single(readSequence(cursor, atEnd))
     rows[rows.length - 1].push(cell)
     skipSpace(cursor)
-    const rest = cursor.src.slice(cursor.pos)
-    if (rest.startsWith("&")) cursor.pos++
-    else if (rest.startsWith("\\\\")) {
+    if (peek(cursor) === "&") cursor.pos++
+    else if (cursor.src.startsWith("\\\\", cursor.pos)) {
       cursor.pos += 2
       rows.push([])
-    } else if (rest.startsWith("\\end")) {
+    } else if (cursor.src.startsWith("\\end", cursor.pos)) {
       cursor.pos += 4
       consume(cursor, "{")
       if (!cursor.src.startsWith(name, cursor.pos)) fail(cursor, `Expected \\end{${name}}`)
@@ -243,10 +254,10 @@ const readAtom = (cursor: Cursor): MathNode => {
   if (char === "{") return readGroup(cursor)
   if (char === "}") return fail(cursor, 'Unexpected "}"')
   if (char === "_" || char === "^") return fail(cursor, `Unexpected "${char}"`)
-  const number = /^\d+(\.\d+)?|^\.\d+/.exec(cursor.src.slice(cursor.pos))
-  if (number) {
-    cursor.pos += number[0].length
-    return { _tag: "Num", value: number[0] }
+  const number = matchHere(cursor, numeral)
+  if (Option.isSome(number)) {
+    cursor.pos += number.value.length
+    return { _tag: "Num", value: number.value }
   }
   if (char === "&") fail(cursor, 'Unexpected "&" outside a matrix')
   // A code point, so a letter outside the BMP stays whole.
@@ -309,11 +320,15 @@ const operatorTex = (op: string): string => {
 // Joins TeX fragments, with a space where a command name would otherwise
 // run into the letters after it.
 const concat = (parts: ReadonlyArray<string>): string =>
-  Arr.reduce(parts, "", (out, part) => {
-    if (part === "") return out
-    if (out.endsWith(" ") && part.startsWith(" ")) return out + part.slice(1)
-    return /\\[a-zA-Z]+$/.test(out) && /^[a-zA-Z]/.test(part) ? `${out} ${part}` : out + part
-  })
+  Arr.mapAccum(
+    Arr.filter(parts, Str.isNonEmpty),
+    { space: false, command: false },
+    ({ space, command }, part) =>
+      [
+        { space: part.endsWith(" "), command: /\\[a-zA-Z]+$/.test(part) },
+        space && part.startsWith(" ") ? part.slice(1) : command && /^[a-zA-Z]/.test(part) ? ` ${part}` : part
+      ] as const
+  )[1].join("")
 
 // A command's argument, always braced, so it can't run into the command.
 const argument = (node: MathNode): string => `{${toTex(node)}}`
