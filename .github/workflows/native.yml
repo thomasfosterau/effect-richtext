@@ -2,19 +2,15 @@ name: Native
 
 # Every check of the native packages (native/README.md), behind one gate. The
 # `changes` job decides from the changed paths which checks run, so a pull
-# request that touches none of them pays for no macOS or Windows minutes, and
+# request that touches none of them pays for no Windows minutes, and
 # `native` always reports: it is the check the trunk ruleset requires.
 #
 # - fixtures: native/fixtures must be what the core generates.
-# - swift: the Swift package on macOS (Xcode) and Linux, on the Swift in
-#   .swift-version; the SwiftUI views build for iOS.
-# - kotlin: the Kotlin packages on the JVM, Android and Compose desktop.
 # - dotnet: the C# library on Linux and Windows, and the WinUI renderer and
 #   viewer on Windows, which alone has the Windows SDK build tools.
 #
 # Runner images and toolchains are pinned, so a verdict changes only with a
-# commit. Pinned Xcode versions leave the images over time: bump the Xcode
-# below, `.swift-version` and the Linux container together.
+# commit.
 
 on:
   pull_request:
@@ -39,8 +35,6 @@ jobs:
       pull-requests: read
     outputs:
       fixtures: ${{ steps.paths.outputs.fixtures }}
-      swift: ${{ steps.paths.outputs.swift }}
-      kotlin: ${{ steps.paths.outputs.kotlin }}
       dotnet: ${{ steps.paths.outputs.dotnet }}
     steps:
       - name: List the changed files
@@ -78,8 +72,6 @@ jobs:
           }
           {
             echo "fixtures=$(matches 'native/fixtures/.*|src/.*|tests/.*|package\.json|pnpm-lock\.yaml|vite\.config\.ts')"
-            echo "swift=$(matches 'native/fixtures/.*|native/swift/.*|Package\.swift|\.swift-version')"
-            echo "kotlin=$(matches 'native/fixtures/.*|native/kotlin/.*')"
             echo "dotnet=$(matches 'native/fixtures/.*|native/windows/.*')"
           } | tee -a "$GITHUB_OUTPUT"
 
@@ -104,95 +96,6 @@ jobs:
           run-install: true
       - name: Regenerate the fixtures and fail if they changed
         run: vp run native:fixtures:check
-
-  swift-macos:
-    name: swift (macOS)
-    needs: changes
-    if: needs.changes.outputs.swift == 'true'
-    runs-on: macos-26
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_26.6.app
-      - name: Check the Swift version
-        run: |
-          swift --version
-          swift --version 2>&1 | grep -q "Swift version $(cat .swift-version) " || {
-            echo "::error::Xcode's Swift is not $(cat .swift-version) (.swift-version)."
-            exit 1
-          }
-      - run: swift test
-      - name: Build the SwiftUI views for iOS
-        run: xcodebuild build -scheme EffectRichText-Package -destination 'generic/platform=iOS Simulator' -quiet CODE_SIGNING_ALLOWED=NO
-      - name: Render the fixture document
-        # Printed as base64 between markers, so the picture can be read back from the log.
-        run: |
-          swift run RenderSnapshot "$RUNNER_TEMP/snapshot.png"
-          echo "-----BEGIN SNAPSHOT-----"
-          base64 -i "$RUNNER_TEMP/snapshot.png" | fold -w 4000
-          echo "-----END SNAPSHOT-----"
-
-  swift-linux:
-    name: swift (Linux)
-    needs: changes
-    if: needs.changes.outputs.swift == 'true'
-    runs-on: ubuntu-26.04
-    # The official image of the Swift in .swift-version.
-    container: swift:6.3.3-noble@sha256:d537278870c89bf370127584b7953f11885b9255b64970e681f7473a7cebfbc6
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Check the Swift version
-        run: |
-          swift --version
-          swift --version 2>&1 | grep -q "Swift version $(cat .swift-version) " || {
-            echo "::error::The container's Swift is not $(cat .swift-version) (.swift-version)."
-            exit 1
-          }
-      - run: swift test
-
-  kotlin:
-    name: kotlin
-    needs: changes
-    if: needs.changes.outputs.kotlin == 'true'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: native/kotlin
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "17"
-      # Caches and prunes the Gradle user home, and validates the wrapper JAR.
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          cache-provider: basic
-      - name: Install the Android platform
-        # compileSdk in core/ and compose/build.gradle.kts.
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.1"'
-      - name: Build and test
-        run: ./gradlew build
-      - name: Render the fixture document
-        run: ./gradlew :compose:snapshot
-      - name: Print the snapshot
-        # Decode with `base64 -d > document.png` to review the renderer's output.
-        run: base64 -w0 compose/build/snapshot/document.png
 
   dotnet:
     name: dotnet (${{ matrix.os }})
@@ -254,7 +157,7 @@ jobs:
     # Reports on every run, so the ruleset can require it. Skipped path-filtered
     # jobs pass; empty, failed, cancelled, or unexpected results fail the gate.
     if: always()
-    needs: [changes, fixtures, swift-macos, swift-linux, kotlin, dotnet]
+    needs: [changes, fixtures, dotnet]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}

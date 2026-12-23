@@ -69,7 +69,7 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 
 ## Native packages
 
-[`native/kotlin`](native/kotlin) renders documents with Compose Multiplatform, on Android and desktop. [`native/swift`](native/swift) renders and edits them with SwiftUI and TextKit 2, on iOS and macOS, over a Swift port of the document model and steps; add the repository with Swift Package Manager. Native packages read a schema manifest and render JSON that this package's TypeScript exports.
+[`native/windows`](native/windows) renders documents with WinUI 3, from C#. Two more packages are developed on their own branches: [`feature/swift`](https://github.com/thomasfosterau/effect-richtext/tree/feature/swift/native/swift) renders and edits documents with SwiftUI and TextKit 2, on iOS and macOS, and [`feature/kotlin`](https://github.com/thomasfosterau/effect-richtext/tree/feature/kotlin/native/kotlin) renders them with Compose Multiplatform, on Android and desktop. Native packages read a schema manifest and render JSON that this package's TypeScript exports.
 
 ## Documentation
 
