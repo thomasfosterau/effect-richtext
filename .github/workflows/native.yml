@@ -6,7 +6,6 @@ name: Native
 # `native` always reports: it is the check the trunk ruleset requires.
 #
 # - fixtures: native/fixtures must be what the core generates.
-# - kotlin: the Kotlin packages on the JVM, Android and Compose desktop.
 # - dotnet: the C# library on Linux and Windows, and the WinUI renderer and
 #   viewer on Windows, which alone has the Windows SDK build tools.
 #
@@ -36,7 +35,6 @@ jobs:
       pull-requests: read
     outputs:
       fixtures: ${{ steps.paths.outputs.fixtures }}
-      kotlin: ${{ steps.paths.outputs.kotlin }}
       dotnet: ${{ steps.paths.outputs.dotnet }}
     steps:
       - name: List the changed files
@@ -74,7 +72,6 @@ jobs:
           }
           {
             echo "fixtures=$(matches 'native/fixtures/.*|src/.*|tests/.*|package\.json|pnpm-lock\.yaml|vite\.config\.ts')"
-            echo "kotlin=$(matches 'native/fixtures/.*|native/kotlin/.*')"
             echo "dotnet=$(matches 'native/fixtures/.*|native/windows/.*')"
           } | tee -a "$GITHUB_OUTPUT"
 
@@ -99,40 +96,6 @@ jobs:
           run-install: true
       - name: Regenerate the fixtures and fail if they changed
         run: vp run native:fixtures:check
-
-  kotlin:
-    name: kotlin
-    needs: changes
-    if: needs.changes.outputs.kotlin == 'true'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: native/kotlin
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "17"
-      # Caches and prunes the Gradle user home, and validates the wrapper JAR.
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          cache-provider: basic
-      - name: Install the Android platform
-        # compileSdk in core/ and compose/build.gradle.kts.
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.1"'
-      - name: Build and test
-        run: ./gradlew build
-      - name: Render the fixture document
-        run: ./gradlew :compose:snapshot
-      - name: Print the snapshot
-        # Decode with `base64 -d > document.png` to review the renderer's output.
-        run: base64 -w0 compose/build/snapshot/document.png
 
   dotnet:
     name: dotnet (${{ matrix.os }})
@@ -194,7 +157,7 @@ jobs:
     # Reports on every run, so the ruleset can require it. Skipped path-filtered
     # jobs pass; empty, failed, cancelled, or unexpected results fail the gate.
     if: always()
-    needs: [changes, fixtures, kotlin, dotnet]
+    needs: [changes, fixtures, dotnet]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}

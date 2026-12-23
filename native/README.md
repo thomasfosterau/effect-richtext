@@ -5,10 +5,9 @@ Renderers and editors for documents of this package in Swift, Kotlin and C#, kep
 | Directory   | What it holds                                                                  |
 | ----------- | ------------------------------------------------------------------------------ |
 | `fixtures/` | Golden JSON generated from the core. Never edit by hand.                       |
-| `kotlin/`   | Kotlin Multiplatform core and Compose package (`./gradlew test`)               |
 | `windows/`  | C# core and WinUI package (`dotnet test --project tests/EffectRichText.Tests`) |
 
-The Swift package (`swift/`) is developed on the [`feature/swift`](https://github.com/thomasfosterau/effect-richtext/tree/feature/swift/native/swift) branch, with its CI. It replays the fixtures as of the trunk commit the branch is based on: rebase the branch onto `trunk` to pick up format changes.
+The Swift package (`swift/`) is developed on the [`feature/swift`](https://github.com/thomasfosterau/effect-richtext/tree/feature/swift/native/swift) branch and the Kotlin packages (`kotlin/`) on [`feature/kotlin`](https://github.com/thomasfosterau/effect-richtext/tree/feature/kotlin/native/kotlin), each with its CI. A branch's package replays the fixtures of the `trunk` commit it is based on, so a format change on `trunk` reaches it only when the branch is rebased: run its tests then.
 
 ## Keeping in step
 

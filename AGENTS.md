@@ -15,13 +15,12 @@ Read [README.md](README.md) and [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) fir
 
 ## Native packages
 
-`native/` holds the Kotlin and C# renderers ([native/README.md](native/README.md)). They replay `native/fixtures`, which the core generates. The Swift package lives on the `feature/swift` branch: work on it there, never on `trunk`.
+`native/` holds the C# renderer ([native/README.md](native/README.md)). It replays `native/fixtures`, which the core generates. The Swift and Kotlin packages live on the `feature/swift` and `feature/kotlin` branches: open their PRs into those branches, not `trunk`.
 
 - **After changing `src/`, `tests/native/` or `tests/transform/`,** run `vp run native:fixtures` and commit the result. `vp run ci` does not check this; `vp run native:fixtures:check` does, as the Native workflow's `fixtures` job.
-- **Build them locally before pushing,** rather than iterating in CI. On Linux (the dev container has JDK 17 and the .NET SDK):
-  - `./gradlew build` in `native/kotlin` (`./gradlew :core:jvmTest :compose:desktopTest` without an Android SDK);
+- **Build it locally before pushing,** rather than iterating in CI. On Linux (the dev container has the .NET SDK):
   - `dotnet test --project tests/EffectRichText.Tests` in `native/windows`, and `dotnet build src/EffectRichText.WinUI -p:AppxGeneratePriEnabled=false` to compile the WinUI C#.
-- Only CI runs the WinUI XAML compiler, `makepri` and the snapshots. The toolchains are pinned: `native/windows/global.json` and JDK 17.
+- Only CI runs the WinUI XAML compiler, `makepri` and the snapshots. The toolchain is pinned in `native/windows/global.json`.
 
 ## Git hooks
 

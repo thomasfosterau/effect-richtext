@@ -139,9 +139,10 @@ updates:
       default-days: 1
 
   # The Kotlin packages in native/kotlin: the version catalog and the Gradle
-  # wrapper, in one PR.
+  # wrapper, in one PR, on the branch that holds them.
   - package-ecosystem: "gradle"
     directory: "/native/kotlin"
+    target-branch: "feature/kotlin"
     schedule:
       interval: "weekly"
       day: "wednesday"
