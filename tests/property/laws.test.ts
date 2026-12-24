@@ -16,9 +16,10 @@ import {
 import type { Node, NodeRange } from "@thomasfosterau/effect-richtext/Model"
 import { DocJSONSchema, Fragment, nodeFromJSON } from "@thomasfosterau/effect-richtext/Model"
 import { schema as basicSchema } from "@thomasfosterau/effect-richtext/SchemaBasic"
-import { eq } from "@thomasfosterau/effect-richtext/TestBuilder"
-import { Transform } from "@thomasfosterau/effect-richtext/Transform"
+import { eq, schema as listSchema } from "@thomasfosterau/effect-richtext/TestBuilder"
+import { diff, Step, Transform } from "@thomasfosterau/effect-richtext/Transform"
 import ist from "../utils/ist.ts"
+import { getSome } from "../utils/option.ts"
 import { jsonRoundTrip } from "../utils/json.ts"
 import { Choices, generateDoc, type GenerateOptions, positionIn } from "./generate.ts"
 
@@ -111,6 +112,20 @@ const rangeOf = (range: Option.Option<NodeRange<any>>) =>
 
 const notDoc = (node: Node<any>) => node.type.name !== "doc"
 
+// The steps between two documents, through JSON, turn one into the other.
+const testDiff = (start: Node<any>, end: Node<any>, isWord: boolean) => {
+  const tr = new Transform(start)
+  diff(start, end, { granularity: isWord ? "word" : "character" }).forEach((step) =>
+    tr.stepUnsafe(Step.fromJSONUnsafe(start.type.schema, step.toJSON()))
+  )
+  ist(tr.doc, end, eq)
+}
+
+// Characters that share half of their surrogate pair.
+const diffOptions: GenerateOptions = { ...basicOptions, alphabet: ["a", "b", " ", "\u{1F600}", "\u{1F601}"] }
+
+const listDoc = (choices: Choices) => getSome(generateDoc(listSchema.topNodeType, choices, diffOptions))
+
 describe("Markdown laws", () => {
   it.prop(
     "serializing what it parsed back gives the same text",
@@ -190,7 +205,7 @@ describe("JSON laws", () => {
 
 describe("Transform laws", () => {
   it.prop(
-    "a replace inverts, and replays its steps",
+    "a replace inverts, replays its steps, and is found by a diff",
     [Choices, Choices, Position, Position, Position, Position],
     ([choices, sliceChoices, a, b, c, d]) => {
       const doc = basicDoc(choices)
@@ -210,7 +225,15 @@ describe("Transform laws", () => {
       const replayed = new Transform(doc)
       tr.steps.forEach((step) => replayed.stepUnsafe(step))
       ist(replayed.doc, tr.doc, eq)
+      testDiff(doc, tr.doc, a % 2 === 0)
     },
+    runs
+  )
+
+  it.prop(
+    "a diff turns any document into any other",
+    [Choices, Choices, Schema.Boolean],
+    ([a, b, isWord]) => testDiff(listDoc(a), listDoc(b), isWord),
     runs
   )
 

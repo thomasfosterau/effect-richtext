@@ -6,6 +6,7 @@
     "src/Annotation.ts",
     "src/Autocomplete.ts",
     "src/BlockId.ts",
+    "src/Changeset.ts",
     "src/CodeHighlight.ts",
     "src/Collab.ts",
     "src/Embed.ts",
@@ -26,10 +27,12 @@
     "src/Reactive.ts",
     "src/SchemaBasic.ts",
     "src/SchemaList.ts",
+    "src/Search.ts",
     "src/State.ts",
     "src/Svelte.ts",
     "src/Tables.ts",
     "src/TestBuilder.ts",
+    "src/TextProjection.ts",
     "src/Transform.ts",
     "src/UrlPolicy.ts",
     "src/View.ts",
@@ -186,6 +189,18 @@
         "patterns": ["src/Collab.ts", "src/collab/**"]
       },
       {
+        "name": "changeset",
+        "patterns": ["src/Changeset.ts", "src/changeset/**"]
+      },
+      {
+        "name": "search",
+        "patterns": ["src/Search.ts", "src/search/**"]
+      },
+      {
+        "name": "text-projection",
+        "patterns": ["src/TextProjection.ts"]
+      },
+      {
         "name": "embed",
         "patterns": ["src/Embed.ts", "src/embed/**"]
       },
@@ -336,6 +351,18 @@
         "allow": ["internal", "model", "state", "transform", "view"]
       },
       {
+        "from": "changeset",
+        "allow": ["internal", "model", "transform"]
+      },
+      {
+        "from": "search",
+        "allow": ["internal", "model", "state", "view"]
+      },
+      {
+        "from": "text-projection",
+        "allow": ["block-id", "internal", "model"]
+      },
+      {
         "from": "placeholder",
         "allow": ["internal", "model", "state", "view"]
       },
@@ -470,7 +497,10 @@
           "extensions",
           "compat",
           "native",
-          "url-policy"
+          "url-policy",
+          "changeset",
+          "search",
+          "text-projection"
         ]
       }
     ]

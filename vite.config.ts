@@ -18,6 +18,7 @@ const entries = [
   "Annotation",
   "Autocomplete",
   "BlockId",
+  "Changeset",
   "CodeHighlight",
   "Collab",
   "Commands",
@@ -38,10 +39,12 @@ const entries = [
   "Reactive",
   "SchemaBasic",
   "SchemaList",
+  "Search",
   "State",
   "Svelte",
   "Tables",
   "TestBuilder",
+  "TextProjection",
   "Transform",
   "UrlPolicy",
   "View",
@@ -208,6 +211,15 @@ export default defineConfig({
             "testDel",
             "testMapping",
             "testStepJSON",
+            "testSearch",
+            "testChanges",
+            "testDiff",
+            "testRanges",
+            "testMerge",
+            "testSimplify",
+            "testLaw",
+            "testSelection",
+            "testReplace",
             "testTransform",
             "unsyncedComplex",
             "addInAddmark",
@@ -482,6 +494,20 @@ export default defineConfig({
           "effect/prefer-option-over-null": "off"
         }
       },
+      // Merging changes and Myers' diff are prosemirror-changeset's, ported
+      // loop for loop; they walk lists of tokens by index, and run per
+      // keystroke while changes are tracked.
+      {
+        files: [
+          "src/changeset/**",
+          "src/transform/diff.ts",
+          "src/transform/markup_diff.ts",
+          "src/transform/token_diff.ts"
+        ],
+        rules: {
+          "effect/imperative-loops": "off"
+        }
+      },
       // The flat list algorithms are prosemirror-flat-list's, ported loop
       // for loop (they run per keystroke); list attributes keep its JSON,
       // where `order` is `null` when unset, and the DOM walks and parse
@@ -734,6 +760,7 @@ export default defineConfig({
           "tests/state/state.ts",
           "tests/tables/build.ts",
           "tests/view/inputrules.test.ts",
+          "tests/search/search.test.ts",
           "tests/readme-example.types.ts",
           "packages/yjs/tests/editors.ts"
         ],
