@@ -1,5 +1,31 @@
 # @thomasfosterau/effect-richtext
 
+## 0.12.0
+
+### Minor Changes
+
+- [#295](https://github.com/thomasfosterau/effect-richtext/pull/295) [`4c6162e`](https://github.com/thomasfosterau/effect-richtext/commit/4c6162e69a9d1bc4d428c8165966e4dddd788238) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - New `/Changeset` module: a port of prosemirror-changeset 2.5.0 for tracked changes and suggestions. It records what edits inserted and deleted, with data such as an author for each stretch, simplifies the changes for display, and has a schema (`ChangeJSON`) for storing them. New `diff` in `/Transform`: the steps that turn one revision of a document into another, by character or by word.
+
+- [#303](https://github.com/thomasfosterau/effect-richtext/pull/303) [`94ad166`](https://github.com/thomasfosterau/effect-richtext/commit/94ad166182add6536c1c0576a629f524954e480c) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - New `/PortableText` and `/EffectMarkdown` modules convert documents to and from two more JSON formats. `PortableText.codec(schema)` is a `Schema` between a document and Portable Text, with its styles, lists, decorators, link annotations and common objects matched by role, and options for your own, including custom blocks that hold content. `EffectMarkdown.codec(schema)` is one between a document and the encoded form of `effect/ui/html`'s `Markdown.Document`, with a codec for each island. Both fail with the path of anything they can't convert, and neither needs another package.
+  
+  `Mdast.codec`'s handlers for marks are now given the same state as those for nodes.
+
+- [#295](https://github.com/thomasfosterau/effect-richtext/pull/295) [`ebe4931`](https://github.com/thomasfosterau/effect-richtext/commit/ebe4931000badbfcd9bdce7f776e052fd46bda7d) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - New `/Search` module: a port of prosemirror-search, with `SearchQuery`, a `search` plugin that highlights matches, the find and replace commands, and `getMatchStatus` for a "2 of 5" label. New `/TextProjection` module: a document's plain text with a map from text offsets to document positions and back, and each block's id, for search indexes, spell checkers and models.
+
+- [#300](https://github.com/thomasfosterau/effect-richtext/pull/300) [`647c44d`](https://github.com/thomasfosterau/effect-richtext/commit/647c44db7b0eb704b417d0e975d5006ab575f38a) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - New `/Mdast` and `/Hast` modules convert documents to and from the syntax trees of the unified ecosystem, so that remark and rehype plugins can work on them. `Mdast.codec(schema)` is a `Schema` between a document and an mdast tree, for CommonMark and GitHub Flavored Markdown on any schema whose types play the matching roles, with typed handlers to replace or add node types. `Hast.fromDoc` renders a document as a hast tree through its schema's `toDOM`, and `Hast.toDoc` reads one through its parse rules. Neither needs a unified package or a DOM.
+
+### Patch Changes
+
+- [#304](https://github.com/thomasfosterau/effect-richtext/pull/304) [`c99bd49`](https://github.com/thomasfosterau/effect-richtext/commit/c99bd495681d7978eca2dc51d7deaa3aef1429ca) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - `/History` now puts the cursor at the change when it is redone, or undone again, as prosemirror-history 1.5.2 does, rather than where the cursor was when it was last undone or redone.
+
+- [#305](https://github.com/thomasfosterau/effect-richtext/pull/305) [`cbbdcab`](https://github.com/thomasfosterau/effect-richtext/commit/cbbdcabb2dbe07293c4464d77f1f4d228fd20292) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - The Markdown serializers no longer write some documents as text that reads back differently:
+  
+  - emphasis that touches both other emphasis and a letter, as in `**b***c*d`, no longer loses its marks;
+  - a quote, code block or heading in an item of a tight list follows without a blank line, which made the list loose;
+  - lists that hold nothing but each other no longer read as a horizontal rule, nor a line of `=` after a hard break as a heading;
+  - `_` beside another `_` is escaped unless the run is within a word;
+  - control characters are written as they are, since a reference to one reads as U+FFFD.
+
 ## 0.11.0
 
 ### Minor Changes
