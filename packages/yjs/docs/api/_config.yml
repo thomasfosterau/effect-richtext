@@ -1,0 +1,9 @@
+remote_theme: mikearnaldi/just-the-docs
+
+# Enable or disable the site search
+search_enabled: true
+
+# Aux links for the upper right navigation
+aux_links:
+'@thomasfosterau/effect-richtext-yjs on GitHub':
+  - 'https://github.com/thomasfosterau/effect-richtext/tree/trunk/packages/yjs#readme'

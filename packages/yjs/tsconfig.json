@@ -1,0 +1,14 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Effect-TS/language-service/refs/heads/main/schema.json",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Checked against the core's source, as in ../../tsconfig.test.json, so
+    // that the type gate never needs its `dist/` first.
+    "paths": {
+      "@thomasfosterau/effect-richtext": ["../../src/index.ts"],
+      "@thomasfosterau/effect-richtext/*": ["../../src/*.ts"],
+      "@thomasfosterau/effect-richtext-yjs": ["./src/index.ts"]
+    }
+  },
+  "include": ["src", "tests"]
+}

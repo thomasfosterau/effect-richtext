@@ -6,6 +6,7 @@ import { defineConfig } from "vite-plus"
 import { playwright } from "vite-plus/test/browser-playwright"
 
 const srcDir = new URL("./src/", import.meta.url).pathname
+const packagesDir = new URL("./packages/", import.meta.url).pathname
 
 /**
  * The public entry points: `src/<entry>.ts` → `dist/<entry>.js`. A new entry
@@ -64,7 +65,14 @@ const entries = [
  * the lockfile back explicitly so a dependency upgrade still invalidates a
  * type-check or a test run.
  */
-const cacheInputs = [{ auto: true }, "!node_modules/**", "!docs/api/**", "!coverage/**", "pnpm-lock.yaml"]
+const cacheInputs = [
+  { auto: true },
+  "!node_modules/**",
+  "!docs/api/**",
+  "!packages/*/docs/api/**",
+  "!coverage/**",
+  "pnpm-lock.yaml"
+]
 
 const testEnv = ["VITEST_MAX_WORKERS", "NODE_OPTIONS", "PLAYWRIGHT_CHROMIUM_EXECUTABLE"]
 
@@ -581,6 +589,19 @@ export default defineConfig({
           "effect/no-unknown-returns": "off"
         }
       },
+      // The Yjs binding runs on every keystroke and remote change, and walks
+      // Yjs's linked lists: y-prosemirror's algorithms, with its loops. Shared
+      // attributes, formats and awareness states may hold anything another
+      // client sent, so `unknown` is their type until they are decoded.
+      {
+        files: ["packages/yjs/src/**", "packages/yjs/tests/editors.ts"],
+        rules: {
+          "effect/no-known-value-widening": "off",
+          "effect/imperative-loops": "off",
+          "effect/no-unsafe-dictionary-type": "off",
+          "effect/no-unknown-parameters": "off"
+        }
+      },
       // These are the decode boundaries: `fromJSON` and its helpers take raw
       // JSON and check it, attribute and metadata values may be anything a
       // schema or plugin allows (ProseMirror's `any`), and node builders
@@ -713,7 +734,8 @@ export default defineConfig({
           "tests/state/state.ts",
           "tests/tables/build.ts",
           "tests/view/inputrules.test.ts",
-          "tests/readme-example.types.ts"
+          "tests/readme-example.types.ts",
+          "packages/yjs/tests/editors.ts"
         ],
         rules: {
           "effect/effect-run-in-body": "off"
@@ -724,7 +746,7 @@ export default defineConfig({
       // ported suites reach into internals with `as any`, and shadow the
       // test-builder's `doc` / `schema`, as ProseMirror's do.
       {
-        files: ["tests/**/*.ts"],
+        files: ["tests/**/*.ts", "packages/*/tests/**/*.ts"],
         rules: {
           "eslint/no-console": "off",
           "effecttsgo/unstable-api-usage": "off",
@@ -804,12 +826,12 @@ export default defineConfig({
       "github:deploy": { command: "alchemy deploy alchemy.run.ts --stage github", cache: false },
       // tsconfig.test.json also covers the type-level `tests/**/*.types.ts`.
       check: {
-        command: "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+        command: "tsc -p tsconfig.json && tsc -p tsconfig.test.json && tsc -p packages/yjs",
         cache: { input: cacheInputs, output: [] }
       },
       build: {
         command: "vp pack",
-        cache: { input: cacheInputs, output: ["dist/**"] }
+        cache: { input: cacheInputs, output: ["dist/**", "packages/*/dist/**"] }
       },
       "test:unit": {
         command: "vp test run --project node",
@@ -856,12 +878,12 @@ export default defineConfig({
         dependsOn: ["build"],
         cache: false
       },
-      // Runs every JSDoc example against `dist/`; fails if docgen finds none.
+      // Runs every JSDoc example of each package against `dist/`; fails if docgen finds none.
       docgen: {
         command:
-          'bash -o pipefail -c \'PATH="$(cd scripts/bin && pwd):$PATH" docgen 2>&1 | tee /dev/stderr | { ! grep -q "No examples found"; }\'',
+          'bash -o pipefail -c \'export PATH="$(cd scripts/bin && pwd):$PATH"; for dir in . packages/*/; do (cd "$dir" && docgen 2>&1 | tee /dev/stderr | { ! grep -q "No examples found"; }) || exit 1; done\'',
         dependsOn: ["build"],
-        cache: { input: cacheInputs, output: ["docs/api/**"] }
+        cache: { input: cacheInputs, output: ["docs/api/**", "packages/*/docs/api/**"] }
       },
       // The release job's publish script (.github/workflows/release.yml):
       // pnpm publishes the version unless npm already has it, under OIDC
@@ -888,24 +910,38 @@ export default defineConfig({
   },
   // One output file per source module: package.json's `sideEffects` list
   // names the modules whose top-level statements register things.
-  pack: {
-    deps: {
-      // tsdown <0.23 compatibility: resolve external dependency subpaths.
-      // Remove to preserve subpath imports as written (the new default).
-      // https://tsdown.dev/options/dependencies#deps-resolvedepsubpath
-      resolveDepSubpath: true
+  pack: [
+    {
+      deps: {
+        // tsdown <0.23 compatibility: resolve external dependency subpaths.
+        // Remove to preserve subpath imports as written (the new default).
+        // https://tsdown.dev/options/dependencies#deps-resolvedepsubpath
+        resolveDepSubpath: true
+      },
+      entry: R.fromEntries(entries.map((entry) => [entry, `src/${entry}.ts`])),
+      unbundle: true,
+      format: "esm",
+      platform: "neutral",
+      dts: true,
+      outDir: "dist",
+      clean: true
     },
-    entry: R.fromEntries(entries.map((entry) => [entry, `src/${entry}.ts`])),
-    unbundle: true,
-    format: "esm",
-    platform: "neutral",
-    dts: true,
-    outDir: "dist",
-    clean: true
-  },
+    {
+      cwd: `${packagesDir}yjs`,
+      deps: { resolveDepSubpath: true },
+      entry: { index: "src/index.ts" },
+      unbundle: true,
+      format: "esm",
+      platform: "neutral",
+      dts: true,
+      outDir: "dist",
+      clean: true
+    }
+  ],
   resolve: {
-    // Tests import the package by name; resolve it to `src/`, not `dist/`.
+    // Tests import the packages by name; resolve them to `src/`, not `dist/`.
     alias: [
+      { find: /^@thomasfosterau\/effect-richtext-yjs$/, replacement: `${packagesDir}yjs/src/index.ts` },
       { find: /^@thomasfosterau\/effect-richtext$/, replacement: `${srcDir}index.ts` },
       { find: /^@thomasfosterau\/effect-richtext\/(.+)$/, replacement: `${srcDir}$1.ts` }
     ]
@@ -916,7 +952,7 @@ export default defineConfig({
       provider: "istanbul",
       reporter: ["text-summary", "json-summary", "json"],
       reportsDirectory: "./coverage",
-      include: ["src/**/*.ts"],
+      include: ["src/**/*.ts", "packages/*/src/**/*.ts"],
       exclude: ["**/*.d.ts"]
     },
     projects: [
@@ -924,8 +960,8 @@ export default defineConfig({
         extends: true,
         test: {
           name: "node",
-          include: ["tests/**/*.test.ts"],
-          exclude: ["tests/view/**", "tests/conformance/**", "tests/**/*.browser.test.ts"],
+          include: ["tests/**/*.test.ts", "packages/*/tests/**/*.test.ts"],
+          exclude: ["tests/view/**", "tests/conformance/**", "**/tests/**/*.browser.test.ts"],
           environment: "happy-dom",
           sequence: { concurrent: true }
         }
@@ -1007,14 +1043,20 @@ export default defineConfig({
             "svelte/internal/client",
             "svelte/internal/disclose-version",
             "svelte/reactivity",
-            "w3c-keyname"
+            "w3c-keyname",
+            "lib0/buffer",
+            "lib0/diff",
+            "lib0/function",
+            "lib0/hash/sha256",
+            "y-protocols/awareness",
+            "yjs"
           ]
         },
         // Compiles the components of the /Svelte tests.
         plugins: [svelte()],
         test: {
           name: "browser",
-          include: ["tests/view/**/*.test.ts", "tests/**/*.browser.test.ts"],
+          include: ["tests/view/**/*.test.ts", "{.,packages/*}/tests/**/*.browser.test.ts"],
           browser: {
             enabled: true,
             headless: true,

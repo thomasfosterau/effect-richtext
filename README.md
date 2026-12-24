@@ -68,9 +68,13 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 | `/Extensions` | typed extensions and chainable commands |
 | `/compat/*` | a ProseMirror-compatible facade (lowercase, like ProseMirror's packages) |
 
+## Yjs
+
+[`@thomasfosterau/effect-richtext-yjs`](https://github.com/thomasfosterau/effect-richtext/tree/trunk/packages/yjs) is a separate package for collaborative editing over [Yjs](https://docs.yjs.dev), with any Yjs provider: syncing, remote cursors, undo of local changes only, and conversion to and from Yjs documents.
+
 ## Native packages
 
-`trunk` holds only the TypeScript package. Each native package is developed on its own branch:
+`trunk` holds only the TypeScript packages. Each native package is developed on its own branch:
 
 - [`feature/swift`](https://github.com/thomasfosterau/effect-richtext/tree/feature/swift/native/swift) renders and edits documents with SwiftUI and TextKit 2, on iOS and macOS;
 - [`feature/kotlin`](https://github.com/thomasfosterau/effect-richtext/tree/feature/kotlin/native/kotlin) renders them with Compose Multiplatform, on Android and desktop;

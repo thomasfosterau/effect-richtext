@@ -17,7 +17,7 @@ Releases use [Changesets](https://github.com/changesets/changesets) and npm [tru
 
 1. **Settings → Actions → General**: allow GitHub Actions to create pull requests.
 2. For a package not yet on npm, follow **First publish / new package** below.
-3. **npm → package → Settings → Trusted Publisher**: GitHub Actions, `thomasfosterau/effect-richtext`, workflow `release.yml`, environment `release`. Remove any automation tokens.
+3. **npm → each package → Settings → Trusted Publisher**: GitHub Actions, `thomasfosterau/effect-richtext`, workflow `release.yml`, environment `release`. Remove any automation tokens.
 4. Deploy [`alchemy.run.ts`](../alchemy.run.ts) for the `release` environment, the rulesets and the security settings (below).
 
 [`alchemy.run.ts`](../alchemy.run.ts) declares the `release` environment (deployments from `trunk` only, the owner as a required reviewer), the `trunk` and release-tag rulesets, immutable releases, Dependabot alerts, private vulnerability reporting and secret scanning with push protection. The owner runs it, never CI or an agent:
@@ -38,13 +38,14 @@ vp install --frozen-lockfile
 vp run build
 PACK_DIR="$PWD/.first-publish"
 mkdir -p "$PACK_DIR"
+cd packages/<name> # stay at the root for the core package
 vp pm pack --pack-destination "$PACK_DIR"
 npm login
 npm publish "$PACK_DIR/<tarball>" --access public
 npm logout
 ```
 
-Replace `<tarball>` with the filename printed by `vp pm pack`. Run these commands only while `@thomasfosterau/effect-richtext` at the Version Packages PR version is absent from npm; never republish a version already on npm.
+Replace `<tarball>` with the filename printed by `vp pm pack`. Run these commands only while the package at the Version Packages PR version is absent from npm; never republish a version already on npm.
 
 Do not push local tags, including with `git push origin --tags`. After the Version Packages PR merges, the release workflow skips versions already on npm and creates the tags and GitHub releases.
 

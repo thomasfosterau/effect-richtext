@@ -50,9 +50,11 @@
     "tests/native/*.steps.ts",
     "tests/native/record-steps.ts",
     "tests/bench/run.ts",
+    "packages/yjs/src/index.ts",
+    "packages/*/tests/**/*.test.ts",
     "vite.config.ts"
   ],
-  "ignorePatterns": ["dist/**", "docs/api/**", "coverage/**"],
+  "ignorePatterns": ["**/dist/**", "**/docs/api/**", "coverage/**"],
   "ignoreDependencies": [
     "@types/node",
     "@effect/docgen",
@@ -226,6 +228,14 @@
       {
         "name": "compat",
         "patterns": ["src/compat.ts", "src/compat/**"]
+      },
+      {
+        "name": "yjs",
+        "patterns": ["packages/yjs/src/**"]
+      },
+      {
+        "name": "yjs-tests",
+        "patterns": ["packages/yjs/tests/**"]
       },
       {
         "name": "tests",
@@ -404,6 +414,25 @@
           "transform",
           "view",
           "view-css"
+        ]
+      },
+      {
+        "from": "yjs",
+        "allow": ["model", "state", "transform", "view"]
+      },
+      {
+        "from": "yjs-tests",
+        "allow": [
+          "commands",
+          "model",
+          "schema-basic",
+          "schema-list",
+          "state",
+          "svelte",
+          "tables",
+          "test-builder",
+          "view",
+          "yjs"
         ]
       },
       {
