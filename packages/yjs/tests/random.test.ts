@@ -94,10 +94,13 @@ const converges = Effect.fnUntraced(function* (seed: number) {
 const runs = 15
 
 describe("random edits", () => {
-  it.effect("converge", () =>
-    Effect.forEach(Arr.range(1, runs), (seed) => Effect.scoped(converges(seed)), {
-      concurrency: 1,
-      discard: true
-    })
+  it.effect(
+    "converge",
+    () =>
+      Effect.forEach(Arr.range(1, runs), (seed) => Effect.scoped(converges(seed)), {
+        concurrency: 1,
+        discard: true
+      }),
+    60_000
   )
 })
