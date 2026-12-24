@@ -11,7 +11,9 @@ import {
   defaultMarkdownSerializer,
   gfmParser,
   gfmSchema,
-  gfmSerializer
+  gfmSerializer,
+  type MarkdownParser,
+  type MarkdownSerializer
 } from "@thomasfosterau/effect-richtext/Markdown"
 import * as Maths from "@thomasfosterau/effect-richtext/Maths"
 import * as Mdast from "@thomasfosterau/effect-richtext/Mdast"
@@ -54,33 +56,33 @@ const CODE: Samples = [
   "SELECT 'a''b' FROM \"t\" -- c"
 ]
 
+// Characters no parser reads back as they were: controls and lone surrogates
+// can't be written as references, and a byte order mark is trimmed as a space.
+const UNWRITABLE = /[^\P{Cc}\t\n\r]|\p{Cs}|\uFEFF/u
+
+const trimmed = (text: string): string => text.replace(/[^\S\n]+$/gm, "")
+
+// Whether text is written the same after it is read again, but for spaces at the ends of lines.
+const isStable = (parser: MarkdownParser<any>, serializer: MarkdownSerializer<any>) => (text: string) =>
+  Effect.gen(function* () {
+    const written = yield* serializer.serialize(yield* parser.parse(text))
+    const again = yield* serializer.serialize(yield* parser.parse(written))
+    return UNWRITABLE.test(written) || trimmed(written) === trimmed(again)
+  })
+
 describe("mutated input", () => {
-  it.effect("Markdown parses and serializes", () =>
+  it.effect("Markdown parses, and serializes to the same text again", () =>
     Effect.gen(function* () {
       assert.deepStrictEqual(
-        yield* failingSeeds(MARKDOWN, (text: string) =>
-          defaultMarkdownParser.parse(text).pipe(
-            Effect.flatMap((doc) => defaultMarkdownSerializer.serialize(doc)),
-            Effect.as(true)
-          )
-        ),
+        yield* failingSeeds(MARKDOWN, isStable(defaultMarkdownParser, defaultMarkdownSerializer)),
         []
       )
     })
   )
 
-  it.effect("GFM parses and serializes", () =>
+  it.effect("GFM parses, and serializes to the same text again", () =>
     Effect.gen(function* () {
-      const parser = gfmParser()
-      assert.deepStrictEqual(
-        yield* failingSeeds(GFM, (text: string) =>
-          parser.parse(text).pipe(
-            Effect.flatMap((doc) => gfmSerializer.serialize(doc)),
-            Effect.as(true)
-          )
-        ),
-        []
-      )
+      assert.deepStrictEqual(yield* failingSeeds(GFM, isStable(gfmParser(), gfmSerializer)), [])
     })
   )
 

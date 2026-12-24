@@ -360,13 +360,24 @@ const previousEmphasisOfKind = <Sc extends AnySchema>(
   mark: Mark<Sc, any>
 ): Option.Option<EmphasisEntry<Sc>> => Arr.findLast(entries, (entry) => sameEmphasisKind(entry.mark, mark))
 
+const isHeadingOrCode = (node: Node<any, any>): boolean =>
+  nodePlays(node, Role.heading) || nodePlays(node, Role.codeBlock)
+
+// Whether a block on the line after another is still read as a block of its own.
+const canAbut = (previous: Node<any, any>, node: Node<any, any>): boolean => {
+  // Text goes on with the paragraph before it, and a rule makes that a heading.
+  const isAfterEnded = isHeadingOrCode(previous) || nodePlays(previous, Role.horizontalRule)
+  if (nodePlays(node, Role.paragraph) || nodePlays(node, Role.horizontalRule)) return isAfterEnded
+  if (nodePlays(node, Role.blockquote)) return !nodePlays(previous, Role.blockquote)
+  return isHeadingOrCode(node)
+}
+
 const newEmphasisMarker = <Sc extends AnySchema>(
   last: Option.Option<string>,
   previous: Option.Option<EmphasisEntry<Sc>>,
-  open: ReadonlyArray<EmphasisEntry<Sc>>,
-  universal: boolean
+  open: ReadonlyArray<EmphasisEntry<Sc>>
 ): string => {
-  if (Option.isSome(previous) && (Arr.isReadonlyArrayNonEmpty(open) || universal)) {
+  if (Option.isSome(previous) && Arr.isReadonlyArrayNonEmpty(open)) {
     const marker = previous.value.marker === "*" ? "_" : "*"
     return open.some((entry) => entry.marker === marker) ? previous.value.marker : marker
   }
@@ -442,8 +453,6 @@ const sameMarks = (left: Node<any, any>, right: Node<any, any>): boolean =>
   left.marks.length === right.marks.length && left.marks.every((mark) => mark.isInSet(right.marks))
 
 const needsUniversalInline = (parent: Node<any, any>): boolean => {
-  if (parent.content.content.some((node) => node.type.name === "hard_break" || nodePlays(node, Role.hardBreak)))
-    return false
   // oxlint-disable-next-line effect/imperative-loops
   for (let i = 1; i < parent.childCount; i++) {
     const left = parent.childUnsafe(i - 1)
@@ -473,7 +482,10 @@ const groupInlineText = <Sc extends AnySchema>(parent: Node<Sc, any>): Node<Sc, 
   return children.length === parent.childCount ? parent : parent.type.createUnsafe(parent.attrs, children, parent.marks)
 }
 
-const numericEntity = (char: string): string => `&#${char.codePointAt(0) ?? 0};`
+// Parsers read a reference to one of these as U+FFFD, so it is written as it is.
+const unreferenceable = /[^\P{Cc}\t\n\f\r]|\p{Cs}|\p{Noncharacter_Code_Point}/u
+
+const numericEntity = (char: string): string => (unreferenceable.test(char) ? char : `&#${char.codePointAt(0) ?? 0};`)
 
 const encodeEntities = (text: string): string => Array.from(text, numericEntity).join("")
 
@@ -582,9 +594,16 @@ const writeHardBreak = (
   }
 }
 
+// Whether what a node starts with is written as nothing.
+const startsEmpty = (node: Node<any, any>): boolean =>
+  !node.isLeaf && Option.match(node.firstChild, { onNone: () => true, onSome: startsEmpty })
+
 const renderBulletList = (state: MarkdownSerializerState<any>, node: Node<any, any>, bullet: string) => {
   // Not `-`: `- ---`, an item holding a horizontal rule, is itself a rule.
-  const marker = state.listMarker(node, bullet, bullet == "*" ? "+" : "*")
+  const other = bullet == "*" ? "+" : "*"
+  // So is `* * *`, three lists that hold nothing.
+  const isRule = state.endsWith(bullet + " ") && startsEmpty(node)
+  const marker = isRule ? state.listMarker(node, other, bullet) : state.listMarker(node, bullet, other)
   state.renderList(node, "  ", () => marker + " ")
 }
 
@@ -874,6 +893,9 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
   atBlockStart: boolean = false
   /** @internal */
   inTightList: boolean = false
+  private tightItem: Option.Option<Node<Sc, any>> = Option.none()
+  // Each `_` delimiter of the block being written: its index in `chunks`, and the text before one that opens.
+  private underscores: Array<{ readonly chunk: number; readonly before: Option.Option<string> }> = []
 
   /** The options passed to the serializer. */
   readonly options: MarkdownSerializerStateOptions
@@ -937,6 +959,11 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
     f()
     this.delim = old
     this.closeBlock(node)
+  }
+
+  /** @internal */
+  endsWith(text: string): boolean {
+    return this.tail.endsWith(text)
   }
 
   /** @internal */
@@ -1013,7 +1040,12 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
 
   /** Render the contents of `parent` as block nodes. */
   renderContent(parent: Node<Sc, any>): void {
-    parent.forEach((node, _, i) => this.render(node, parent, i))
+    // A blank line between the blocks of a tight list's item would make the list loose.
+    const isTight = Option.contains(this.tightItem, parent)
+    parent.forEach((node, _, i) => {
+      if (isTight && Option.exists(this.closed, (previous) => canAbut(previous, node))) this.flushClose(1)
+      this.render(node, parent, i)
+    })
   }
 
   /** Render the contents of `parent` as inline content. */
@@ -1044,13 +1076,21 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
       this.inUniversal = previousInUniversal
       this.encodeText = previousEncodeText
     }
-    if (needsUniversalInline(parent)) {
+    const hasHardBreak = parent.children.some(
+      (node) => node.type.name === "hard_break" || nodePlays(node, Role.hardBreak)
+    )
+    if (!hasHardBreak && needsUniversalInline(parent)) {
       this.inUniversal = true
       this.renderUniversal(groupInlineText(parent))
       restore()
       this.atBlockStart = false
       return
     }
+    const previousUnderscores = this.underscores
+    this.underscores = []
+    const { chunks, closed, inAutolink, tail } = this
+    const last = chunks.length - 1
+    const lastChunk = chunks[last]
     const active: Array<Mark<Sc, any>> = []
     let trailing = ""
     // Called for each child, then once more with `None` to close the marks still open.
@@ -1207,8 +1247,37 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
     }
     parent.forEach((child, _offset, index) => progress(Option.some(child), index))
     progress(Option.none(), parent.childCount)
+    // `chunks` is another array if a node's serializer read the output.
+    if (this.chunks === chunks && this.hasUnderscoreInWord()) {
+      chunks.splice(Math.max(last, 0), Infinity, ...(last < 0 ? [] : [lastChunk]))
+      this.tail = tail
+      this.closed = closed
+      this.inAutolink = inAutolink
+      this.emphasisMarkers = new WeakMap()
+      this.closedEmphasis = []
+      this.emphasisRun = Option.none()
+      this.atBlockStart = fromBlockStart
+      this.inUniversal = true
+      this.renderUniversal(groupInlineText(parent))
+    }
+    this.underscores = previousUnderscores
     restore()
     this.atBlockStart = false
+  }
+
+  // `_` beside a letter, unlike `*`, neither opens nor closes emphasis there.
+  private hasUnderscoreInWord(): boolean {
+    return this.underscores.some(({ before, chunk }) => {
+      const beside = Option.match(before, {
+        onNone: () =>
+          this.chunks
+            .slice(chunk, chunk + 4)
+            .join("")
+            .replace(/^_+/, "")[0],
+        onSome: (text) => text.replace(/_+$/, "").at(-1)
+      })
+      return charEdgeClass(Option.fromUndefinedOr(beside)) === "word"
+    })
   }
 
   private renderInlineNode(
@@ -1238,7 +1307,8 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
 
   private renderUniversal(parent: Node<Sc, any>): void {
     parent.forEach((node, _offset, index) => {
-      const marks = node.marks
+      // Emphasis around nothing but a line break isn't emphasis.
+      const marks = this.isHardBreak(node) ? [] : node.marks
       const ordered = marks
         .filter(isLinkMark)
         .concat(marks.filter((mark) => !isLinkMark(mark) && !isCodeMark(mark)))
@@ -1287,6 +1357,7 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
     this.inTightList = isTight
     node.forEach((child, _, i) => {
       if (i && isTight) this.flushClose(1)
+      this.tightItem = isTight ? Option.some(child) : Option.none()
       this.wrapBlock(delim, Option.some(firstDelim(i)), node, () => this.render(child, node, i))
     })
     this.inTightList = prevTight
@@ -1314,16 +1385,11 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
    * special meaning only at the start of the line.
    */
   esc(str: string, startOfLine = false, entityStart = false, entityEnd = false): string {
-    str = str.replace(/[`*\\~[\]_]/g, (m, i) =>
-      m == "_" &&
-      !entityStart &&
-      !entityEnd &&
-      i > 0 &&
-      i + 1 < str.length &&
-      str[i - 1].match(/\w/) &&
-      str[i + 1].match(/\w/)
+    str = str.replace(/[`*\\~[\]]|_+/g, (m, i) =>
+      // Underscores within a word mean nothing.
+      m[0] == "_" && !entityStart && !entityEnd && /\w/.test(str[i - 1] ?? "") && /\w/.test(str[i + m.length] ?? "")
         ? m
-        : "\\" + m
+        : m.replace(/./g, "\\$&")
     )
     // Entity and numeric character references, and autolinks or tags.
     str = str.replace(/&(?=#?[A-Za-z0-9]+;)/g, "\\&").replace(/<(?=[A-Za-z/!?])/g, "\\<")
@@ -1332,8 +1398,10 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
         .replace(/^(\+(?=[ \t]|$)|[-*>])/, "\\$&")
         .replace(/^(\s*)(#{1,6})(\s|$)/, "$1\\$2$3")
         .replace(/^(\s*\d{1,9})([.)])(\s|$)/, "$1\\$2$3")
+        // Under a line that ends in a hard break, these would make a heading.
+        .replace(/^=+[ \t]*$/, "\\$&")
         // Leading whitespace would be stripped, or start an indented code block.
-        .replace(/^[ \t]/, (c) => (c == " " ? "&#32;" : "&#9;"))
+        .replace(/^\s/, numericEntity)
     }
     if (this.options.escapeExtraCharacters) str = str.replace(this.options.escapeExtraCharacters, "\\$&")
     if (entityStart || entityEnd) {
@@ -1383,8 +1451,7 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
         newEmphasisMarker(
           Option.isSome(this.closed) ? Option.none() : Option.fromUndefinedOr(this.tail[this.tail.length - 1]),
           previousEmphasisOfKind(this.closedEmphasis, mark),
-          this.openEmphasis,
-          this.inUniversal
+          this.openEmphasis
         )
       )
       this.emphasisMarkers.set(mark, marker)
@@ -1393,6 +1460,9 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
       marker = this.closeEmphasis(mark, previous)
     }
     this.emphasisRun = Option.some({ parent, index, open, marker })
+    if (marker === "_") {
+      this.underscores.push({ chunk: this.chunks.length, before: open ? Option.some(this.tail) : Option.none() })
+    }
     return marker.repeat(length)
   }
 
