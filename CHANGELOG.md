@@ -1,5 +1,19 @@
 # @thomasfosterau/effect-richtext
 
+## 0.11.0
+
+### Minor Changes
+
+- [#291](https://github.com/thomasfosterau/effect-richtext/pull/291) [`dde497b`](https://github.com/thomasfosterau/effect-richtext/commit/dde497b6c06f48528a06e5116ff80a53f160d24e) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - New `/Collab` module: a port of prosemirror-collab (`collab`, `sendableSteps`, `receiveTransaction`, `getVersion`), a `CollabAuthority` service with an in-memory layer, a schema for the messages a transport carries, and `connect`, which keeps an editor in sync with an authority. `compat/collab` offers prosemirror-collab's own API.
+
+- [#293](https://github.com/thomasfosterau/effect-richtext/pull/293) [`a3486be`](https://github.com/thomasfosterau/effect-richtext/commit/a3486be9308ee3fcee0bdae756519b2d0b5f2d4e) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - GitHub Flavored Markdown in `/Markdown`: `gfmParser` and `gfmSerializer` read and write strikethrough, tables with column alignment, task list items, autolink literals and footnotes, on `gfmSchema` or any schema whose types play the matching roles. `Role` gains `strikethrough`, `taskItem`, `footnoteReference` and `footnoteDefinition`. The default parser and serializer are unchanged.
+
+### Patch Changes
+
+- [#289](https://github.com/thomasfosterau/effect-richtext/pull/289) [`434a3f2`](https://github.com/thomasfosterau/effect-richtext/commit/434a3f20acae7359a3ae68d19749d662670200c9) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Maths' TeX parser and printer, and the built-in code highlighter's JavaScript, TypeScript, CSS and HTML grammars, now take time proportional to the input. A few tens of kilobytes of repeated text could block for seconds.
+
+- [#298](https://github.com/thomasfosterau/effect-richtext/pull/298) [`7490cc2`](https://github.com/thomasfosterau/effect-richtext/commit/7490cc201396de2161155f55b90cbc7c86ebf560) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Fix `replace` and `delete` throwing "doesn't fit in" for a range that ends in a node its parent can't start with, such as a code block after the first paragraph of a list item.
+
 ## 0.10.0
 
 ### Minor Changes
