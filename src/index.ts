@@ -97,6 +97,20 @@ export * as Markdown from "./Markdown.ts"
 export * as Mdast from "./Mdast.ts"
 
 /**
+ * Conversion between documents and the Markdown documents of `effect/ui/html`.
+ *
+ * @since 0.12.0
+ */
+export * as EffectMarkdown from "./EffectMarkdown.ts"
+
+/**
+ * Conversion between documents and Portable Text, the JSON that Sanity stores rich text as.
+ *
+ * @since 0.12.0
+ */
+export * as PortableText from "./PortableText.ts"
+
+/**
  * The document model: schemas, nodes, marks, fragments, slices and resolved positions.
  *
  * @since 0.3.0

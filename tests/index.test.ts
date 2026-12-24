@@ -37,6 +37,7 @@ describe("exports map", () => {
       "./BlockId",
       "./CodeHighlight",
       "./Collab",
+      "./EffectMarkdown",
       "./Embed",
       "./FlatList",
       "./Hast",
@@ -46,6 +47,7 @@ describe("exports map", () => {
       "./TextProjection",
       "./Mdast",
       "./Native",
+      "./PortableText",
       "./Svelte",
       "./Tables",
       "./UrlPolicy"

@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 import { assert, describe } from "vite-plus/test"
 import { allGrammars, tokenize } from "@thomasfosterau/effect-richtext/CodeHighlight"
+import * as EffectMarkdown from "@thomasfosterau/effect-richtext/EffectMarkdown"
 import * as Hast from "@thomasfosterau/effect-richtext/Hast"
 import * as Html from "@thomasfosterau/effect-richtext/Html"
 import {
@@ -15,6 +16,7 @@ import {
 } from "@thomasfosterau/effect-richtext/Markdown"
 import * as Maths from "@thomasfosterau/effect-richtext/Maths"
 import * as Mdast from "@thomasfosterau/effect-richtext/Mdast"
+import * as PortableText from "@thomasfosterau/effect-richtext/PortableText"
 import { schema } from "@thomasfosterau/effect-richtext/SchemaBasic"
 import { failingSeeds } from "./utils/fuzz.ts"
 
@@ -43,6 +45,14 @@ const MDAST: Samples = [
 const HAST: Samples = [
   '{"type":"root","children":[{"type":"element","tagName":"p","properties":{"className":["a"],"dataFoo":1},"children":[{"type":"text","value":"a"},{"type":"element","tagName":"a","properties":{"href":"http://x"},"children":[]}]}]}',
   '{"type":"root","children":[{"type":"element","tagName":"svg","properties":{"viewBox":"0 0 1 1"},"children":[]},{"type":"comment","value":"a"}]}'
+]
+const PORTABLE_TEXT: Samples = [
+  '[{"_type":"block","_key":"a","style":"h1","markDefs":[{"_type":"link","_key":"b","href":"http://x"}],"children":[{"_type":"span","text":"a\\nb","marks":["b","strong"]},{"_type":"image","src":"y"}]},{"_type":"code","language":"js","code":"x"}]',
+  '[{"_type":"block","listItem":"bullet","level":1,"children":[]},{"_type":"block","listItem":"task","checked":true,"level":2,"children":[]},{"_type":"block","style":"blockquote","listItem":"number","level":3,"children":[]}]'
+]
+const EFFECT_MARKDOWN: Samples = [
+  '{"blocks":[{"_tag":"List","isOrdered":true,"startNumber":1,"items":[{"_tag":"ListItem","checked":true,"blocks":[{"_tag":"Paragraph","content":[{"_tag":"Link","url":"http://x","title":null,"content":[{"_tag":"Text","value":"a"}]}]}]}]}]}',
+  '{"blocks":[{"_tag":"Table","alignments":["Left"],"headerRow":{"_tag":"TableRow","cells":[{"_tag":"TableCell","content":[]}]},"bodyRows":[]},{"_tag":"Island","name":"Note","attributes":{},"blocks":[{"_tag":"Heading","level":1,"content":[]}]}]}'
 ]
 const CODE: Samples = [
   "const x = `a${1}` // c\n/re/g 'q\\'' 1e5",
@@ -105,6 +115,38 @@ describe("mutated input", () => {
       const decode = Schema.decodeUnknownEffect(Schema.fromJsonString(codec))
       assert.deepStrictEqual(
         yield* failingSeeds(MDAST, (text: string) =>
+          decode(text).pipe(
+            Effect.flatMap((doc) => Schema.encodeEffect(codec)(doc)),
+            Effect.as(true)
+          )
+        ),
+        []
+      )
+    })
+  )
+
+  it.effect("Portable Text decodes and encodes", () =>
+    Effect.gen(function* () {
+      const codec = PortableText.codec(gfmSchema)
+      const decode = Schema.decodeUnknownEffect(Schema.fromJsonString(codec))
+      assert.deepStrictEqual(
+        yield* failingSeeds(PORTABLE_TEXT, (text: string) =>
+          decode(text).pipe(
+            Effect.flatMap((doc) => Schema.encodeEffect(codec)(doc)),
+            Effect.as(true)
+          )
+        ),
+        []
+      )
+    })
+  )
+
+  it.effect("Effect's Markdown decodes and encodes", () =>
+    Effect.gen(function* () {
+      const codec = EffectMarkdown.codec(gfmSchema, { islands: { Note: { node: "blockquote" } } })
+      const decode = Schema.decodeUnknownEffect(Schema.fromJsonString(codec))
+      assert.deepStrictEqual(
+        yield* failingSeeds(EFFECT_MARKDOWN, (text: string) =>
           decode(text).pipe(
             Effect.flatMap((doc) => Schema.encodeEffect(codec)(doc)),
             Effect.as(true)

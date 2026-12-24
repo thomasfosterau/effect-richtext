@@ -48,6 +48,19 @@ export class Walk {
 }
 
 /**
+ * Run part of a conversion, changing the paths of its failures.
+ *
+ * @internal
+ */
+export const relocate = <A>(f: () => A, path: (path: TreeError["path"]) => TreeError["path"]): A =>
+  Result.match(Result.try(f), {
+    onSuccess: identity,
+    onFailure: (error) => {
+      throw error instanceof TreeError ? new TreeError({ message: error.message, path: path(error.path) }) : error
+    }
+  })
+
+/**
  * Run a conversion for a codec, failing with an issue at the path of what couldn't be converted.
  *
  * @internal

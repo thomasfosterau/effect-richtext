@@ -1,9 +1,7 @@
 import * as Predicate from "effect/Predicate"
 import * as S from "effect/Schema"
-import * as SchemaGetter from "effect/SchemaGetter"
-import { convert, Walk } from "../internal/tree.ts"
-import { type AnySchema, type DocFromJSONOptions, isModelError, Node } from "../Model.ts"
-import { applyUrlPolicy } from "../model/json.ts"
+import type { AnySchema, DocFromJSONOptions, Node } from "../Model.ts"
+import { treeCodec } from "../model/tree_codec.ts"
 import { fromMdast, type FromMdastHandlers } from "./from_mdast.ts"
 import type { Root } from "./nodes.ts"
 import { toMdast, type ToMdastHandlers } from "./to_mdast.ts"
@@ -50,21 +48,11 @@ const RootTree = S.declare(
  * @since 0.12.0
  * @category schemas
  */
-export const codec = <Sc extends AnySchema>(schema: Sc, options: MdastOptions<Sc> = {}): S.Codec<Node<Sc>, Root> => {
-  const target = S.declare((u: unknown): u is Node<Sc> => u instanceof Node && u.type === schema.topNodeType, {
-    title: "Document"
-  })
-  return RootTree.pipe(
-    S.decodeTo(target, {
-      decode: SchemaGetter.transformEffect((root: Root) =>
-        convert(() => {
-          const walk = new Walk(isModelError)
-          return walk.at([], () => applyUrlPolicy(fromMdast(schema, root, options.fromMdast ?? {}, walk), options))
-        })
-      ),
-      encode: SchemaGetter.transformEffect((doc: Node<Sc>) =>
-        convert(() => toMdast(doc, options.toMdast ?? {}, new Walk(isModelError)))
-      )
-    })
+export const codec = <Sc extends AnySchema>(schema: Sc, options: MdastOptions<Sc> = {}): S.Codec<Node<Sc>, Root> =>
+  treeCodec(
+    schema,
+    RootTree,
+    options,
+    (root, walk) => fromMdast(schema, root, options.fromMdast ?? {}, walk),
+    (doc, walk) => toMdast(doc, options.toMdast ?? {}, walk)
   )
-}

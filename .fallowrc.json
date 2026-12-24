@@ -9,6 +9,7 @@
     "src/Changeset.ts",
     "src/CodeHighlight.ts",
     "src/Collab.ts",
+    "src/EffectMarkdown.ts",
     "src/Embed.ts",
     "src/Commands.ts",
     "src/DropCursor.ts",
@@ -26,6 +27,7 @@
     "src/Model.ts",
     "src/Native.ts",
     "src/Placeholder.ts",
+    "src/PortableText.ts",
     "src/Reactive.ts",
     "src/SchemaBasic.ts",
     "src/SchemaList.ts",
@@ -165,6 +167,14 @@
       {
         "name": "mdast",
         "patterns": ["src/Mdast.ts", "src/mdast/**"]
+      },
+      {
+        "name": "effect-markdown",
+        "patterns": ["src/EffectMarkdown.ts", "src/effect-markdown/**"]
+      },
+      {
+        "name": "portable-text",
+        "patterns": ["src/PortableText.ts", "src/portable-text/**"]
       },
       {
         "name": "inputrules",
@@ -330,6 +340,14 @@
       },
       {
         "from": "mdast",
+        "allow": ["internal", "model"]
+      },
+      {
+        "from": "effect-markdown",
+        "allow": ["internal", "mdast", "model"]
+      },
+      {
+        "from": "portable-text",
         "allow": ["internal", "model"]
       },
       {
@@ -504,6 +522,8 @@
           "hast",
           "html",
           "mdast",
+          "effect-markdown",
+          "portable-text",
           "inputrules",
           "gapcursor",
           "dropcursor",
