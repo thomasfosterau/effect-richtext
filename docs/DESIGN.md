@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-richtext design
 
-`@thomasfosterau/effect-richtext` reimplements the core of the ProseMirror ecosystem (`prosemirror-model`, `-transform`, `-state`, `-view`, `-keymap`, `-commands`) on top of [Effect](https://effect.website) 4. It is a single package; the parts of the toolkit are exposed as subpath modules.
+`@thomasfosterau/effect-richtext` reimplements the core of the ProseMirror ecosystem (`prosemirror-model`, `-transform`, `-state`, `-view`, `-keymap`, `-commands`) on top of [Effect](https://effect.website) 4. The parts of the toolkit are subpath modules of a single package; only what needs a dependency the core must not have is a package of its own, under `packages/`.
 
 This document records the design decisions and the conventions every module follows.
 
@@ -13,7 +13,7 @@ This document records the design decisions and the conventions every module foll
 | Absent values | Accessors that may not produce a value return **`Option<A>`** (`node.firstChild`, `$pos.nodeAfter`, `match.matchType(t)`, …). |
 | Document typing | Schemas are fully typed. Node/mark names are literal unions, attributes are described with Effect `Schema`s, and **content expressions are typed combinators** (`Content.seq`, `Content.oneOrMore`, …) so the allowed children of every node type are known statically. |
 | Plugin requirements | Plugins and commands carry their Effect requirements (`R`) in their types; editor state/view accumulate them. |
-| Packaging | **One package**, everything (core, extras, ProseMirror compatibility layer) exposed as PascalCase subpath modules and as namespaces of the root entry. |
+| Packaging | **One core package**, everything (core, extras, ProseMirror compatibility layer) exposed as PascalCase subpath modules and as namespaces of the root entry. Integrations with another library, such as Yjs, are separate packages under `packages/` that peer on the core. |
 | Tooling | Vite+ on pnpm: Oxfmt + Oxlint with the Effect preset, native `tsc` 7 patched by `@effect/tsgo`, Vitest + `@effect/vitest` (happy-dom; Chromium for view tests), `vp pack`, docgen, fallow, Changesets. See [CONTRIBUTING.md](CONTRIBUTING.md). |
 | Extras (after core) | Extensions + chainable commands; editing essentials (history, input rules, basic/list schemas, gap/drop cursor, placeholder); reactive bindings (SubscriptionRef/Stream); HTML + Markdown serializers. |
 
@@ -171,6 +171,17 @@ The observer uses `view.subscribe(listener)`, a minimal listener hook on `Editor
 - The memory authority applies and checks steps before accepting them, all or none, so a faulty client can't corrupt the document for the others (`InvalidSteps`).
 - `connect(view, { authority })` holds no queue of its own. A state change prompts a look at `sendableSteps`; a `VersionConflict` is ignored, because the changes that caused it arrive and prompt another try. Submitted steps count as confirmed only when they come back in `changesSince`.
 - An error that retrying can't fix ends the sync and goes to `onError`. An authority over a network retries lost connections itself.
+
+### Yjs (`@thomasfosterau/effect-richtext-yjs`, in `packages/yjs`)
+
+The shared format and the diff that writes a changed document are y-prosemirror's, so both packages can share a document. Where they differ:
+
+- A `Binding` belongs to the `sync` plugin and is the origin of the Yjs transactions it makes; `undo` tracks that origin.
+- A remote change becomes the smallest step that makes the documents equal, so decorations, bookmarks and node views elsewhere are untouched.
+- Two clients typing in one empty paragraph make two adjacent `Y.XmlText`s. They are read and written as one run and never joined: clients joining them at once would repeat their text.
+- What other plugins append to a remote change is not written until the next local change, or every client would write it.
+- Marks work on every node, not only text: an element holds them as `_mark_<name>` attributes.
+- y-prosemirror's snapshots and version rendering (`ychange`) are left out.
 
 ### Extensions (`@thomasfosterau/effect-richtext/Extensions`)
 

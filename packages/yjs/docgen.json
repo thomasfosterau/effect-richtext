@@ -1,0 +1,32 @@
+{
+  "$schema": "../../node_modules/@effect/docgen/schema.json",
+  "runExamples": true,
+  "outDir": "docs/api",
+  "exclude": ["src/binding.ts", "src/change.ts", "src/codec.ts", "src/positions.ts", "src/update.ts"],
+  "srcLink": "https://github.com/thomasfosterau/effect-richtext/tree/trunk/packages/yjs/src/",
+  "parseCompilerOptions": {
+    "noEmit": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "strict": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "exactOptionalPropertyTypes": false
+  },
+  "examplesCompilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    "strict": true,
+    "skipLibCheck": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "exactOptionalPropertyTypes": false,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://www.schemastore.org/package",
+  "name": "@thomasfosterau/effect-richtext-yjs",
+  "version": "0.0.0",
+  "description": "Collaborative editing for effect-richtext over Yjs: editor plugins for syncing, remote cursors and undo, conversion between documents and Yjs types, and scoped lifecycles.",
+  "keywords": [
+    "collaboration",
+    "crdt",
+    "editor",
+    "effect",
+    "prosemirror",
+    "rich-text",
+    "typescript",
+    "yjs"
+  ],
+  "homepage": "https://github.com/thomasfosterau/effect-richtext/tree/trunk/packages/yjs#readme",
+  "bugs": {
+    "url": "https://github.com/thomasfosterau/effect-richtext/issues"
+  },
+  "license": "MIT",
+  "author": "Thomas Foster <me@thomasfoster.au>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thomasfosterau/effect-richtext.git",
+    "directory": "packages/yjs"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "lib0": "catalog:"
+  },
+  "devDependencies": {
+    "@thomasfosterau/effect-richtext": "workspace:*",
+    "effect": "catalog:",
+    "svelte": "catalog:",
+    "y-prosemirror": "catalog:",
+    "y-protocols": "catalog:",
+    "yjs": "catalog:"
+  },
+  "peerDependencies": {
+    "@thomasfosterau/effect-richtext": ">=0.10.0 <1.0.0",
+    "effect": "catalog:peers",
+    "y-protocols": "catalog:peers",
+    "yjs": "catalog:peers"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

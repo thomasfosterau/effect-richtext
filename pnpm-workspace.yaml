@@ -1,5 +1,11 @@
-# One package at the root. Every external version lives in this catalog;
+# The core package is at the root; packages that need dependencies it must not
+# have are under packages/. Every external version lives in this catalog; each
 # package.json references only `catalog:` / `catalog:peers`.
+# "." is listed because Changesets otherwise leaves the root package out.
+packages:
+  - "."
+  - "packages/*"
+
 catalogMode: strict
 
 catalog:
@@ -52,6 +58,8 @@ catalog:
   entities: ^8.1.0
   fallow: 3.48.0
   happy-dom: ^21.0.4
+  # /packages/yjs: the hash y-prosemirror names overlapping marks with, and its text diff.
+  lib0: ^0.2.121
   markdown-it: ^15.0.3
   playwright: ^1.65.1
   # The reference implementation, for the benchmarks, their parity test, the
@@ -88,6 +96,9 @@ catalogs:
     svelte: ^5.29.0
     # /Annotation only: `TextAnchor` (0.11), which needs effect ^4.2.
     "@thomasfosterau/effect-ext": ^0.13.0
+    # /packages/yjs only.
+    y-protocols: ^1.0.6
+    yjs: ^13.6.0
 
 overrides:
   # Two copies of `effect` break Context / Layer / Schema identity.
