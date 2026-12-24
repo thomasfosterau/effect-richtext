@@ -41,7 +41,7 @@ const maxDistance = 30
  * between them grow to cover the whole words (of the current document) that
  * they touch. Replacing a single character stays as it is.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category combinators
  */
 export const simplify = <D>(

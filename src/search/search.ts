@@ -18,7 +18,7 @@ import { SearchQuery, type SearchRange, type SearchResult } from "./query.ts"
 /**
  * The query being searched for, and what it finds.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface SearchState {
@@ -65,7 +65,7 @@ const searchIn = (state: EditorState<any, any, any>, { query, range }: Update): 
 /**
  * Options for `search`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface SearchOptions {
@@ -110,7 +110,7 @@ export interface SearchOptions {
  * assert.strictEqual(state.doc.textContent, "three two three")
  * ```
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category constructors
  */
 export const search = (options: SearchOptions = {}): Plugin<PluginSearchState> =>
@@ -151,7 +151,7 @@ export const search = (options: SearchOptions = {}): Plugin<PluginSearchState> =
  * The query being searched for, the range and the matches; `None` without
  * the `search` plugin.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category getters
  */
 export const getSearchState = (state: EditorState<any, any, any>): Option.Option<SearchState> =>
@@ -160,7 +160,7 @@ export const getSearchState = (state: EditorState<any, any, any>): Option.Option
 /**
  * The decorations that highlight the matches.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category getters
  */
 export const getMatchHighlights = (state: EditorState<any, any, any>): DecorationSet =>
@@ -172,7 +172,7 @@ export const getMatchHighlights = (state: EditorState<any, any, any>): Decoratio
 /**
  * How many matches there are, and which one is selected.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface MatchStatus {
@@ -186,7 +186,7 @@ export interface MatchStatus {
  * label. A selector for `/Reactive`'s `select` and `selectAtom`:
  * `observer.select(getMatchStatus)`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category getters
  */
 export const getMatchStatus = (state: EditorState<any, any, any>): MatchStatus => {
@@ -198,7 +198,7 @@ export const getMatchStatus = (state: EditorState<any, any, any>): MatchStatus =
  * Make a transaction change the query and the range to search. Without
  * `range` that is the whole document.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category transactions
  */
 export const setSearchState = <Tr extends Transaction<any>>(tr: Tr, query: SearchQuery, range?: SearchRange): Tr =>
@@ -208,7 +208,7 @@ export const setSearchState = <Tr extends Transaction<any>>(tr: Tr, query: Searc
  * A command of this module. It works with any schema, needs no services,
  * and does nothing without the `search` plugin or a valid query.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export type SearchCommand = <Sc extends AnySchema>(
@@ -272,7 +272,7 @@ const findCommand =
  * Select the next match after the selection, or the first one after the
  * last.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category commands
  */
 export const findNext: SearchCommand = findCommand(nextMatch, true)
@@ -280,7 +280,7 @@ export const findNext: SearchCommand = findCommand(nextMatch, true)
 /**
  * Select the next match after the selection, stopping at the last.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category commands
  */
 export const findNextNoWrap: SearchCommand = findCommand(nextMatch, false)
@@ -288,7 +288,7 @@ export const findNextNoWrap: SearchCommand = findCommand(nextMatch, false)
 /**
  * Select the match before the selection, or the last one before the first.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category commands
  */
 export const findPrev: SearchCommand = findCommand(prevMatch, true)
@@ -296,7 +296,7 @@ export const findPrev: SearchCommand = findCommand(prevMatch, true)
 /**
  * Select the match before the selection, stopping at the first.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category commands
  */
 export const findPrevNoWrap: SearchCommand = findCommand(prevMatch, false)
@@ -348,7 +348,7 @@ const replaceCommand =
  * Replace the selected match and select the next one, or the first one
  * after the last. When no match is selected, select the next.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category commands
  */
 export const replaceNext: SearchCommand = replaceCommand(true, true)
@@ -357,7 +357,7 @@ export const replaceNext: SearchCommand = replaceCommand(true, true)
  * Replace the selected match and select the next one, stopping at the last.
  * When no match is selected, select the next.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category commands
  */
 export const replaceNextNoWrap: SearchCommand = replaceCommand(false, true)
@@ -365,7 +365,7 @@ export const replaceNextNoWrap: SearchCommand = replaceCommand(false, true)
 /**
  * Replace the selected match, if one is, and keep it selected.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category commands
  */
 export const replaceCurrent: SearchCommand = replaceCommand(false, false)
@@ -373,7 +373,7 @@ export const replaceCurrent: SearchCommand = replaceCommand(false, false)
 /**
  * Replace every match, in one transaction.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category commands
  */
 export const replaceAll: SearchCommand = (state, dispatch) =>

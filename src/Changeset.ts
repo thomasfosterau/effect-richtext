@@ -55,32 +55,32 @@
  * assert.deepStrictEqual(Changeset.make(start, { changes: stored }).changes, changeset.changes)
  * ```
  *
- * @since 0.11.0
+ * @since 0.12.0
  */
 
 export {
-  /** @since 0.11.0 */
+  /** @since 0.12.0 */
   type Change,
-  /** @since 0.11.0 */
+  /** @since 0.12.0 */
   ChangeJSON,
-  /** @since 0.11.0 */
+  /** @since 0.12.0 */
   type Combine,
-  /** @since 0.11.0 */
+  /** @since 0.12.0 */
   type Span
 } from "./changeset/change.ts"
 export {
-  /** @since 0.11.0 */
+  /** @since 0.12.0 */
   Changeset,
-  /** @since 0.11.0 */
+  /** @since 0.12.0 */
   type ChangesetOptions,
-  /** @since 0.11.0 */
+  /** @since 0.12.0 */
   make
 } from "./changeset/changeset.ts"
 export {
-  /** @since 0.11.0 */
+  /** @since 0.12.0 */
   simplify
 } from "./changeset/simplify.ts"
 export {
-  /** @since 0.11.0 */
+  /** @since 0.12.0 */
   type TokenEncoder
 } from "./transform/token_diff.ts"

@@ -120,7 +120,7 @@ export * as BlockId from "./BlockId.ts"
 /**
  * Tracked changes, ported from `prosemirror-changeset`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  */
 export * as Changeset from "./Changeset.ts"
 
@@ -176,7 +176,7 @@ export * as SchemaList from "./SchemaList.ts"
 /**
  * Find and replace, ported from `prosemirror-search`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  */
 export * as Search from "./Search.ts"
 
@@ -190,7 +190,7 @@ export * as State from "./State.ts"
 /**
  * A document as plain text, with a map between text offsets and document positions.
  *
- * @since 0.11.0
+ * @since 0.12.0
  */
 export * as TextProjection from "./TextProjection.ts"
 

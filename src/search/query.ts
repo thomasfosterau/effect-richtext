@@ -9,7 +9,7 @@ import type { EditorState } from "../State.ts"
 /**
  * A range of a document.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface SearchRange {
@@ -20,7 +20,7 @@ export interface SearchRange {
 /**
  * A match of a search query.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface SearchResult extends SearchRange {
@@ -33,7 +33,7 @@ export interface SearchResult extends SearchRange {
 /**
  * What to replace a range of a match with.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Replacement extends SearchRange {
@@ -43,7 +43,7 @@ export interface Replacement extends SearchRange {
 /**
  * Options for a `SearchQuery`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface SearchQueryConfig {
@@ -268,7 +268,7 @@ const partsOf = (replace: string): ReadonlyArray<Part> =>
  * assert.deepStrictEqual([found.from, found.to], [15, 19])
  * ```
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export class SearchQuery {
