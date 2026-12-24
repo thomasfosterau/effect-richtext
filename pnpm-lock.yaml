@@ -269,15 +269,15 @@ catalogs:
     happy-dom:
       specifier: ^21.0.4
       version: 21.0.4
-    lib0:
-      specifier: ^0.2.121
-      version: 0.2.121
     hast-util-from-html:
       specifier: ^2.1.0
       version: 2.1.0
     hast-util-to-html:
       specifier: ^9.0.7
       version: 9.0.7
+    lib0:
+      specifier: ^0.2.121
+      version: 0.2.121
     markdown-it:
       specifier: ^15.0.3
       version: 15.0.3
