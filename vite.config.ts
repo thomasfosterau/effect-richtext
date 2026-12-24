@@ -1101,7 +1101,7 @@ export default defineConfig({
         plugins: [svelte()],
         test: {
           name: "browser",
-          include: ["tests/view/**/*.test.ts", "{.,packages/*}/tests/**/*.browser.test.ts"],
+          include: ["tests/view/**/*.test.ts", "tests/**/*.browser.test.ts", "packages/*/tests/**/*.browser.test.ts"],
           browser: {
             enabled: true,
             headless: true,
