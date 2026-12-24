@@ -1,7 +1,7 @@
 {
   "$schema": "https://www.schemastore.org/package",
   "name": "@thomasfosterau/effect-richtext-yjs",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Collaborative editing for effect-richtext over Yjs: editor plugins for syncing, remote cursors and undo, conversion between documents and Yjs types, and scoped lifecycles.",
   "keywords": [
     "collaboration",
@@ -54,7 +54,7 @@
     "yjs": "catalog:"
   },
   "peerDependencies": {
-    "@thomasfosterau/effect-richtext": ">=0.10.0 <1.0.0",
+    "@thomasfosterau/effect-richtext": ">=0.11.0 <1.0.0",
     "effect": "catalog:peers",
     "y-protocols": "catalog:peers",
     "yjs": "catalog:peers"
