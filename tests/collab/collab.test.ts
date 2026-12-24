@@ -161,7 +161,9 @@ describe("collab", () => {
     s.redo(1)
     s.type(1, "D")
     s.type(0, "E")
-    s.conv("ABCDE")
+    // Upstream expects "ABCDE". Since prosemirror-history 1.5.2, a redo puts
+    // the cursor beside the redone text, so "D" goes there.
+    s.conv("ABDCE")
   })
 
   it("supports deep undo", () => {
