@@ -29,14 +29,14 @@
  * assert.deepStrictEqual(Effect.runSync(Schema.encodeEffect(codec)(doc)), tree)
  * ```
  *
- * @since 0.11.0
+ * @since 0.12.0
  */
 
-/** @since 0.11.0 */
+/** @since 0.12.0 */
 export * from "./mdast/codec.ts"
-/** @since 0.11.0 */
+/** @since 0.12.0 */
 export type * from "./mdast/from_mdast.ts"
-/** @since 0.11.0 */
+/** @since 0.12.0 */
 export type * from "./mdast/nodes.ts"
-/** @since 0.11.0 */
+/** @since 0.12.0 */
 export type * from "./mdast/to_mdast.ts"

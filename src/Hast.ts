@@ -28,10 +28,10 @@
  * assert.ok(Effect.runSync(Hast.toDoc(schema, tree)).eq(start))
  * ```
  *
- * @since 0.11.0
+ * @since 0.12.0
  */
 
-/** @since 0.11.0 */
+/** @since 0.12.0 */
 export * from "./hast/convert.ts"
-/** @since 0.11.0 */
+/** @since 0.12.0 */
 export type * from "./hast/nodes.ts"

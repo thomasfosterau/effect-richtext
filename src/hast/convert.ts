@@ -27,7 +27,7 @@ const MATHML_NS = "http://www.w3.org/1998/Math/MathML"
 /**
  * Options for `fromDoc`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface FromDocOptions<Sc extends AnySchema = AnySchema> {
@@ -43,7 +43,7 @@ export interface FromDocOptions<Sc extends AnySchema = AnySchema> {
  * Options for `toDoc`. The model's `ParseOptions` are passed through to
  * the parser.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface ToDocOptions<Sc extends AnySchema = AnySchema> extends ParseOptions<Sc> {
@@ -94,7 +94,7 @@ const fromChildren = (parent: Node): Array<ElementContent> => {
  * Throws a `DOMSpecError` for invalid `toDOM` output specs (a
  * programming error).
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category conversions
  */
 export const fromDoc = <Sc extends AnySchema>(
@@ -148,7 +148,7 @@ const appendChildren = (parent: Element, node: unknown, namespace: string): void
  * Like `toDoc`, but throws a `ModelError` when the content can't be
  * parsed into a valid document.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category conversions
  */
 export const toDocUnsafe = <Sc extends AnySchema>(
@@ -170,7 +170,7 @@ export const toDocUnsafe = <Sc extends AnySchema>(
  * `Html.fromHTML` reads the tree's HTML. Comments, doctypes and `raw`
  * nodes (unparsed HTML, which `rehype-raw` parses) are left out.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category conversions
  */
 export const toDoc = <Sc extends AnySchema>(

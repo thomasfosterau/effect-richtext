@@ -21,7 +21,7 @@ import {
 /**
  * A node, and which of its children is being read.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface MdastParent {
@@ -32,7 +32,7 @@ export interface MdastParent {
 /**
  * What a handler that reads an mdast node works with.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface FromMdastState<Sc extends AnySchema = AnySchema> {
@@ -60,7 +60,7 @@ export interface FromMdastState<Sc extends AnySchema = AnySchema> {
 /**
  * Reads an mdast node as nodes of the document schema.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export type FromMdastHandler<N, Sc extends AnySchema = AnySchema> = (
@@ -71,7 +71,7 @@ export type FromMdastHandler<N, Sc extends AnySchema = AnySchema> = (
 /**
  * Handlers that read mdast nodes, by their type.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface FromMdastHandlers<Sc extends AnySchema = AnySchema> {

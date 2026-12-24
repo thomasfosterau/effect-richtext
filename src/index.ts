@@ -57,7 +57,7 @@ export * as History from "./History.ts"
 /**
  * Conversion between documents and hast, the HTML syntax tree of rehype and unified.
  *
- * @since 0.11.0
+ * @since 0.12.0
  */
 export * as Hast from "./Hast.ts"
 
@@ -92,7 +92,7 @@ export * as Markdown from "./Markdown.ts"
 /**
  * Conversion between documents and mdast, the Markdown syntax tree of remark and unified.
  *
- * @since 0.11.0
+ * @since 0.12.0
  */
 export * as Mdast from "./Mdast.ts"
 

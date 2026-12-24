@@ -3,7 +3,7 @@ import * as S from "effect/Schema"
 /**
  * The fields any mdast node may have. Conversions ignore them.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Common {
@@ -14,7 +14,7 @@ export interface Common {
 /**
  * A place in a source file.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Point {
@@ -26,7 +26,7 @@ export interface Point {
 /**
  * An mdast document.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Root extends Common {
@@ -35,7 +35,7 @@ export interface Root extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Paragraph extends Common {
@@ -44,7 +44,7 @@ export interface Paragraph extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Heading extends Common {
@@ -54,7 +54,7 @@ export interface Heading extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface ThematicBreak extends Common {
@@ -62,7 +62,7 @@ export interface ThematicBreak extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Blockquote extends Common {
@@ -71,7 +71,7 @@ export interface Blockquote extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface List extends Common {
@@ -84,7 +84,7 @@ export interface List extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface ListItem extends Common {
@@ -97,7 +97,7 @@ export interface ListItem extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Code extends Common {
@@ -109,7 +109,7 @@ export interface Code extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Html extends Common {
@@ -120,7 +120,7 @@ export interface Html extends Common {
 /**
  * The URL of link and image references.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Definition extends Common {
@@ -132,7 +132,7 @@ export interface Definition extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface FootnoteDefinition extends Common {
@@ -143,7 +143,7 @@ export interface FootnoteDefinition extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Table extends Common {
@@ -153,7 +153,7 @@ export interface Table extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface TableRow extends Common {
@@ -162,7 +162,7 @@ export interface TableRow extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface TableCell extends Common {
@@ -171,7 +171,7 @@ export interface TableCell extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Text extends Common {
@@ -180,7 +180,7 @@ export interface Text extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Emphasis extends Common {
@@ -189,7 +189,7 @@ export interface Emphasis extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Strong extends Common {
@@ -200,7 +200,7 @@ export interface Strong extends Common {
 /**
  * Struck-through content.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Delete extends Common {
@@ -209,7 +209,7 @@ export interface Delete extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface InlineCode extends Common {
@@ -218,7 +218,7 @@ export interface InlineCode extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Break extends Common {
@@ -226,7 +226,7 @@ export interface Break extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Link extends Common {
@@ -237,7 +237,7 @@ export interface Link extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Image extends Common {
@@ -250,7 +250,7 @@ export interface Image extends Common {
 /**
  * A link whose URL is in a `Definition`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface LinkReference extends Common {
@@ -264,7 +264,7 @@ export interface LinkReference extends Common {
 /**
  * An image whose URL is in a `Definition`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface ImageReference extends Common {
@@ -276,7 +276,7 @@ export interface ImageReference extends Common {
 }
 
 /**
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface FootnoteReference extends Common {
@@ -288,7 +288,7 @@ export interface FootnoteReference extends Common {
 /**
  * Block content.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export type Block = Blockquote | Code | Heading | Html | List | Paragraph | Table | ThematicBreak
@@ -296,7 +296,7 @@ export type Block = Blockquote | Code | Heading | Html | List | Paragraph | Tabl
 /**
  * Block content, or a definition that inline content refers to.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export type BlockOrDefinition = Block | Definition | FootnoteDefinition
@@ -304,7 +304,7 @@ export type BlockOrDefinition = Block | Definition | FootnoteDefinition
 /**
  * Inline content.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export type Phrasing =
@@ -324,7 +324,7 @@ export type Phrasing =
 /**
  * YAML front matter. Has no handler by default.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Yaml extends Common {
@@ -336,7 +336,7 @@ export interface Yaml extends Common {
  * Any node of CommonMark, GitHub Flavored Markdown or front matter, other
  * than a root.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export type Content = BlockOrDefinition | Phrasing | ListItem | TableRow | TableCell | Yaml
@@ -344,7 +344,7 @@ export type Content = BlockOrDefinition | Phrasing | ListItem | TableRow | Table
 /**
  * A node of another type, such as a directive or maths, for handlers.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Custom {

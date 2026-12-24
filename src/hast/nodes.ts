@@ -2,7 +2,7 @@
  * The value of an element's property: a list for the attributes that
  * hold one, such as `className`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export type PropertyValue = boolean | number | string | null | undefined | Array<string | number>
@@ -11,7 +11,7 @@ export type PropertyValue = boolean | number | string | null | undefined | Array
  * The properties of an element, named as in the DOM: `className`,
  * `colSpan`, `dataBlockId`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Properties {
@@ -21,7 +21,7 @@ export interface Properties {
 /**
  * The top of a hast tree.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Root {
@@ -32,7 +32,7 @@ export interface Root {
 /**
  * An HTML, SVG or MathML element.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Element {
@@ -45,7 +45,7 @@ export interface Element {
 /**
  * Text.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Text {
@@ -56,7 +56,7 @@ export interface Text {
 /**
  * An HTML comment.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Comment {
@@ -67,7 +67,7 @@ export interface Comment {
 /**
  * The doctype of a whole HTML document. Read as nothing.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Doctype {
@@ -77,7 +77,7 @@ export interface Doctype {
 /**
  * What an element can hold.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export type ElementContent = Comment | Element | Text
@@ -85,7 +85,7 @@ export type ElementContent = Comment | Element | Text
 /**
  * What a root can hold.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export type RootContent = Doctype | ElementContent

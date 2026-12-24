@@ -11,7 +11,7 @@ import type { Content, Custom, Phrasing, Root } from "./nodes.ts"
 /**
  * What a handler that writes a document node works with.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface ToMdastState {
@@ -25,7 +25,7 @@ export interface ToMdastState {
  * Handlers that write document nodes and marks as mdast, by the name of
  * their type.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface ToMdastHandlers<Sc extends AnySchema = AnySchema> {

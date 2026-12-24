@@ -13,7 +13,7 @@ import { toMdast, type ToMdastHandlers } from "./to_mdast.ts"
  * and the URL policy of decoded links and images (see
  * `DocFromJSONOptions`).
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface MdastOptions<Sc extends AnySchema = AnySchema> extends DocFromJSONOptions {
@@ -47,7 +47,7 @@ const RootTree = S.declare(
  *
  * `position` and `data` are ignored, and not written.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category schemas
  */
 export const codec = <Sc extends AnySchema>(schema: Sc, options: MdastOptions<Sc> = {}): S.Codec<Node<Sc>, Root> => {
