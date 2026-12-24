@@ -27,12 +27,14 @@ const entries = [
   "Extensions",
   "FlatList",
   "GapCursor",
+  "Hast",
   "History",
   "Html",
   "InputRules",
   "Keymap",
   "Markdown",
   "Maths",
+  "Mdast",
   "Model",
   "Native",
   "Placeholder",
@@ -604,6 +606,17 @@ export default defineConfig({
         ],
         rules: {
           "effect/no-unsafe-dictionary-type": "off"
+        }
+      },
+      // The trees are unist's format: optional fields may hold `null`, nodes
+      // of other types have fields of their own, and what a tree from
+      // outside holds is only known once its walk has checked it.
+      {
+        files: ["src/hast/**", "src/mdast/**"],
+        rules: {
+          "effect/no-unknown-parameters": "off",
+          "effect/no-unsafe-dictionary-type": "off",
+          "effect/prefer-option-over-null": "off"
         }
       },
       // The attribute codecs encode and decode values of any schema, whose

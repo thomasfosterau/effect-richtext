@@ -14,7 +14,7 @@ import {
   schema as mdSchema
 } from "@thomasfosterau/effect-richtext/Markdown"
 import type { Node, NodeRange } from "@thomasfosterau/effect-richtext/Model"
-import { DocJSONSchema, Fragment, nodeFromJSON } from "@thomasfosterau/effect-richtext/Model"
+import { DocJSONSchema, nodeFromJSON } from "@thomasfosterau/effect-richtext/Model"
 import { schema as basicSchema } from "@thomasfosterau/effect-richtext/SchemaBasic"
 import { eq, schema as listSchema } from "@thomasfosterau/effect-richtext/TestBuilder"
 import { diff, Step, Transform } from "@thomasfosterau/effect-richtext/Transform"
@@ -22,60 +22,13 @@ import ist from "../utils/ist.ts"
 import { getSome } from "../utils/option.ts"
 import { jsonRoundTrip } from "../utils/json.ts"
 import { Choices, generateDoc, type GenerateOptions, positionIn } from "./generate.ts"
+import { alphabet, markdownOptions, untight } from "./markdown.ts"
 
 // `size` lets the choice arrays, and so the documents, grow past a handful of
 // nodes. Raise `runs` locally to search harder.
 const runs = { arbitrary: { runs: 150, size: 200 }, timeout: 120_000 }
 
 const Position = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 10_000 }))
-
-// Characters Markdown and HTML escape, and the ones that end or start syntax.
-const alphabet = [
-  "a",
-  "b",
-  " ",
-  "*",
-  "_",
-  "`",
-  "[",
-  "]",
-  "<",
-  ">",
-  "&",
-  "#",
-  "!",
-  ")",
-  ".",
-  "-",
-  "\\",
-  "1",
-  "~",
-  "+",
-  "|"
-]
-
-const markdownOptions: GenerateOptions = {
-  alphabet,
-  // Markdown cannot hold an empty textblock or spaces at the ends of a line.
-  nonEmptyTextblocks: true,
-  noEdgeSpaces: true,
-  // A hard break at the end of a paragraph means nothing in CommonMark, and
-  // has no delimiters to carry marks of its own.
-  innerOnly: ["hard_break"],
-  codeMarksOnTextOnly: true,
-  attrs: {
-    // The parser reads an empty alt as none.
-    image: (pick) => ({
-      src: ["x.png", "a%20b.png", "x(1).png"][pick(3)] ?? "x.png",
-      ...[{}, { alt: "alt" }, { alt: "a]b" }][pick(3)]
-    }),
-    // The parser percent-encodes destinations, so these are already encoded.
-    link: (pick) => ({ href: ["https://x.org", "a%20b", "x(1)", "%3Cx%3E"][pick(4)] ?? "a" }),
-    heading: (pick) => ({ level: 1 + pick(6) }),
-    ordered_list: (pick) => ({ order: pick(3) }),
-    code_block: (pick) => ({ params: ["", "ts", "js x"][pick(3)] ?? "" })
-  }
-}
 
 const basicOptions: GenerateOptions = {
   // The DOM parser collapses whitespace as HTML does, so text has no spaces.
@@ -96,16 +49,6 @@ const basicDoc = (choices: ReadonlyArray<number>) =>
   Option.getOrElse(generateDoc(basicSchema.topNodeType, choices, basicOptions), () => assert.fail("no document"))
 
 const serialize = (doc: Node<any>) => defaultMarkdownSerializer.serializeUnsafe(doc)
-
-// Whether a list is tight is how Markdown spaces it, which a one-item list,
-// or one whose items hold several blocks, does not show.
-const untight = (node: Node<any>): Node<any> => {
-  if (node.isText) return node
-  const content = Fragment.fromArray(node.content.content.map(untight))
-  return "tight" in node.attrs
-    ? node.type.createUnsafe({ ...node.attrs, tight: false }, content, node.marks)
-    : node.copy(content)
-}
 
 const rangeOf = (range: Option.Option<NodeRange<any>>) =>
   Option.map(range, ({ depth, end, start }) => ({ start, end, depth }))

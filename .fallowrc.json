@@ -15,12 +15,14 @@
     "src/Extensions.ts",
     "src/FlatList.ts",
     "src/GapCursor.ts",
+    "src/Hast.ts",
     "src/History.ts",
     "src/Html.ts",
     "src/InputRules.ts",
     "src/Keymap.ts",
     "src/Markdown.ts",
     "src/Maths.ts",
+    "src/Mdast.ts",
     "src/Model.ts",
     "src/Native.ts",
     "src/Placeholder.ts",
@@ -155,6 +157,14 @@
       {
         "name": "html",
         "patterns": ["src/Html.ts", "src/html/**"]
+      },
+      {
+        "name": "hast",
+        "patterns": ["src/Hast.ts", "src/hast/**"]
+      },
+      {
+        "name": "mdast",
+        "patterns": ["src/Mdast.ts", "src/mdast/**"]
       },
       {
         "name": "inputrules",
@@ -312,6 +322,14 @@
       },
       {
         "from": "html",
+        "allow": ["internal", "model"]
+      },
+      {
+        "from": "hast",
+        "allow": ["html", "internal", "model"]
+      },
+      {
+        "from": "mdast",
         "allow": ["internal", "model"]
       },
       {
@@ -483,7 +501,9 @@
           "schema-basic",
           "schema-list",
           "markdown",
+          "hast",
           "html",
+          "mdast",
           "inputrules",
           "gapcursor",
           "dropcursor",

@@ -1,0 +1,64 @@
+import * as Effect from "effect/Effect"
+import { identity } from "effect/Function"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaIssue from "effect/SchemaIssue"
+
+const Path = S.Array(S.Union([S.String, S.Finite]))
+
+/**
+ * A foreign tree, or a document, that can't be converted: what is wrong, and where.
+ *
+ * @internal
+ */
+export class TreeError extends S.TaggedError<TreeError, { readonly brand: unique symbol }>()("TreeError", {
+  message: S.String,
+  path: Path
+}) {}
+
+/**
+ * Where a walk over a tree is, so that what it throws says where. Errors
+ * that `isExpected` recognises become `TreeError`s; others are left as they are.
+ *
+ * @internal
+ */
+export class Walk {
+  private path: ReadonlyArray<string | number> = []
+
+  constructor(private readonly isExpected: (u: unknown) => u is { readonly message: string }) {}
+
+  at<A>(keys: ReadonlyArray<string | number>, f: () => A): A {
+    const outer = this.path
+    this.path = [...outer, ...keys]
+    const result = Result.mapError(Result.try(f), (error) =>
+      this.isExpected(error) ? new TreeError({ message: error.message, path: this.path }) : error
+    )
+    this.path = outer
+    return Result.match(result, {
+      onSuccess: identity,
+      onFailure: (error) => {
+        throw error
+      }
+    })
+  }
+
+  fail(message: string): never {
+    throw new TreeError({ message, path: this.path })
+  }
+}
+
+/**
+ * Run a conversion for a codec, failing with an issue at the path of what couldn't be converted.
+ *
+ * @internal
+ */
+export const convert = <A>(f: () => A): Effect.Effect<A, SchemaIssue.Issue> =>
+  Effect.suspend(() =>
+    Result.match(Result.try(f), {
+      onSuccess: Effect.succeed,
+      onFailure: (error) =>
+        error instanceof TreeError
+          ? Effect.fail(new SchemaIssue.Pointer(error.path, new SchemaIssue.InvalidValue({ message: error.message })))
+          : Effect.die(error)
+    })
+  )

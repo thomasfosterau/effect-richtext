@@ -55,6 +55,13 @@ export * as FlatList from "./FlatList.ts"
 export * as History from "./History.ts"
 
 /**
+ * Conversion between documents and hast, the HTML syntax tree of rehype and unified.
+ *
+ * @since 0.11.0
+ */
+export * as Hast from "./Hast.ts"
+
+/**
  * Helpers converting between documents and HTML strings.
  *
  * @since 0.3.0
@@ -81,6 +88,13 @@ export * as Keymap from "./Keymap.ts"
  * @since 0.3.0
  */
 export * as Markdown from "./Markdown.ts"
+
+/**
+ * Conversion between documents and mdast, the Markdown syntax tree of remark and unified.
+ *
+ * @since 0.11.0
+ */
+export * as Mdast from "./Mdast.ts"
 
 /**
  * The document model: schemas, nodes, marks, fragments, slices and resolved positions.

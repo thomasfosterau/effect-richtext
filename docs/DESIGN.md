@@ -40,6 +40,8 @@ src/
   TextProjection.ts @thomasfosterau/effect-richtext/TextProjection  (plain text of a document, mapped to its positions)
   Html.ts           @thomasfosterau/effect-richtext/Html      (HTML string helpers, HtmlEnvironment)
   Markdown.ts       @thomasfosterau/effect-richtext/Markdown  (markdown-it parser + serializer)
+  Mdast.ts          @thomasfosterau/effect-richtext/Mdast     (codec for mdast trees, by role, with handlers)
+  Hast.ts           @thomasfosterau/effect-richtext/Hast      (hast trees, through toDOM and parse rules)
   Reactive.ts       @thomasfosterau/effect-richtext/Reactive  (SubscriptionRef/Stream bindings)
   InputRules.ts     @thomasfosterau/effect-richtext/InputRules  (input rules; handlers may return Option/Effect)
   GapCursor.ts      @thomasfosterau/effect-richtext/GapCursor   (GapCursor selection + plugin, gapCursorCSS)
