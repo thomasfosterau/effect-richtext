@@ -302,7 +302,6 @@ export const fromMdast = <Sc extends AnySchema>(
       schema.topNodeType.createAndFillOption(undefined, Fragment.fromArray(content)),
       () => walk.fail(`Content doesn't fit in a ${schema.topNodeType.name} node`)
     )
-    doc.checkUnsafe()
     return doc
   })
 }

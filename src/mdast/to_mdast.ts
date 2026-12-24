@@ -37,7 +37,11 @@ export interface ToMdastHandlers<Sc extends AnySchema = AnySchema> {
   }
   readonly marks?: {
     /** Writes a mark around the content that has it. */
-    readonly [M in MarkNames<Sc>]?: (mark: Mark<Sc, M>, children: Array<Phrasing>) => Content | Custom
+    readonly [M in MarkNames<Sc>]?: (
+      mark: Mark<Sc, M>,
+      children: Array<Phrasing>,
+      state: ToMdastState
+    ) => Content | Custom
   }
 }
 
@@ -218,7 +222,7 @@ export const toMdast = (doc: Node<any>, overrides: ToMdastHandlers<any>, walk: W
 
   const writeMark = (mark: Mark<any, any>, children: Array<any>): Written => {
     const override = Rec.get<string, any>(overrides.marks ?? {}, mark.type.name)
-    if (Option.isSome(override)) return override.value(mark, children)
+    if (Option.isSome(override)) return override.value(mark, children, state)
     return Option.match(byRole(markWriters, mark), {
       onNone: () => walk.fail(`There is no handler for ${mark.type.name} marks`),
       onSome: ({ write }) => write(mark, children)

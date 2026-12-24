@@ -23,6 +23,7 @@ const entries = [
   "Collab",
   "Commands",
   "DropCursor",
+  "EffectMarkdown",
   "Embed",
   "Extensions",
   "FlatList",
@@ -38,6 +39,7 @@ const entries = [
   "Model",
   "Native",
   "Placeholder",
+  "PortableText",
   "Reactive",
   "SchemaBasic",
   "SchemaList",
@@ -608,12 +610,13 @@ export default defineConfig({
           "effect/no-unsafe-dictionary-type": "off"
         }
       },
-      // The trees are unist's format: optional fields may hold `null`, nodes
+      // The trees are other formats': optional fields may hold `null`, nodes
       // of other types have fields of their own, and what a tree from
       // outside holds is only known once its walk has checked it.
       {
-        files: ["src/hast/**", "src/mdast/**"],
+        files: ["src/effect-markdown/**", "src/hast/**", "src/mdast/**", "src/portable-text/**"],
         rules: {
+          "effect/no-known-value-widening": "off",
           "effect/no-unknown-parameters": "off",
           "effect/no-unsafe-dictionary-type": "off",
           "effect/prefer-option-over-null": "off"
@@ -782,7 +785,8 @@ export default defineConfig({
         }
       },
       // Effect marks all of `@effect/vitest` (the mandated test API) and
-      // `effect/process` unstable; there is no stable API to move to. The
+      // `effect/process` unstable, and `effect/ui`, which `/EffectMarkdown`
+      // is tested against, experimental; there is no stable API to move to. The
       // ported suites reach into internals with `as any`, and shadow the
       // test-builder's `doc` / `schema`, as ProseMirror's do.
       {
@@ -790,6 +794,7 @@ export default defineConfig({
         rules: {
           "eslint/no-console": "off",
           "effecttsgo/unstable-api-usage": "off",
+          "effecttsgo/experimental-api-usage": "off",
           "effect/avoid-any": "off",
           "eslint/no-shadow": "off"
         }

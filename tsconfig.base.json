@@ -36,7 +36,10 @@
           // `@stability unstable`, so as a warning this fires on every test
           // and buries the warnings that matter. Still reported, as a
           // suggestion.
-          "unstableApiUsage": "suggestion"
+          "unstableApiUsage": "suggestion",
+          // Only tests use an experimental API: `effect/ui`'s, which
+          // `/EffectMarkdown` converts to and from.
+          "experimentalApiUsage": "suggestion"
         }
       }
     ]

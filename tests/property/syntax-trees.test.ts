@@ -1,19 +1,24 @@
 // `/Mdast` and `/Hast` against the unified ecosystem's own parsers and
-// printers, and against this package's Markdown and HTML.
+// printers, and against this package's Markdown and HTML; and the laws of
+// the codecs for other formats.
 import { assert, describe, it } from "@effect/vitest"
 import * as Option from "effect/Option"
+import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
+import * as Markdown from "effect/ui/html/Markdown"
 import { fromHtml } from "hast-util-from-html"
 import { toHtml } from "hast-util-to-html"
 import { fromMarkdown } from "mdast-util-from-markdown"
 import { gfmFromMarkdown, gfmToMarkdown } from "mdast-util-gfm"
 import { toMarkdown } from "mdast-util-to-markdown"
 import { gfm } from "micromark-extension-gfm"
+import * as EffectMarkdown from "@thomasfosterau/effect-richtext/EffectMarkdown"
 import * as Hast from "@thomasfosterau/effect-richtext/Hast"
 import { fromHTMLUnsafe, toHTML } from "@thomasfosterau/effect-richtext/Html"
 import { gfmParser, gfmSchema, gfmSerializer } from "@thomasfosterau/effect-richtext/Markdown"
 import * as Mdast from "@thomasfosterau/effect-richtext/Mdast"
 import { Fragment, type Node } from "@thomasfosterau/effect-richtext/Model"
+import * as PortableText from "@thomasfosterau/effect-richtext/PortableText"
 import { Choices, generateDoc, type GenerateOptions } from "./generate.ts"
 import { markdownOptions, untight } from "./markdown.ts"
 
@@ -159,6 +164,45 @@ describe("hast laws", () => {
     ([choices]) => {
       const doc = makeDoc(choices)
       same(Hast.toDocUnsafe(gfmSchema, Hast.fromDoc(doc)), fromHTMLUnsafe(gfmSchema, toHTML(doc)))
+    },
+    runs
+  )
+})
+
+describe("other formats' laws", () => {
+  const effectMarkdown: Schema.Codec<Node<any>, EffectMarkdown.DocumentEncoded> = EffectMarkdown.codec<any>(gfmSchema)
+  const portableText: Schema.Codec<Node<any>, ReadonlyArray<PortableText.PortableTextBlock>> = PortableText.codec<any>(
+    gfmSchema
+  )
+
+  it.prop(
+    "Effect's Markdown accepts what a document encodes to, which decodes to the document",
+    [Choices],
+    ([choices]) => {
+      const doc = makeDoc(choices)
+      const document = Schema.encodeSync(effectMarkdown)(doc)
+      assert.deepStrictEqual(Markdown.encodeDocument(Markdown.decodeDocument(document)), document)
+      // Whether a list is loose isn't kept.
+      same(untight(Schema.decodeSync(effectMarkdown)(document)), untight(doc))
+    },
+    runs
+  )
+
+  it.prop(
+    "Portable Text that a document encodes to decodes, and encodes to the same",
+    [Choices],
+    ([choices]) => {
+      const doc = makeDoc(choices, ["blockquote"])
+      const flat = doc.copy(Fragment.fromArray(doc.children.filter(({ type }) => type !== table)))
+      // Lists may hold what Portable Text can't, but nothing else here may.
+      Result.match(Schema.encodeResult(portableText)(flat), {
+        onFailure: ({ message }) => {
+          assert.match(message, /list item can hold only|no list for task_item nodes in ordered_list/)
+        },
+        onSuccess: (blocks) => {
+          assert.deepStrictEqual(Schema.encodeSync(portableText)(Schema.decodeSync(portableText)(blocks)), blocks)
+        }
+      })
     },
     runs
   )
