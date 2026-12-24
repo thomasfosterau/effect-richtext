@@ -46,6 +46,11 @@ function command(state: State, command: HistoryCommand): State {
   return state
 }
 
+// The state with the cursor at the start.
+function start(state: State): State {
+  return state.applyUnsafe(state.tr.setSelectionUnsafe(TextSelection.createUnsafe(state.doc, 1)))
+}
+
 function compress(state: State) {
   // NOTE: This is mutating stuff that shouldn't be mutated. Not safe
   // to do outside of these tests.
@@ -260,11 +265,12 @@ describe("history", () => {
     state = state.applyUnsafe(state.tr.setSelectionUnsafe(TextSelection.createUnsafe(state.doc, 1, 3)))
     const selection = state.selection
     state = state.applyUnsafe(state.tr.replaceWithUnsafe(selection.from, selection.to, schema.textUnsafe("hello")))
-    const selection2 = state.selection
     state = command(state, undo)
     ist(state.selection.eq(selection))
     state = command(state, redo)
-    ist(state.selection.eq(selection2))
+    // Upstream's test expects the selection from before the undo, which
+    // prosemirror-history 1.5.2 no longer restores.
+    ist(state.selection.eq(TextSelection.createUnsafe(state.doc, 6)))
   })
 
   it("rebases selection on undo", () => {
@@ -471,5 +477,31 @@ describe("history", () => {
     ist(state.doc, doc(p("Ra1b2c")), eq)
     state = command(state, undo)
     ist(state.doc, doc(p("Ra1bc")), eq)
+  })
+
+  describe("the selection a redo restores", () => {
+    it("is at the change, wherever the cursor was when it was undone", () => {
+      let state = mkState(doc(p("one"), p("two")))
+      state = start(state.applyUnsafe(state.tr.insertTextUnsafe("X", 9)))
+      state = command(start(command(state, undo)), redo)
+      ist(state.doc, doc(p("one"), p("twoX")), eq)
+      ist(state.selection.head, 10)
+    })
+
+    it("is at the end of a mark that changed", () => {
+      let state = mkState(doc(p("one"), p("two")))
+      state = start(state.applyUnsafe(state.tr.addMark(6, 9, schema.marks.strong.createUnsafe())))
+      state = command(command(state, undo), redo)
+      ist(state.selection.head, 9)
+    })
+
+    it("is the current one when the change has no position", () => {
+      let state = mkState(doc(p("one"), p("two")))
+      state = state.applyUnsafe(state.tr.setDocAttributeUnsafe("meta", 1))
+      state = state.applyUnsafe(state.tr.setSelectionUnsafe(TextSelection.createUnsafe(state.doc, 7)))
+      state = command(state, undo)
+      state = command(start(state), redo)
+      ist(state.selection.head, 7)
+    })
   })
 })

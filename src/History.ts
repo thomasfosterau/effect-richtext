@@ -16,10 +16,11 @@ import {
   type EditorViewLike,
   Plugin,
   PluginKey,
+  Selection,
   type SelectionBookmark,
   type Transaction
 } from "./State.ts"
-import { Mapping, type Step, type StepMap, type Transform } from "./Transform.ts"
+import { AddMarkStep, Mapping, RemoveMarkStep, type Step, StepMap, type Transform } from "./Transform.ts"
 
 // ProseMirror's history isn't simply a way to roll back to a previous
 // state, because ProseMirror supports applying changes without adding
@@ -465,6 +466,27 @@ const mapRanges = (
     })
   )
 
+// Where the last range that a step changes ends, in the document before it.
+const endOfStep = (step: Step<any>, map: StepMap): Option.Option<number> => {
+  let end: Option.Option<number> =
+    step instanceof AddMarkStep || step instanceof RemoveMarkStep ? Option.some(step.to) : Option.none()
+  map.forEach((_, oldEnd) => {
+    end = Option.some(oldEnd)
+  })
+  return end
+}
+
+// A selection (valid in `state.doc`) at the end of the first change that has
+// a position, or else the state's own. Steps before that one move nothing.
+const selectionFromChanges = <Sc extends AnySchema>(state: EditorState<Sc, any, any>, tr: Transform<Sc>) =>
+  Option.match(
+    Arr.findFirst(tr.steps, (step, index) => endOfStep(step, tr.mapping.maps[index] ?? StepMap.empty)),
+    {
+      onNone: () => state.selection,
+      onSome: (pos) => Selection.near(state.doc.resolveUnsafe(pos))
+    }
+  )
+
 // Apply the latest event from one branch to the document and shift the event
 // onto the other branch.
 function histTransaction<Sc extends AnySchema>(
@@ -486,7 +508,7 @@ function histTransaction<Sc extends AnySchema>(
   const selection = pop.selection.resolve(pop.transform.doc)
   const added = (redo ? history.done : history.undone).addTransform(
     pop.transform,
-    Option.some(state.selection.getBookmark()),
+    Option.some(selectionFromChanges(state, pop.transform).getBookmark()),
     histOptions,
     preserveItems
   )
