@@ -90,6 +90,10 @@
       "types": "./dist/GapCursor.d.ts",
       "default": "./dist/GapCursor.js"
     },
+    "./Hast": {
+      "types": "./dist/Hast.d.ts",
+      "default": "./dist/Hast.js"
+    },
     "./History": {
       "types": "./dist/History.d.ts",
       "default": "./dist/History.js"
@@ -113,6 +117,10 @@
     "./Maths": {
       "types": "./dist/Maths.d.ts",
       "default": "./dist/Maths.js"
+    },
+    "./Mdast": {
+      "types": "./dist/Mdast.d.ts",
+      "default": "./dist/Mdast.js"
     },
     "./Model": {
       "types": "./dist/Model.d.ts",
@@ -335,6 +343,8 @@
     "@tiptap/extensions": "catalog:",
     "@tiptap/pm": "catalog:",
     "@tiptap/starter-kit": "catalog:",
+    "@types/hast": "catalog:",
+    "@types/mdast": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
     "@vitest/browser-playwright": "catalog:",
@@ -343,7 +353,14 @@
     "effect": "catalog:",
     "fallow": "catalog:",
     "happy-dom": "catalog:",
+    "hast-util-from-html": "catalog:",
+    "hast-util-to-html": "catalog:",
+    "mdast-util-from-markdown": "catalog:",
+    "mdast-util-gfm": "catalog:",
+    "mdast-util-to-markdown": "catalog:",
+    "micromark-extension-gfm": "catalog:",
     "playwright": "catalog:",
+    "property-information": "catalog:",
     "prosemirror-collab": "catalog:",
     "prosemirror-commands": "catalog:",
     "prosemirror-history": "catalog:",

@@ -7,7 +7,7 @@ import * as S from "effect/Schema"
  * A stretch of deleted or inserted content, and the data of the change
  * that deleted or inserted it.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Span<out D> {
@@ -19,7 +19,7 @@ export interface Span<out D> {
  * A range of the first document that was replaced, and what replaced it in
  * the current one.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Change<out D> {
@@ -43,7 +43,7 @@ const lengthOf = (spans: ReadonlyArray<Span<unknown>>): number => spans.reduce((
  * A schema for changes as stored in JSON, given one for their data. A
  * change is plain data, so with JSON data it encodes to itself.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category schemas
  */
 export const ChangeJSON = <D, Encoded>(data: S.Codec<D, Encoded>) => {
@@ -68,7 +68,7 @@ export const ChangeJSON = <D, Encoded>(data: S.Codec<D, Encoded>) => {
 /**
  * Combine the data of two spans that meet, or keep them apart.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export type Combine<D> = (a: D, b: D) => Option.Option<D>

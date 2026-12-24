@@ -15,22 +15,21 @@
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
-import * as Option from "effect/Option"
 import * as Schema from "effect/Schema"
 import { createStandaloneDocument, defaultParseLimits } from "./html/dom.ts"
+import { render, resolveDocument } from "./html/render.ts"
 import { attempt } from "./internal/attempt.ts"
 import {
   type AnySchema,
   DOMParser,
   type DocumentUrlPolicy,
-  DOMSerializer,
-  Fragment,
+  type DOMSerializer,
+  type Fragment,
   isModelError,
   type ModelError,
   type Node,
   type ParseOptions,
   safeUrlPolicy,
-  sanitizeFragmentUrls,
   sanitizeSliceUrls,
   sanitizeUrls,
   type Slice
@@ -170,16 +169,6 @@ export interface FromHTMLOptions<Sc extends AnySchema = AnySchema> extends Parse
   readonly urlPolicy?: DocumentUrlPolicy
 }
 
-let fallbackDocument = Option.none<Document>()
-
-const resolveDocument = (document?: Document): Document => {
-  const result = document ?? ("document" in globalThis ? globalThis.document : undefined)
-  if (result) return result
-  const fallback = Option.getOrElse(fallbackDocument, makeDocument)
-  fallbackDocument = Option.some(fallback)
-  return fallback
-}
-
 /**
  * Serialize a node or fragment to an HTML string. When given the top
  * node of its schema (usually `doc`), its content is serialized;
@@ -209,25 +198,7 @@ const resolveDocument = (document?: Document): Document => {
 export const toHTML = <Sc extends AnySchema>(
   input: Node<Sc, any> | Fragment<Sc, any>,
   options: ToHTMLOptions<Sc> = {}
-): string => {
-  const policy = options.urlPolicy ?? safeUrlPolicy
-  const content = input instanceof Fragment ? sanitizeFragmentUrls(policy, input) : sanitizeUrls(policy, input)
-  const document = resolveDocument(options.document)
-  const container = document.createElement("div")
-  if (content instanceof Fragment) {
-    const first = content.firstChild
-    if (Option.isNone(first)) return ""
-    const schema = first.value.type.schema
-    const serializer = options.serializer ?? DOMSerializer.fromSchema(schema)
-    serializer.serializeFragment(content, { document }, container)
-  } else {
-    const schema = content.type.schema
-    const serializer = options.serializer ?? DOMSerializer.fromSchema(schema)
-    if (content.type === schema.topNodeType) serializer.serializeFragment(content.content, { document }, container)
-    else container.appendChild(serializer.serializeNode(content, { document }))
-  }
-  return container.innerHTML
-}
+): string => render(input, options).innerHTML
 
 const parseDOM = (html: string, options: FromHTMLOptions<any>): HTMLElement => {
   if (options.htmlParser) return options.htmlParser.parseFromString(html, "text/html").body

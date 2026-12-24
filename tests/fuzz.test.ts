@@ -1,16 +1,20 @@
 import { it } from "@effect/vitest"
 import type * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
+import * as Schema from "effect/Schema"
 import { assert, describe } from "vite-plus/test"
 import { allGrammars, tokenize } from "@thomasfosterau/effect-richtext/CodeHighlight"
+import * as Hast from "@thomasfosterau/effect-richtext/Hast"
 import * as Html from "@thomasfosterau/effect-richtext/Html"
 import {
   defaultMarkdownParser,
   defaultMarkdownSerializer,
   gfmParser,
+  gfmSchema,
   gfmSerializer
 } from "@thomasfosterau/effect-richtext/Markdown"
 import * as Maths from "@thomasfosterau/effect-richtext/Maths"
+import * as Mdast from "@thomasfosterau/effect-richtext/Mdast"
 import { schema } from "@thomasfosterau/effect-richtext/SchemaBasic"
 import { failingSeeds } from "./utils/fuzz.ts"
 
@@ -29,6 +33,16 @@ const HTML: Samples = [
 ]
 const TEX: Samples = [
   "\\frac{a_1^2}{\\sqrt[3]{x+y}} \\le \\sum_{i=0}^{\\infty} \\left( \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} \\right) \\text{if x} \\mathbf{v}' \\hat{x} \\alpha\\, \\operatorname{foo}"
+]
+// Mutations of the JSON of a tree, so that what isn't JSON is no tree.
+const MDAST: Samples = [
+  '{"type":"root","children":[{"type":"list","ordered":true,"start":1,"spread":false,"children":[{"type":"listItem","checked":true,"children":[{"type":"paragraph","children":[{"type":"link","url":"http://x","title":null,"children":[{"type":"text","value":"a"}]}]}]}]}]}',
+  '{"type":"root","children":[{"type":"table","align":["left"],"children":[{"type":"tableRow","children":[{"type":"tableCell","children":[{"type":"inlineCode","value":"a"}]}]}]},{"type":"definition","identifier":"b","url":"c"}]}',
+  '{"type":"root","children":[{"type":"heading","depth":1,"children":[{"type":"imageReference","identifier":"b","referenceType":"full"}]},{"type":"code","lang":"js","value":"x"}]}'
+]
+const HAST: Samples = [
+  '{"type":"root","children":[{"type":"element","tagName":"p","properties":{"className":["a"],"dataFoo":1},"children":[{"type":"text","value":"a"},{"type":"element","tagName":"a","properties":{"href":"http://x"},"children":[]}]}]}',
+  '{"type":"root","children":[{"type":"element","tagName":"svg","properties":{"viewBox":"0 0 1 1"},"children":[]},{"type":"comment","value":"a"}]}'
 ]
 const CODE: Samples = [
   "const x = `a${1}` // c\n/re/g 'q\\'' 1e5",
@@ -79,6 +93,37 @@ describe("mutated input", () => {
             Html.toHTML(yield* Html.fromHTML(schema, text, { document }), { document })
             return true
           })
+        ),
+        []
+      )
+    })
+  )
+
+  it.effect("mdast decodes and encodes", () =>
+    Effect.gen(function* () {
+      const codec = Mdast.codec(gfmSchema)
+      const decode = Schema.decodeUnknownEffect(Schema.fromJsonString(codec))
+      assert.deepStrictEqual(
+        yield* failingSeeds(MDAST, (text: string) =>
+          decode(text).pipe(
+            Effect.flatMap((doc) => Schema.encodeEffect(codec)(doc)),
+            Effect.as(true)
+          )
+        ),
+        []
+      )
+    })
+  )
+
+  it.effect("hast reads", () =>
+    Effect.gen(function* () {
+      const decode = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Any))
+      assert.deepStrictEqual(
+        yield* failingSeeds(HAST, (text: string) =>
+          decode(text).pipe(
+            Effect.flatMap((tree) => Hast.toDoc(schema, tree)),
+            Effect.map((doc) => Hast.fromDoc(doc).type === "root")
+          )
         ),
         []
       )

@@ -12,7 +12,7 @@ import type { Fragment, Mark, Node } from "../Model.ts"
  * each of its positions: its characters, and the starts and ends of its
  * nodes. The functions run often, so keep them cheap.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface TokenEncoder<T> {

@@ -18,7 +18,7 @@ import {
 /**
  * Options for `make`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface ChangesetOptions<D> {
@@ -97,7 +97,7 @@ const changesOf = <D>(map: StepMap, data: D): ReadonlyArray<ReadonlyArray<Change
  * deleted and inserted content. A change that is undone drops out. Create
  * one with `make`; it is immutable.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export class Changeset<D, Sc extends AnySchema = AnySchema> {
@@ -170,7 +170,7 @@ export class Changeset<D, Sc extends AnySchema = AnySchema> {
  * Start tracking the changes to a document. To carry on from stored
  * changes, pass them with the document they started from.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category constructors
  */
 export const make = <D, Sc extends AnySchema = AnySchema>(

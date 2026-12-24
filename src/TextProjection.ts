@@ -41,7 +41,7 @@
  * assert.strictEqual(doc.textBetween(selection.from, selection.to), "years")
  * ```
  *
- * @since 0.11.0
+ * @since 0.12.0
  */
 import * as Arr from "effect/Array"
 import * as Option from "effect/Option"
@@ -53,7 +53,7 @@ import { type Node, Role } from "./Model.ts"
 /**
  * Options for `make`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface TextProjectionOptions {
@@ -81,7 +81,7 @@ export interface TextProjectionOptions {
  * text the two advance together; a leaf node's text stands for the whole
  * node. An empty block has a segment of no length.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Segment {
@@ -98,7 +98,7 @@ export interface Segment {
 /**
  * A block of the text, and where its content is in the document.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface Block extends Segment {
@@ -109,7 +109,7 @@ export interface Block extends Segment {
  * A document's plain text, mapped to the document. It describes the
  * document it was made from: make a new one after an edit.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface TextProjection {
@@ -303,7 +303,7 @@ const textOffset = (
  * assert.deepStrictEqual(prose.fromDocPos(15), Option.some(7))
  * ```
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category constructors
  */
 export const make = (doc: Node<any, any>, options: TextProjectionOptions = {}): TextProjection => {

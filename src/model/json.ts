@@ -208,7 +208,13 @@ export interface DocFromJSONOptions {
   readonly onDisallowed?: "strip" | "fail"
 }
 
-const applyUrlPolicy = <N extends Node<any, any>>(node: N, options: DocFromJSONOptions): N => {
+/**
+ * Strip the URLs a policy refuses from a decoded node, or throw a
+ * `JSONError`, as the options say.
+ *
+ * @internal
+ */
+export const applyUrlPolicy = <N extends Node<any, any>>(node: N, options: DocFromJSONOptions): N => {
   const policy = options.urlPolicy ?? safeUrlPolicy
   if (options.onDisallowed !== "fail") return sanitizeUrls(policy, node)
   Option.map(findDisallowedUrl(policy, node), ({ kind, path, url }) =>

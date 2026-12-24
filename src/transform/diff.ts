@@ -1,7 +1,7 @@
 /**
  * The steps that turn one document into another.
  *
- * @since 0.11.0
+ * @since 0.12.0
  */
 import * as Arr from "effect/Array"
 import * as Option from "effect/Option"
@@ -17,7 +17,7 @@ import { diffTokens, minUnchanged, type ReplacedRange, type TokenEncoder, tokens
 /**
  * Options for `diff`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category models
  */
 export interface DiffOptions {
@@ -257,7 +257,7 @@ const replaceAll = <Sc extends AnySchema>(
  * assert.ok(tr.doc.eq(after))
  * ```
  *
- * @since 0.11.0
+ * @since 0.12.0
  * @category constructors
  */
 export const diff = <Sc extends AnySchema>(

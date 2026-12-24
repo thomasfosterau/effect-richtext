@@ -55,6 +55,13 @@ export * as FlatList from "./FlatList.ts"
 export * as History from "./History.ts"
 
 /**
+ * Conversion between documents and hast, the HTML syntax tree of rehype and unified.
+ *
+ * @since 0.12.0
+ */
+export * as Hast from "./Hast.ts"
+
+/**
  * Helpers converting between documents and HTML strings.
  *
  * @since 0.3.0
@@ -83,6 +90,13 @@ export * as Keymap from "./Keymap.ts"
 export * as Markdown from "./Markdown.ts"
 
 /**
+ * Conversion between documents and mdast, the Markdown syntax tree of remark and unified.
+ *
+ * @since 0.12.0
+ */
+export * as Mdast from "./Mdast.ts"
+
+/**
  * The document model: schemas, nodes, marks, fragments, slices and resolved positions.
  *
  * @since 0.3.0
@@ -106,7 +120,7 @@ export * as BlockId from "./BlockId.ts"
 /**
  * Tracked changes, ported from `prosemirror-changeset`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  */
 export * as Changeset from "./Changeset.ts"
 
@@ -162,7 +176,7 @@ export * as SchemaList from "./SchemaList.ts"
 /**
  * Find and replace, ported from `prosemirror-search`.
  *
- * @since 0.11.0
+ * @since 0.12.0
  */
 export * as Search from "./Search.ts"
 
@@ -176,7 +190,7 @@ export * as State from "./State.ts"
 /**
  * A document as plain text, with a map between text offsets and document positions.
  *
- * @since 0.11.0
+ * @since 0.12.0
  */
 export * as TextProjection from "./TextProjection.ts"
 
