@@ -2,6 +2,11 @@
 // printers, and against this package's Markdown and HTML; and the laws of
 // the codecs for other formats.
 import { assert, describe, it } from "@effect/vitest"
+import { contentToText, text as textContent } from "@thomasfosterau/effect-document/io"
+import { makePandocReader, makePandocWriter, Pandoc as PandocProfile } from "@thomasfosterau/effect-document/pandoc"
+import { narrow } from "@thomasfosterau/effect-document/profile"
+import type * as Doc from "@thomasfosterau/effect-document/schema"
+import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
@@ -18,6 +23,7 @@ import { fromHTMLUnsafe, toHTML } from "@thomasfosterau/effect-richtext/Html"
 import { gfmParser, gfmSchema, gfmSerializer } from "@thomasfosterau/effect-richtext/Markdown"
 import * as Mdast from "@thomasfosterau/effect-richtext/Mdast"
 import { Fragment, type Node } from "@thomasfosterau/effect-richtext/Model"
+import * as Pandoc from "@thomasfosterau/effect-richtext/Pandoc"
 import * as PortableText from "@thomasfosterau/effect-richtext/PortableText"
 import { Choices, generateDoc, type GenerateOptions } from "./generate.ts"
 import { markdownOptions, untight } from "./markdown.ts"
@@ -171,6 +177,7 @@ describe("hast laws", () => {
 
 describe("other formats' laws", () => {
   const effectMarkdown: Schema.Codec<Node<any>, EffectMarkdown.DocumentEncoded> = EffectMarkdown.codec<any>(gfmSchema)
+  const pandoc: Schema.Codec<Node<any>, Doc.Document> = Pandoc.codec<any>(gfmSchema)
   const portableText: Schema.Codec<Node<any>, ReadonlyArray<PortableText.PortableTextBlock>> = PortableText.codec<any>(
     gfmSchema
   )
@@ -185,6 +192,21 @@ describe("other formats' laws", () => {
       // Whether a list is loose isn't kept.
       same(untight(Schema.decodeSync(effectMarkdown)(document)), untight(doc))
     },
+    runs
+  )
+
+  it.effect.prop(
+    "Pandoc's JSON of what a document encodes to decodes to the document",
+    [Choices],
+    ([choices]) =>
+      Effect.gen(function* () {
+        const doc = makeDoc(choices)
+        const { document } = narrow(yield* Schema.encodeEffect(pandoc)(doc), PandocProfile)
+        const json = contentToText(yield* makePandocWriter().write(document))
+        const read = yield* Schema.decodeEffect(pandoc)(yield* makePandocReader().read(textContent(json)))
+        // A list without paragraphs of its own isn't tight or loose.
+        same(untight(read), untight(doc))
+      }),
     runs
   )
 

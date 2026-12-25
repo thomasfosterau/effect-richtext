@@ -38,6 +38,7 @@ const entries = [
   "Mdast",
   "Model",
   "Native",
+  "Pandoc",
   "Placeholder",
   "PortableText",
   "Reactive",
@@ -614,7 +615,7 @@ export default defineConfig({
       // of other types have fields of their own, and what a tree from
       // outside holds is only known once its walk has checked it.
       {
-        files: ["src/effect-markdown/**", "src/hast/**", "src/mdast/**", "src/portable-text/**"],
+        files: ["src/effect-markdown/**", "src/hast/**", "src/mdast/**", "src/pandoc/**", "src/portable-text/**"],
         rules: {
           "effect/no-known-value-widening": "off",
           "effect/no-unknown-parameters": "off",

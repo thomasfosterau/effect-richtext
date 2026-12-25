@@ -43,6 +43,7 @@ src/
   Mdast.ts          @thomasfosterau/effect-richtext/Mdast     (codec for mdast trees, by role, with handlers)
   Hast.ts           @thomasfosterau/effect-richtext/Hast      (hast trees, through toDOM and parse rules)
   PortableText.ts   @thomasfosterau/effect-richtext/PortableText    (codec for Portable Text, by role and by name)
+  Pandoc.ts         @thomasfosterau/effect-richtext/Pandoc    (codec for effect-document's Document, by role, with handlers; needs the optional peer)
   EffectMarkdown.ts @thomasfosterau/effect-richtext/EffectMarkdown  (codec for Effect's Markdown.Document, through mdast)
   Reactive.ts       @thomasfosterau/effect-richtext/Reactive  (SubscriptionRef/Stream bindings)
   InputRules.ts     @thomasfosterau/effect-richtext/InputRules  (input rules; handlers may return Option/Effect)

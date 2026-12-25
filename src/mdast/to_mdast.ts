@@ -1,11 +1,10 @@
 import * as Arr from "effect/Array"
 import * as Option from "effect/Option"
-import * as Order from "effect/Order"
-import * as Predicate from "effect/Predicate"
 import * as Rec from "effect/Record"
 import * as S from "effect/Schema"
 import type { Walk } from "../internal/tree.ts"
 import { type AnySchema, type Mark, type MarkNames, type Node, type NodeNames, Role } from "../Model.ts"
+import { byRole, codeInfo, isTightList, writeInlines } from "../model/role_tree.ts"
 import type { Content, Custom, Phrasing, Root } from "./nodes.ts"
 
 /**
@@ -60,11 +59,8 @@ const writer = <R extends Role.Any>(
   write: (node: Node<any, any>, view: Role.ViewOf<R>, state: ToMdastState) => Written | ReadonlyArray<Written>
 ): RoleWriter => ({ role, write })
 
-// Lists without the attribute are tight, as a list in an editor looks.
-const isTight = (list: Node<any, any>): boolean => list.attrs.tight !== false
-
 const writeItems = (list: Node<any, any>, state: ToMdastState) => {
-  const spread = !isTight(list)
+  const spread = !isTightList(list)
   const children = state.children(list)
   children.forEach((item) => {
     if (item.type === "listItem") item.spread = spread && item.children.length > 1
@@ -95,9 +91,7 @@ const cellWriter: RoleWriter["write"] = (cell, _view, state) => ({
 const footnote = (label: string) => ({ identifier: label.toLowerCase(), label })
 
 const codeOf = (node: Node<any, any>, language: Option.Option<string>) => {
-  // `/Markdown`'s code blocks keep the whole info string.
-  const info = Predicate.isString(node.attrs.params) ? node.attrs.params.trim() : Option.getOrElse(language, () => "")
-  const [lang, meta] = [/^\S*/.exec(info)?.[0] ?? "", info.replace(/^\S*\s*/, "")]
+  const { lang, meta } = codeInfo(node, language)
   return { ...(lang && { lang }), ...(meta && { meta }) }
 }
 
@@ -179,26 +173,6 @@ const markWriters: ReadonlyArray<MarkWriter> = [
   }
 ]
 
-// The entry for the first role a type plays that has one.
-const byRole = <A extends { readonly role: Role.Any }>(
-  entries: ReadonlyArray<A>,
-  { type }: Node<any, any> | Mark<any, any>
-): Option.Option<A> =>
-  Arr.findFirst(Rec.keys(type.roles), (id) => Arr.findFirst(entries, (entry) => entry.role.id === id))
-
-/** An inline node, with the marks not yet written around it. */
-interface Inline {
-  readonly node: Node<any, any>
-  readonly index: number
-  readonly marks: ReadonlyArray<Mark<any, any>>
-}
-
-// How many of the nodes from the first have a mark.
-const runLength = (items: ReadonlyArray<Inline>, mark: Mark<any, any>): number => {
-  const end = items.findIndex(({ marks }) => !mark.isInSet(marks))
-  return end < 0 ? items.length : end
-}
-
 /**
  * Write a document as an mdast tree. Throws a `TreeError`.
  *
@@ -229,37 +203,8 @@ export const toMdast = (doc: Node<any>, overrides: ToMdastHandlers<any>, walk: W
     })
   }
 
-  // Marks are sets on each node; in the tree they nest. The mark that
-  // reaches furthest goes around the others, so that it is written once.
-  const writeInline = (items: ReadonlyArray<Inline>): Array<Written> =>
-    Arr.unfold(items, (rest) =>
-      Arr.isReadonlyArrayNonEmpty(rest) ? Option.some(writeFirst(rest)) : Option.none()
-    ).flat()
-
-  // What the first node, and those that share its outer mark, become; and the nodes left.
-  const writeFirst = (
-    items: Arr.NonEmptyReadonlyArray<Inline>
-  ): readonly [ReadonlyArray<Written>, ReadonlyArray<Inline>] => {
-    const [first] = items
-    const runs = first.marks.map((mark) => ({ mark, length: runLength(items, mark) }))
-    const [longest] = Arr.sortWith(runs, ({ length }) => -length, Order.Number)
-    if (!longest) return [walk.at(["content", first.index], () => writeNode(first.node)), items.slice(1)]
-    const { length, mark } = longest
-    const inner = items
-      .slice(0, length)
-      .map(({ index, marks, node }) => ({ index, node, marks: mark.removeFromSet(marks) }))
-    return [[walk.at(["content", first.index], () => writeMark(mark, writeInline(inner)))], items.slice(length)]
-  }
-
   const state: ToMdastState = {
-    children: (node) =>
-      writeInline(
-        node.children.map((child, index) => ({
-          node: child,
-          index,
-          marks: child.marks.filter((mark) => !isCode(mark))
-        }))
-      ),
+    children: (node) => writeInlines(node, { node: writeNode, mark: writeMark, isOnNode: isCode }, walk),
     fail: (message) => walk.fail(message)
   }
   return walk.at([], () => ({ type: "root", children: state.children(doc) }))

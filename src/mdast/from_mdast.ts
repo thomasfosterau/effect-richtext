@@ -5,7 +5,7 @@ import * as Rec from "effect/Record"
 import * as S from "effect/Schema"
 import type { Walk } from "../internal/tree.ts"
 import { type AnySchema, type Attrs, Fragment, Mark, type Node, type NodeType, Role } from "../Model.ts"
-import { markPlaying, nodePlaying } from "../model/playing.ts"
+import { markWithRole, withRole } from "../model/role_tree.ts"
 import {
   type Content,
   type Custom,
@@ -83,36 +83,12 @@ export interface FromMdastHandlers<Sc extends AnySchema = AnySchema> {
   readonly custom?: { readonly [type: string]: FromMdastHandler<any, Sc> }
 }
 
-const withRole = <R extends Role.Any>(
-  state: FromMdastState,
-  role: R,
-  view: Role.ViewOf<R>,
-  content?: (type: NodeType<any, any>) => ReadonlyArray<Node<any, any>>,
-  extra: Attrs = {}
-): ReadonlyArray<Node<any, any>> =>
-  Option.match(nodePlaying(state.schema, role, view), {
-    onNone: () => state.fail(`No node type of the schema plays the role ${role.id}`),
-    onSome: ({ attrs, type }) =>
-      state.node(
-        type,
-        // Attributes a role's view leaves out, for the types that have them.
-        { ...attrs, ...Rec.filter(extra, (_, name) => Rec.has(type.attrs, name)) },
-        content?.(type)
-      )
-  })
-
 const marked = <R extends Role.Any>(
   state: FromMdastState,
   role: R,
   view: Role.ViewOf<R>,
   node: { readonly children?: unknown }
 ): ReadonlyArray<Node<any, any>> => state.children(node, markWithRole(state, role, view))
-
-const markWithRole = <R extends Role.Any>(state: FromMdastState, role: R, view: Role.ViewOf<R>): Mark<any, any> =>
-  Option.match(markPlaying(state.schema, role, view), {
-    onNone: () => state.fail(`No mark type of the schema plays the role ${role.id}`),
-    onSome: ({ attrs, type }) => type.createUnsafe(attrs)
-  })
 
 // A line ending within a paragraph is a space, as `/Markdown` reads it.
 const unwrapLines = (text: string): string => text.replace(/[ \t]*(?:\r\n|\r|\n)[ \t]*/g, " ")

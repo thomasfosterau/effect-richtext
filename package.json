@@ -134,6 +134,10 @@
       "types": "./dist/Native.d.ts",
       "default": "./dist/Native.js"
     },
+    "./Pandoc": {
+      "types": "./dist/Pandoc.d.ts",
+      "default": "./dist/Pandoc.js"
+    },
     "./Placeholder": {
       "types": "./dist/Placeholder.d.ts",
       "default": "./dist/Placeholder.js"
@@ -345,6 +349,7 @@
     "@prosekit/extensions": "catalog:",
     "@sveltejs/vite-plugin-svelte": "catalog:",
     "@thomasfosterau/alchemy-github": "catalog:",
+    "@thomasfosterau/effect-document": "catalog:",
     "@thomasfosterau/effect-ext": "catalog:",
     "@thomasfosterau/effect-platform-browser": "catalog:",
     "@tiptap/core": "catalog:",
@@ -390,11 +395,15 @@
     "yjs": "catalog:"
   },
   "peerDependencies": {
+    "@thomasfosterau/effect-document": "catalog:peers",
     "@thomasfosterau/effect-ext": "catalog:peers",
     "effect": "catalog:peers",
     "svelte": "catalog:peers"
   },
   "peerDependenciesMeta": {
+    "@thomasfosterau/effect-document": {
+      "optional": true
+    },
     "@thomasfosterau/effect-ext": {
       "optional": true
     },

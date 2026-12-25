@@ -3,6 +3,7 @@ import type * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 import { assert, describe } from "vite-plus/test"
+import * as Doc from "@thomasfosterau/effect-document/schema"
 import { allGrammars, tokenize } from "@thomasfosterau/effect-richtext/CodeHighlight"
 import * as EffectMarkdown from "@thomasfosterau/effect-richtext/EffectMarkdown"
 import * as Hast from "@thomasfosterau/effect-richtext/Hast"
@@ -18,6 +19,7 @@ import {
 } from "@thomasfosterau/effect-richtext/Markdown"
 import * as Maths from "@thomasfosterau/effect-richtext/Maths"
 import * as Mdast from "@thomasfosterau/effect-richtext/Mdast"
+import * as Pandoc from "@thomasfosterau/effect-richtext/Pandoc"
 import * as PortableText from "@thomasfosterau/effect-richtext/PortableText"
 import { schema } from "@thomasfosterau/effect-richtext/SchemaBasic"
 import { failingSeeds } from "./utils/fuzz.ts"
@@ -55,6 +57,11 @@ const PORTABLE_TEXT: Samples = [
 const EFFECT_MARKDOWN: Samples = [
   '{"blocks":[{"_tag":"List","isOrdered":true,"startNumber":1,"items":[{"_tag":"ListItem","checked":true,"blocks":[{"_tag":"Paragraph","content":[{"_tag":"Link","url":"http://x","title":null,"content":[{"_tag":"Text","value":"a"}]}]}]}]}]}',
   '{"blocks":[{"_tag":"Table","alignments":["Left"],"headerRow":{"_tag":"TableRow","cells":[{"_tag":"TableCell","content":[]}]},"bodyRows":[]},{"_tag":"Island","name":"Note","attributes":{},"blocks":[{"_tag":"Heading","level":1,"content":[]}]}]}'
+]
+const EFFECT_DOCUMENT: Samples = [
+  '{"meta":{},"blocks":[{"_tag":"OrderedList","start":2,"items":[[{"_tag":"Plain","content":[{"_tag":"Str","text":"☒"},{"_tag":"Space"},{"_tag":"Link","content":[{"_tag":"Code","text":"a"}],"target":{"url":"http://x","title":"t"}}]}]]},{"_tag":"CodeBlock","attr":{"data":{"meta":"m"}},"text":"x","language":"js"}]}',
+  '{"meta":{},"blocks":[{"_tag":"Table","caption":[{"_tag":"Str","text":"a"}],"colSpecs":[{"align":"left"}],"head":[{"cells":[{"colSpan":2,"content":[]}]}],"body":[{"cells":[{"rowSpan":2,"align":"right","content":[{"_tag":"Para","content":[{"_tag":"Note","content":[]}]}]}]}],"foot":[]}]}',
+  '{"meta":{},"blocks":[{"_tag":"Figure","caption":[],"content":[{"_tag":"Plain","content":[{"_tag":"Image","alt":[],"target":{"url":"y"}}]}]},{"_tag":"LineBlock","lines":[[{"_tag":"Quoted","quoteType":"single","content":[]}],[{"_tag":"Emph","content":[{"_tag":"SoftBreak"}]}]]}]}'
 ]
 const CODE: Samples = [
   "const x = `a${1}` // c\n/re/g 'q\\'' 1e5",
@@ -118,6 +125,23 @@ describe("mutated input", () => {
       assert.deepStrictEqual(
         yield* failingSeeds(MDAST, (text: string) =>
           decode(text).pipe(
+            Effect.flatMap((doc) => Schema.encodeEffect(codec)(doc)),
+            Effect.as(true)
+          )
+        ),
+        []
+      )
+    })
+  )
+
+  it.effect("effect-document's documents decode and encode", () =>
+    Effect.gen(function* () {
+      const codec = Pandoc.codec(gfmSchema)
+      const parse = Schema.decodeUnknownEffect(Schema.fromJsonString(Doc.Document))
+      assert.deepStrictEqual(
+        yield* failingSeeds(EFFECT_DOCUMENT, (text: string) =>
+          parse(text).pipe(
+            Effect.flatMap(Schema.decodeEffect(codec)),
             Effect.flatMap((doc) => Schema.encodeEffect(codec)(doc)),
             Effect.as(true)
           )
