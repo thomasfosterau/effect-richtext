@@ -1,5 +1,11 @@
 # @thomasfosterau/effect-richtext
 
+## 0.13.0
+
+### Minor Changes
+
+- [#306](https://github.com/thomasfosterau/effect-richtext/pull/306) [`6111036`](https://github.com/thomasfosterau/effect-richtext/commit/61110362adcf3c3e61c82f4919a890259e1a9135) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - New `/Pandoc` module: `Pandoc.codec(schema)` is a `Schema` between a document and the `Document` of `@thomasfosterau/effect-document`, a new optional peer dependency whose document model is Pandoc's. Its readers and writers then take the document to Pandoc's JSON, and to and from Word and other formats. Nodes are matched by role, with footnotes, tasks, tables with merged cells and `/Maths` included, and typed handlers for the rest.
+
 ## 0.12.0
 
 ### Minor Changes
