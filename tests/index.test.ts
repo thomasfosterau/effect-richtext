@@ -19,6 +19,7 @@ describe("package root", () => {
     assert.deepStrictEqual(Arr.sort(missing, Order.String), [
       "Annotation",
       "GapCursor",
+      "Pandoc",
       "Svelte",
       "Tables",
       "TestBuilder"
@@ -47,6 +48,7 @@ describe("exports map", () => {
       "./TextProjection",
       "./Mdast",
       "./Native",
+      "./Pandoc",
       "./PortableText",
       "./Svelte",
       "./Tables",

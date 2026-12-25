@@ -31,6 +31,8 @@ catalog:
   "@effect/platform-browser": 4.2.1
   "@effect/vitest": 4.2.1
   "@enfect/oxlint": 0.10.0
+  # /Pandoc only: the document model it converts to.
+  "@thomasfosterau/effect-document": ^0.4.0
   # /Annotation only: Web Annotation selectors and anchoring.
   "@thomasfosterau/effect-ext": ^0.13.0
   # The /Annotation tests check against its TextSelection (the rendered page).
@@ -105,6 +107,8 @@ catalogs:
     effect: ^4.0.0
     # /Svelte only: attachments (5.29) and `createSubscriber` (5.7).
     svelte: ^5.29.0
+    # /Pandoc only: the nodes of `/schema` are the same in all of these.
+    "@thomasfosterau/effect-document": ">=0.4.0 <0.7.0"
     # /Annotation only: `TextAnchor` (0.11), which needs effect ^4.2.
     "@thomasfosterau/effect-ext": ^0.13.0
     # /packages/yjs only.

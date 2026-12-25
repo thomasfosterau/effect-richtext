@@ -66,6 +66,7 @@ Effect.runFork(Effect.scoped(Effect.andThen(mount(document.body), Effect.never))
 | `/Markdown`, `/Html` | prosemirror-markdown, and GitHub Flavored Markdown (tables, task lists, strikethrough, autolinks, footnotes); HTML string helpers |
 | `/Mdast`, `/Hast` | conversion to and from the syntax trees of remark and rehype (unified), for their plugins and the pipelines built on them; needs none of their packages |
 | `/PortableText` | conversion to and from [Portable Text](https://www.portabletext.org), Sanity's JSON for rich text; needs none of its packages |
+| `/Pandoc` | conversion to and from the document model of [effect-document](https://github.com/thomasfosterau/effect-document), which is Pandoc's: its readers and writers go on to Pandoc JSON, Word and other formats; needs the optional `@thomasfosterau/effect-document` peer |
 | `/EffectMarkdown` | conversion to and from the `Markdown.Document` of `effect/ui/html`, islands included, to render with Effect's views |
 | `/UrlPolicy` | which URLs links and images may hold; applied to JSON, HTML, Markdown and pasted content |
 | `/Native` | schema manifests and render JSON for native (Swift, Kotlin, C#) renderers and editors |

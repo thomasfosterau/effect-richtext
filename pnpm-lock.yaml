@@ -221,6 +221,9 @@ catalogs:
     '@thomasfosterau/alchemy-github':
       specifier: ^0.1.1
       version: 0.1.1
+    '@thomasfosterau/effect-document':
+      specifier: ^0.4.0
+      version: 0.4.0
     '@thomasfosterau/effect-ext':
       specifier: ^0.13.0
       version: 0.13.0
@@ -432,6 +435,9 @@ importers:
       '@thomasfosterau/alchemy-github':
         specifier: 'catalog:'
         version: 0.1.1(@alchemy.run/github@2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(effect@4.2.1)(ws@8.23.1))(effect@4.2.1))(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(effect@4.2.1)(ws@8.23.1))(effect@4.2.1)
+      '@thomasfosterau/effect-document':
+        specifier: 'catalog:'
+        version: 0.4.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
       '@thomasfosterau/effect-ext':
         specifier: 'catalog:'
         version: 0.13.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
@@ -2007,6 +2013,16 @@ packages:
       alchemy: ^2.0.0-beta.87
       effect: 4.2.1
 
+  '@thomasfosterau/effect-document@0.4.0':
+    resolution: {integrity: sha512-5NVh+7w2dP1qilecfgm/1fvQcH+gMfmeOn3Oh/iPAI6v57I6NtS15Jv6VHWmxvF2efSeALhoEM7cVz6vb0eSnw==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@thomasfosterau/effect-parse': ^0.6.2
+      effect: 4.2.1
+    peerDependenciesMeta:
+      '@thomasfosterau/effect-parse':
+        optional: true
+
   '@thomasfosterau/effect-ext@0.13.0':
     resolution: {integrity: sha512-Mn6L8MAlXTN5rD9iEhDPCT04OjvqGf20DYJKKTMogAWFxowhUg3LXeWuMCc3xt9Z8P7NdzRhv4ohXfUFnW+Y1w==}
     engines: {node: '>=22'}
@@ -2022,6 +2038,20 @@ packages:
       '@thomasfosterau/effect-parse':
         optional: true
       '@thomasfosterau/effect-xml':
+        optional: true
+
+  '@thomasfosterau/effect-ext@0.4.0':
+    resolution: {integrity: sha512-Jf5/gSArdycCeUYf3YKtdOZJQhjkbBcd8HNMfgsr7QK+JlF7KJNK/dplgDdlxSPPWI0UCuKGIZGrVNjfNk2CaA==}
+    engines: {node: '>=22'}
+    hasBin: true
+    peerDependencies:
+      '@effect/platform-node': ^4.0.0
+      '@thomasfosterau/effect-parse': ^0.4.1 || ^0.5.0 || ^0.6.0
+      effect: 4.2.1
+    peerDependenciesMeta:
+      '@effect/platform-node':
+        optional: true
+      '@thomasfosterau/effect-parse':
         optional: true
 
   '@thomasfosterau/effect-platform-browser@0.13.0':
@@ -5142,7 +5172,21 @@ snapshots:
       alchemy: 2.0.0-beta.88(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(effect@4.2.1)(ws@8.23.1)
       effect: 4.2.1
 
+  '@thomasfosterau/effect-document@0.4.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)':
+    dependencies:
+      '@thomasfosterau/effect-ext': 0.4.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
+      effect: 4.2.1
+      fflate: 0.8.3
+    transitivePeerDependencies:
+      - '@effect/platform-node'
+
   '@thomasfosterau/effect-ext@0.13.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)':
+    dependencies:
+      effect: 4.2.1
+    optionalDependencies:
+      '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.3.0)
+
+  '@thomasfosterau/effect-ext@0.4.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)':
     dependencies:
       effect: 4.2.1
     optionalDependencies:

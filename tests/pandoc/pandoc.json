@@ -1,0 +1,266 @@
+{
+  "pandoc-api-version": [1, 23, 1],
+  "meta": {
+    "title": { "t": "MetaInlines", "c": [{ "t": "Str", "c": "A" }, { "t": "Space" }, { "t": "Str", "c": "fixture" }] }
+  },
+  "blocks": [
+    {
+      "t": "Header",
+      "c": [
+        1,
+        ["one", ["special"], []],
+        [{ "t": "Str", "c": "Heading" }, { "t": "Space" }, { "t": "Emph", "c": [{ "t": "Str", "c": "one" }] }]
+      ]
+    },
+    {
+      "t": "Para",
+      "c": [
+        { "t": "Str", "c": "A" },
+        { "t": "Space" },
+        { "t": "Str", "c": "paragraph" },
+        { "t": "Space" },
+        { "t": "Str", "c": "with" },
+        { "t": "Space" },
+        { "t": "Emph", "c": [{ "t": "Str", "c": "emphasis" }] },
+        { "t": "Str", "c": "," },
+        { "t": "Space" },
+        {
+          "t": "Strong",
+          "c": [{ "t": "Str", "c": "strong" }, { "t": "Space" }, { "t": "Emph", "c": [{ "t": "Str", "c": "both" }] }]
+        },
+        { "t": "Str", "c": "," },
+        { "t": "Space" },
+        { "t": "Strikeout", "c": [{ "t": "Str", "c": "struck" }] },
+        { "t": "Str", "c": "," },
+        { "t": "Space" },
+        { "t": "Code", "c": [["", [], []], "code  here"] },
+        { "t": "Str", "c": "," },
+        { "t": "SoftBreak" },
+        { "t": "Str", "c": "a" },
+        { "t": "Space" },
+        { "t": "Link", "c": [["", [], []], [{ "t": "Str", "c": "link" }], ["https://example.com", "Title"]] },
+        { "t": "Str", "c": "," },
+        { "t": "Space" },
+        { "t": "Quoted", "c": [{ "t": "DoubleQuote" }, [{ "t": "Str", "c": "quoted" }]] },
+        { "t": "Space" },
+        { "t": "Str", "c": "text" },
+        { "t": "LineBreak" },
+        { "t": "Str", "c": "after" },
+        { "t": "Space" },
+        { "t": "Str", "c": "a" },
+        { "t": "Space" },
+        { "t": "Str", "c": "break," },
+        { "t": "Space" },
+        { "t": "Str", "c": "and" },
+        { "t": "Space" },
+        { "t": "Math", "c": [{ "t": "InlineMath" }, "x^2"] },
+        { "t": "Space" },
+        { "t": "Str", "c": "maths" },
+        {
+          "t": "Note",
+          "c": [
+            {
+              "t": "Para",
+              "c": [
+                { "t": "Str", "c": "A" },
+                { "t": "Space" },
+                { "t": "Str", "c": "note" },
+                { "t": "Space" },
+                { "t": "Str", "c": "with" },
+                { "t": "Space" },
+                { "t": "Code", "c": [["", [], []], "code"] },
+                { "t": "Str", "c": "." }
+              ]
+            },
+            {
+              "t": "Para",
+              "c": [
+                { "t": "Str", "c": "Its" },
+                { "t": "Space" },
+                { "t": "Str", "c": "second" },
+                { "t": "Space" },
+                { "t": "Str", "c": "paragraph." }
+              ]
+            }
+          ]
+        },
+        { "t": "Str", "c": "." },
+        { "t": "Space" },
+        { "t": "Str", "c": "H" },
+        { "t": "Subscript", "c": [{ "t": "Str", "c": "2" }] },
+        { "t": "Str", "c": "O" },
+        { "t": "Space" },
+        { "t": "Str", "c": "and" },
+        { "t": "Space" },
+        {
+          "t": "Cite",
+          "c": [
+            [
+              {
+                "citationId": "smith2020",
+                "citationPrefix": [],
+                "citationSuffix": [],
+                "citationMode": { "t": "NormalCitation" },
+                "citationNoteNum": 2,
+                "citationHash": 0
+              }
+            ],
+            [{ "t": "Str", "c": "[@smith2020]" }]
+          ]
+        },
+        { "t": "Str", "c": "." }
+      ]
+    },
+    {
+      "t": "BlockQuote",
+      "c": [
+        { "t": "Para", "c": [{ "t": "Str", "c": "A" }, { "t": "Space" }, { "t": "Str", "c": "quote" }] },
+        {
+          "t": "BulletList",
+          "c": [
+            [{ "t": "Plain", "c": [{ "t": "Str", "c": "tight" }] }],
+            [
+              { "t": "Plain", "c": [{ "t": "Str", "c": "list" }] },
+              {
+                "t": "OrderedList",
+                "c": [
+                  [3, { "t": "Decimal" }, { "t": "Period" }],
+                  [
+                    [{ "t": "Plain", "c": [{ "t": "Str", "c": "nested" }] }],
+                    [{ "t": "Plain", "c": [{ "t": "Str", "c": "items" }] }]
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "t": "BulletList",
+      "c": [
+        [{ "t": "Para", "c": [{ "t": "Str", "c": "loose" }] }],
+        [{ "t": "Para", "c": [{ "t": "Str", "c": "items" }] }],
+        [
+          {
+            "t": "Para",
+            "c": [
+              { "t": "Str", "c": "☐" },
+              { "t": "Space" },
+              { "t": "Str", "c": "to" },
+              { "t": "Space" },
+              { "t": "Str", "c": "do" }
+            ]
+          }
+        ],
+        [{ "t": "Para", "c": [{ "t": "Str", "c": "☒" }, { "t": "Space" }, { "t": "Str", "c": "done" }] }]
+      ]
+    },
+    { "t": "CodeBlock", "c": [["", ["js"], []], "const a = 1"] },
+    { "t": "Para", "c": [{ "t": "Math", "c": [{ "t": "DisplayMath" }, "e = mc^2"] }] },
+    {
+      "t": "Figure",
+      "c": [
+        ["", [], []],
+        [null, [{ "t": "Plain", "c": [{ "t": "Str", "c": "A" }, { "t": "Space" }, { "t": "Str", "c": "picture" }] }]],
+        [
+          {
+            "t": "Plain",
+            "c": [
+              {
+                "t": "Image",
+                "c": [
+                  ["", [], []],
+                  [{ "t": "Str", "c": "A" }, { "t": "Space" }, { "t": "Str", "c": "picture" }],
+                  ["picture.png", ""]
+                ]
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "t": "Table",
+      "c": [
+        ["", [], []],
+        [null, [{ "t": "Plain", "c": [{ "t": "Str", "c": "The" }, { "t": "Space" }, { "t": "Str", "c": "caption" }] }]],
+        [
+          [{ "t": "AlignLeft" }, { "t": "ColWidthDefault" }],
+          [{ "t": "AlignRight" }, { "t": "ColWidthDefault" }],
+          [{ "t": "AlignCenter" }, { "t": "ColWidthDefault" }]
+        ],
+        [
+          ["", [], []],
+          [
+            [
+              ["", [], []],
+              [
+                [["", [], []], { "t": "AlignDefault" }, 1, 1, [{ "t": "Plain", "c": [{ "t": "Str", "c": "Left" }] }]],
+                [["", [], []], { "t": "AlignDefault" }, 1, 1, [{ "t": "Plain", "c": [{ "t": "Str", "c": "Right" }] }]],
+                [["", [], []], { "t": "AlignDefault" }, 1, 1, [{ "t": "Plain", "c": [{ "t": "Str", "c": "Centre" }] }]]
+              ]
+            ]
+          ]
+        ],
+        [
+          [
+            ["", [], []],
+            0,
+            [],
+            [
+              [
+                ["", [], []],
+                [
+                  [["", [], []], { "t": "AlignDefault" }, 1, 1, [{ "t": "Plain", "c": [{ "t": "Str", "c": "a" }] }]],
+                  [
+                    ["", [], []],
+                    { "t": "AlignDefault" },
+                    1,
+                    1,
+                    [{ "t": "Plain", "c": [{ "t": "Emph", "c": [{ "t": "Str", "c": "b" }] }] }]
+                  ],
+                  [["", [], []], { "t": "AlignDefault" }, 1, 1, [{ "t": "Plain", "c": [{ "t": "Str", "c": "c" }] }]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [["", [], []], []]
+      ]
+    },
+    {
+      "t": "DefinitionList",
+      "c": [[[{ "t": "Str", "c": "Term" }], [[{ "t": "Para", "c": [{ "t": "Str", "c": "Definition" }] }]]]]
+    },
+    {
+      "t": "Div",
+      "c": [
+        ["", ["warning"], []],
+        [
+          {
+            "t": "Para",
+            "c": [
+              { "t": "Str", "c": "In" },
+              { "t": "Space" },
+              { "t": "Str", "c": "a" },
+              { "t": "Space" },
+              { "t": "Span", "c": [["", ["x"], []], [{ "t": "Str", "c": "div" }]] },
+              { "t": "Str", "c": "." }
+            ]
+          }
+        ]
+      ]
+    },
+    { "t": "LineBlock", "c": [[{ "t": "Str", "c": "Line" }], [{ "t": "Str", "c": "  block" }]] },
+    {
+      "t": "Para",
+      "c": [
+        { "t": "RawInline", "c": ["html", "<b>"] },
+        { "t": "Str", "c": "raw" },
+        { "t": "RawInline", "c": ["html", "</b>"] }
+      ]
+    },
+    { "t": "HorizontalRule" }
+  ]
+}

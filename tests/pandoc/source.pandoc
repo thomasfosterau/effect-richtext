@@ -1,0 +1,56 @@
+---
+title: A fixture
+---
+
+# Heading *one* {#one .special}
+
+A paragraph with *emphasis*, **strong *both***, ~~struck~~, `code  here`,
+a [link](https://example.com "Title"), "quoted" text\
+after a break, and $x^2$ maths[^1]. H~2~O and [@smith2020].
+
+[^1]: A note with `code`.
+
+    Its second paragraph.
+
+> A quote
+>
+> - tight
+> - list
+>     3. nested
+>     4. items
+
+- loose
+
+- items
+
+- [ ] to do
+- [x] done
+
+```js
+const a = 1
+```
+
+$$e = mc^2$$
+
+![A picture](picture.png)
+
+| Left | Right | Centre |
+|:-----|------:|:------:|
+| a    | *b*   | c      |
+
+: The caption
+
+Term
+
+:   Definition
+
+::: warning
+In a [div]{.x}.
+:::
+
+| Line
+|   block
+
+<b>raw</b>
+
+* * *

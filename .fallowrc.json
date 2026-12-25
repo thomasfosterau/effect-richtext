@@ -26,6 +26,7 @@
     "src/Mdast.ts",
     "src/Model.ts",
     "src/Native.ts",
+    "src/Pandoc.ts",
     "src/Placeholder.ts",
     "src/PortableText.ts",
     "src/Reactive.ts",
@@ -171,6 +172,10 @@
       {
         "name": "effect-markdown",
         "patterns": ["src/EffectMarkdown.ts", "src/effect-markdown/**"]
+      },
+      {
+        "name": "pandoc",
+        "patterns": ["src/Pandoc.ts", "src/pandoc/**"]
       },
       {
         "name": "portable-text",
@@ -345,6 +350,10 @@
       {
         "from": "effect-markdown",
         "allow": ["internal", "mdast", "model"]
+      },
+      {
+        "from": "pandoc",
+        "allow": ["internal", "maths", "model"]
       },
       {
         "from": "portable-text",
@@ -523,6 +532,7 @@
           "html",
           "mdast",
           "effect-markdown",
+          "pandoc",
           "portable-text",
           "inputrules",
           "gapcursor",
