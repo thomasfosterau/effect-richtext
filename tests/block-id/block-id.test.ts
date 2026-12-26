@@ -205,11 +205,7 @@ describe("round-trips", () => {
 
   it("writes and reads Markdown markers on paragraphs and headings", () => {
     const mdSchema = DocSchema.makeUnsafe(BlockId.withBlockIds({ nodes: Markdown.nodes, marks: Markdown.marks }))
-    const parser = new Markdown.MarkdownParser(
-      mdSchema,
-      Markdown.defaultMarkdownParser.tokenizer,
-      Markdown.defaultMarkdownParser.tokens
-    )
+    const parser = new Markdown.MarkdownParser(mdSchema, Markdown.defaultMarkdownParser.rules)
     const serializer = new Markdown.MarkdownSerializer(
       BlockId.markdownNodes(Markdown.defaultMarkdownSerializer.nodes),
       Markdown.defaultMarkdownSerializer.marks

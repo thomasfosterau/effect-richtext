@@ -12,7 +12,6 @@ import {
 } from "@thomasfosterau/effect-richtext/Markdown"
 import { type AnySchema, DocSchema } from "@thomasfosterau/effect-richtext/Model"
 import * as TB from "@thomasfosterau/effect-richtext/TestBuilder"
-import MarkdownIt from "markdown-it"
 import ist from "../utils/ist.ts"
 import { doc, em, h1, p } from "./build.ts"
 
@@ -31,12 +30,12 @@ describe("MarkdownParser (Effect API)", () => {
     })
   )
 
-  it.effect("fails with a MarkdownError for unsupported tokens", () =>
+  it.effect("fails with a MarkdownError for unsupported nodes", () =>
     Effect.gen(function* () {
-      const parser = new MarkdownParser(schema, new MarkdownIt("commonmark"), { paragraph: { block: "paragraph" } })
+      const parser = new MarkdownParser(schema, { paragraph: { block: "paragraph" } })
       const err = yield* Effect.flip(parser.parse("# heading"))
       assert.strictEqual(err._tag, "MarkdownError")
-      assert.match(err.message, /heading_open/)
+      assert.match(err.message, /heading/)
       ist.throws(
         () => parser.parseUnsafe("# heading"),
         (e) => e instanceof MarkdownError
@@ -46,7 +45,7 @@ describe("MarkdownParser (Effect API)", () => {
 
   it.effect("fails with a ModelError for invalid attributes", () =>
     Effect.gen(function* () {
-      const parser = new MarkdownParser(schema, new MarkdownIt("commonmark"), {
+      const parser = new MarkdownParser(schema, {
         paragraph: { block: "paragraph" },
         link: { mark: "link", getAttrs: () => ({}) }
       })
@@ -56,11 +55,11 @@ describe("MarkdownParser (Effect API)", () => {
   )
 
   it("rejects invalid parsing specs", () => {
-    ist.throws(() => new MarkdownParser(schema, new MarkdownIt(), { paragraph: {} }), /Unrecognized parsing spec/)
+    ist.throws(() => new MarkdownParser(schema, { paragraph: {} }), /Unrecognized parsing spec/)
   })
 
   it("works with other schemas", () => {
-    const parser = new MarkdownParser<AnySchema>(TB.schema, new MarkdownIt("commonmark"), defaultMarkdownParser.tokens)
+    const parser = new MarkdownParser<AnySchema>(TB.schema, defaultMarkdownParser.rules)
     // The test-builder schema's lists have no `tight` attribute, so it is dropped.
     ist(parser.parseUnsafe("* a\n* b"), TB.doc(TB.ul(TB.li(TB.p("a")), TB.li(TB.p("b")))), TB.eq)
   })

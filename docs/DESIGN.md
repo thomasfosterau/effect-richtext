@@ -39,7 +39,7 @@ src/
   Search.ts         @thomasfosterau/effect-richtext/Search    (prosemirror-search: query, match highlights, find/replace commands)
   TextProjection.ts @thomasfosterau/effect-richtext/TextProjection  (plain text of a document, mapped to its positions)
   Html.ts           @thomasfosterau/effect-richtext/Html      (HTML string helpers, HtmlEnvironment)
-  Markdown.ts       @thomasfosterau/effect-richtext/Markdown  (markdown-it parser + serializer)
+  Markdown.ts       @thomasfosterau/effect-richtext/Markdown  (parser, on effect-parse's syntax tree, + serializer)
   Mdast.ts          @thomasfosterau/effect-richtext/Mdast     (codec for mdast trees, by role, with handlers)
   Hast.ts           @thomasfosterau/effect-richtext/Hast      (hast trees, through toDOM and parse rules)
   PortableText.ts   @thomasfosterau/effect-richtext/PortableText    (codec for Portable Text, by role and by name)

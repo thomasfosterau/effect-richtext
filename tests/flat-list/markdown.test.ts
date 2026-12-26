@@ -1,9 +1,8 @@
 // Markdown in and out of flat list nodes, and stored JSON compatibility.
 import { assert, describe, expect, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
-import MarkdownIt from "markdown-it"
 import { createEditorUnsafe, defineBasicExtension, union } from "@thomasfosterau/effect-richtext/Extensions"
-import { defineFlatList, listMarkdownTokens, listToMarkdown } from "@thomasfosterau/effect-richtext/FlatList"
+import { defineFlatList, listMarkdownRules, listToMarkdown } from "@thomasfosterau/effect-richtext/FlatList"
 import {
   defaultMarkdownParser,
   defaultMarkdownSerializer,
@@ -13,10 +12,11 @@ import {
 import { TextSelection } from "@thomasfosterau/effect-richtext/State"
 import { markdown, schema, setupTestingEditor } from "./setup.ts"
 
-const parser = new MarkdownParser(schema, new MarkdownIt("commonmark", { html: false }), {
-  ...defaultMarkdownParser.tokens,
-  ...listMarkdownTokens
-})
+const parser = new MarkdownParser(
+  schema,
+  { ...defaultMarkdownParser.rules, ...listMarkdownRules },
+  { extensions: { taskListItems: true } }
+)
 const serializer = new MarkdownSerializer(
   { ...defaultMarkdownSerializer.nodes, list: listToMarkdown },
   defaultMarkdownSerializer.marks
@@ -24,7 +24,7 @@ const serializer = new MarkdownSerializer(
 
 const t = setupTestingEditor()
 
-describe("listMarkdownTokens", () => {
+describe("listMarkdownRules", () => {
   it("parses bullet, ordered and task items into list nodes", () => {
     expect(parser.parseUnsafe("- A\n- B\n\n1. C\n\n- [ ] D\n- [x] E").toJSON()).toEqual(
       t

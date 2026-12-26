@@ -35,6 +35,8 @@ catalog:
   "@thomasfosterau/effect-document": ^0.4.0
   # /Annotation only: Web Annotation selectors and anchoring.
   "@thomasfosterau/effect-ext": ^0.13.0
+  # The CommonMark and GFM parser behind /Markdown.
+  "@thomasfosterau/effect-parse": ^0.11.0
   # The /Annotation tests check against its TextSelection (the rendered page).
   "@thomasfosterau/effect-platform-browser": ^0.13.0
   # Consumers of the prosemirror-* packages, for the conformance suite
@@ -56,13 +58,12 @@ catalog:
   "@vitest/browser-playwright": 5.1.1
   "@vitest/coverage-istanbul": 5.1.1
   effect: 4.2.1
-  # HTML entity decoding for /Html's DOM-free parser; markdown-it depends on it too.
+  # HTML entity decoding for /Html's DOM-free parser.
   entities: ^8.1.0
   fallow: 3.48.0
   happy-dom: ^21.0.4
   # /packages/yjs: the hash y-prosemirror names overlapping marks with, and its text diff.
   lib0: ^0.2.121
-  markdown-it: ^15.0.3
   playwright: ^1.65.1
   # The reference implementation, for the benchmarks, their parity test, the
   # surface check and the conformance suite; never imported from `src/`.

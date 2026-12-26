@@ -526,8 +526,7 @@ export default defineConfig({
         }
       },
       // A stand-in for prosemirror-flat-list's unpublished test helpers: it
-      // walks markdown-it's token stream into test-builder calls with a
-      // stack of open blocks, and takes `null` for "the command must not
+      // turns a Markdown syntax tree into test-builder calls, and takes `null` for "the command must not
       // apply" as the ported suites pass it.
       {
         files: ["tests/flat-list/setup.ts"],
@@ -1083,7 +1082,7 @@ export default defineConfig({
             "effect/Stream",
             "effect/SubscriptionRef",
             "@effect/vitest",
-            "markdown-it",
+            "@thomasfosterau/effect-parse/Markdown",
             "rope-sequence",
             "svelte",
             "svelte/internal/client",

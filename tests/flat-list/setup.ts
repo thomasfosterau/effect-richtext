@@ -4,10 +4,11 @@
 import { expect } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
-import MarkdownIt, { type Token } from "markdown-it"
+import * as Result from "effect/Result"
+import * as Markdown from "@thomasfosterau/effect-parse/Markdown"
 import { baseKeymap, chainCommands } from "@thomasfosterau/effect-richtext/Commands"
 import { createListSpec, listInputRules, listKeymap } from "@thomasfosterau/effect-richtext/FlatList"
-import { Content, DocSchema, DOMParser, Node } from "@thomasfosterau/effect-richtext/Model"
+import { Content, DocSchema, DOMParser, type Node } from "@thomasfosterau/effect-richtext/Model"
 import { marks, nodes } from "@thomasfosterau/effect-richtext/SchemaBasic"
 import {
   type Command,
@@ -102,8 +103,6 @@ const run = (state: EditorState<any>, command: Command<any, any>, view?: any): [
 
 // ---- markdown`...` -------------------------------------------------------
 
-const md = new MarkdownIt("commonmark")
-
 const dedent = (text: string): string => {
   const lines = text.split("\n")
   while (lines.length > 0 && lines[0].trim() === "") lines.shift()
@@ -118,97 +117,49 @@ const TAG_CLOSE = "\uE001"
 const hideTags = (text: string) => text.replace(/<(\w+)>/g, `${TAG_OPEN}$1${TAG_CLOSE}`)
 const showTags = (text: string) => text.replace(new RegExp(`${TAG_OPEN}(\\w+)${TAG_CLOSE}`, "g"), "<$1>")
 
-interface Frame {
-  readonly build: (children: Array<Child>) => Child
-  readonly children: Array<Child>
-}
-
-const listItem = (kind: string, children: Array<Child>, inline: Array<string>): Child => {
+const listItem = (kind: string, children: Array<Child>, first: string | undefined): Child => {
   const content = children.length === 0 ? [b.p()] : children
-  if (kind === "bullet") {
-    const first = inline[0]
-    const task = first === undefined ? null : /^\[( |x)\] ?/.exec(first)
-    if (task) {
-      const [head, ...rest] = content
-      const text = first.slice(task[0].length)
-      const firstNode = head instanceof Node && head.type.name === "paragraph" ? b.p(text) : head
-      return b.list({ kind: "task", checked: task[1] === "x" }, firstNode, ...rest)
-    }
-  }
-  return b.list({ kind }, ...content)
+  const task = kind === "bullet" && first !== undefined ? /^\[( |x)\] ?/.exec(first) : null
+  if (first === undefined || task === null) return b.list({ kind }, ...content)
+  return b.list({ kind: "task", checked: task[1] === "x" }, b.p(first.slice(task[0].length)), ...content.slice(1))
 }
 
-const parseMarkdown = (source: string): Node<any> => {
-  const tokens: Array<Token> = md.parse(hideTags(dedent(source)), {})
-  const root: Frame = { build: (children) => b.doc(...children), children: [] }
-  const stack: Array<Frame> = [root]
-  const kinds: Array<string> = []
-  // The raw inline text of each open list item's first paragraph.
-  const itemInline: Array<Array<string>> = []
-  const top = () => stack[stack.length - 1]
-  const push = (build: Frame["build"]) => stack.push({ build, children: [] })
-  const pop = () => {
-    const frame = stack.pop()
-    if (frame) top().children.push(frame.build(frame.children))
+const parseMarkdown = (markdown: string): Node<any> => {
+  const source = hideTags(dedent(markdown))
+  // Inline content is the text as written, markup included.
+  const inline = ({ children }: Markdown.Paragraph | Markdown.Heading): string => {
+    if (children.length === 0) return ""
+    const text = source.slice(children[0].span.start, children[children.length - 1].span.end)
+    return showTags(text.replace(/\n[ \t]+/g, "\n"))
   }
-  for (const token of tokens) {
-    switch (token.type) {
-      case "bullet_list_open":
-        kinds.push("bullet")
-        break
-      case "ordered_list_open":
-        kinds.push("ordered")
-        break
-      case "bullet_list_close":
-      case "ordered_list_close":
-        kinds.pop()
-        break
-      case "list_item_open": {
-        const kind = kinds[kinds.length - 1]
-        const inline: Array<string> = []
-        itemInline.push(inline)
-        push((children) => listItem(kind, children, inline))
-        break
-      }
-      case "list_item_close":
-        itemInline.pop()
-        pop()
-        break
-      case "paragraph_open":
-        push((children) => b.p(...children))
-        break
-      case "heading_open": {
-        const level = Number(token.tag.slice(1))
-        push((children) => b.heading({ level }, ...children))
-        break
-      }
-      case "blockquote_open":
-        push((children) => b.blockquote(...children))
-        break
-      case "paragraph_close":
-      case "heading_close":
-      case "blockquote_close":
-        pop()
-        break
-      case "inline": {
-        const text = showTags(token.content)
-        const inline = itemInline[itemInline.length - 1]
-        if (inline !== undefined && inline.length === 0 && top().children.length === 0) inline.push(text)
-        if (text !== "") top().children.push(text)
-        break
-      }
-      case "hr":
-        top().children.push(b.horizontalRule())
-        break
-      case "code_block":
-      case "fence":
-        top().children.push(b.code_block(showTags(token.content.replace(/\n$/, ""))))
-        break
+  const block = (node: Markdown.Block): Child => {
+    switch (node.type) {
+      case "paragraph":
+        return b.p(inline(node))
+      case "heading":
+        return b.heading({ level: node.depth }, inline(node))
+      case "thematicBreak":
+        return b.horizontalRule()
+      case "code":
+        return b.code_block(showTags(node.value))
       default:
-        throw new Error(`Unsupported markdown token ${token.type}`)
+        throw new Error(`Unsupported markdown node ${node.type}`)
     }
   }
-  return b.doc(...root.children)
+  const blocks = (nodes: ReadonlyArray<Markdown.Block>): Array<Child> =>
+    nodes.flatMap((node) => {
+      if (node.type === "blockquote") return [b.blockquote(...blocks(node.children))]
+      if (node.type !== "list") return [block(node)]
+      return node.children.map(({ children }) => {
+        const [first] = children
+        const text = first !== undefined && first.type === "paragraph" ? inline(first) : undefined
+        return listItem(node.ordered ? "ordered" : "bullet", blocks(children), text)
+      })
+    })
+  const root = Result.getOrElse(Markdown.parse(source), (error) => {
+    throw error
+  })
+  return b.doc(...blocks(root.children))
 }
 
 /** Builds a document from Markdown; `<a>` / `<b>` tags mark the selection. */
