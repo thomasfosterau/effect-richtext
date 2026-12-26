@@ -5,11 +5,11 @@ import * as Option from "effect/Option"
 import * as P from "effect/Predicate"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
-import MarkdownIt from "markdown-it"
 import { fromHTMLUnsafe, makeDocument, toHTML } from "@thomasfosterau/effect-richtext/Html"
 import {
   defaultMarkdownParser,
   defaultMarkdownSerializer,
+  gfmParser,
   MarkdownParser,
   MarkdownSerializer,
   marks,
@@ -20,8 +20,7 @@ import {
   MathNode,
   mathBlockInputRule,
   mathInlineInputRule,
-  mathMarkdownIt,
-  mathMarkdownTokens,
+  mathMarkdownRules,
   mathNodes,
   mathToMarkdown,
   mathViewPlugin,
@@ -204,10 +203,11 @@ describe("documents", () => {
     expect(fromHTMLUnsafe(schema, html, { document }).eq(sample)).toBe(true)
   })
 
-  const parser = new MarkdownParser(schema, new MarkdownIt("commonmark", { html: false }).use(mathMarkdownIt), {
-    ...defaultMarkdownParser.tokens,
-    ...mathMarkdownTokens
-  })
+  const parser = new MarkdownParser(
+    schema,
+    { ...defaultMarkdownParser.rules, ...mathMarkdownRules },
+    { extensions: { math: true } }
+  )
   const serializer = new MarkdownSerializer(
     { ...defaultMarkdownSerializer.nodes, ...mathToMarkdown },
     defaultMarkdownSerializer.marks
@@ -229,6 +229,13 @@ describe("documents", () => {
         ].join("\n")
       )
       effectAssert.isTrue((yield* parser.parse(markdown)).eq(sample))
+    })
+  )
+
+  it.effect("is read by a GFM parser given its rules", () =>
+    Effect.gen(function* () {
+      const parsed = yield* gfmParser(schema, { rules: mathMarkdownRules }).parse("$x$ www.a.org")
+      effectAssert.deepStrictEqual(mathOf(parsed.childUnsafe(0).childUnsafe(0)), parseTexUnsafe("x"))
     })
   )
 

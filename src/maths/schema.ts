@@ -1,7 +1,6 @@
 import * as Option from "effect/Option"
-import type { MarkdownIt, StateBlock, StateInline } from "markdown-it"
 import { InputRule } from "../InputRules.ts"
-import type { NodeSerializer, ParseSpec } from "../Markdown.ts"
+import type { NodeSerializer, ParseRules } from "../Markdown.ts"
 import { DOMSerializer, type Node, nodeSpec } from "../Model.ts"
 import { NodeSelection, Plugin } from "../State.ts"
 import type { EditorView, NodeView } from "../View.ts"
@@ -68,104 +67,37 @@ export const mathBlockSpec = nodeSpec({
  */
 export const mathNodes = { math_inline: mathInlineSpec, math_block: mathBlockSpec }
 
-// Whether an odd number of backslashes precedes the character at `pos`.
-const isEscaped = (src: string, pos: number): boolean => {
-  let start = pos
-  // oxlint-disable-next-line effect/imperative-loops -- counting escapes before the `$`
-  while (src.charAt(start - 1) === "\\") start--
-  return (pos - start) % 2 === 1
-}
-
-// `$…$`: the opening `$` is not followed by a space, the closing one not
-// preceded by a space nor followed by a digit, so prices stay text. Only the
-// next `$` can close: scanning past it would join a price to later maths.
-const inlineMath = (state: StateInline, silent: boolean): boolean => {
-  const src = state.src
-  const start = state.pos
-  if (src.charCodeAt(start) !== 0x24 || src.charCodeAt(start + 1) === 0x24) return false
-  if (/\s/.test(src.charAt(start + 1)) || start + 1 >= state.posMax) return false
-  let end = src.indexOf("$", start + 1)
-  // oxlint-disable-next-line effect/imperative-loops -- a markdown-it rule scans its source
-  while (end >= 0 && isEscaped(src, end)) end = src.indexOf("$", end + 1)
-  if (end < 0 || end >= state.posMax) return false
-  if (/\s/.test(src.charAt(end - 1)) || /\d/.test(src.charAt(end + 1))) return false
-  if (!silent) {
-    const token = state.push("math_inline", "math", 0)
-    token.markup = "$"
-    token.content = src.slice(start + 1, end)
-  }
-  state.pos = end + 1
-  return true
-}
-
-// `$$` on a line of its own (or opening the line), up to the `$$` that
-// ends a line.
-const blockMath = (state: StateBlock, startLine: number, endLine: number, silent: boolean): boolean => {
-  const lineText = (line: number) => state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line])
-  if (state.sCount[startLine] - state.blkIndent >= 4) return false
-  const first = lineText(startLine)
-  if (!first.startsWith("$$")) return false
-  if (silent) return true
-  const rest = first.slice(2)
-  const lines: Array<string> = []
-  let line = startLine
-  let closed = rest.trimEnd().endsWith("$$") && rest.trim().length >= 2
-  if (closed) lines.push(rest.trimEnd().slice(0, -2))
-  else if (rest.trim() !== "") lines.push(rest)
-  // oxlint-disable-next-line effect/imperative-loops -- a markdown-it rule scans its lines
-  while (!closed) {
-    line++
-    if (line >= endLine) break
-    const text = lineText(line)
-    if (text.trimEnd().endsWith("$$")) {
-      const before = text.trimEnd().slice(0, -2)
-      if (before.trim() !== "") lines.push(before)
-      closed = true
-    } else lines.push(text)
-  }
-  state.line = line + 1
-  const token = state.push("math_block", "math", 0)
-  token.block = true
-  token.markup = "$$"
-  token.content = lines.join("\n")
-  token.map = [startLine, state.line]
-  return true
-}
-
 /**
- * A markdown-it plugin that reads `$…$` as inline maths and `$$…$$` as
- * display maths, as `math_inline` and `math_block` tokens. Use it with
- * `mathMarkdownTokens` in a `MarkdownParser`.
+ * The `MarkdownParser` rules for maths, `$…$` in text and `$$…$$` as a
+ * block, parsing the TeX into the nodes' `math` attribute. A parser reads
+ * maths with the `math` extension on; `gfmParser` turns it on when its
+ * `rules` include these.
  *
- * @since 0.9.0
+ * @example
+ * ```ts
+ * import * as assert from "node:assert"
+ * import * as Effect from "effect/Effect"
+ * import { defaultMarkdownParser, MarkdownParser, marks, nodes } from "@thomasfosterau/effect-richtext/Markdown"
+ * import { mathMarkdownRules, mathNodes } from "@thomasfosterau/effect-richtext/Maths"
+ * import { DocSchema } from "@thomasfosterau/effect-richtext/Model"
+ *
+ * const schema = DocSchema.makeUnsafe({ nodes: { ...nodes, ...mathNodes }, marks })
+ * const parser = new MarkdownParser(
+ *   schema,
+ *   { ...defaultMarkdownParser.rules, ...mathMarkdownRules },
+ *   { extensions: { math: true } }
+ * )
+ * const doc = Effect.runSync(parser.parse("It costs $5, or $x^2$."))
+ * assert.strictEqual(doc.toString(), 'doc(paragraph("It costs $5, or ", math_inline, "."))')
+ * ```
+ *
+ * @since 0.14.0
  * @category markdown
  */
-export const mathMarkdownIt = (md: MarkdownIt): void => {
-  md.inline.ruler.after("escape", "math_inline", inlineMath)
-  md.block.ruler.after("blockquote", "math_block", blockMath, {
-    alt: ["paragraph", "reference", "blockquote", "list"]
-  })
-}
-
-/**
- * The `MarkdownParser` token rules for the tokens `mathMarkdownIt` adds,
- * parsing their TeX into the nodes' `math` attribute.
- *
- * @since 0.9.0
- * @category markdown
- */
-export const mathMarkdownTokens = {
-  math_inline: {
-    node: "math_inline" as const,
-    noCloseToken: true,
-    getAttrs: (token) => ({ math: parseTexLenient(token.content) })
-  },
-  math_block: {
-    node: "math_block" as const,
-    noCloseToken: true,
-    getAttrs: (token) => ({ math: parseTexLenient(token.content.trim()) })
-  }
-} satisfies { readonly [token: string]: ParseSpec }
+export const mathMarkdownRules = {
+  inlineMath: { node: "math_inline" as const, getAttrs: ({ value }) => ({ math: parseTexLenient(value) }) },
+  math: { node: "math_block" as const, getAttrs: ({ value }) => ({ math: parseTexLenient(value) }) }
+} satisfies ParseRules
 
 const inlineToMarkdown: NodeSerializer = (state, node) => {
   state.write(`$${toTex(node.attrs.math)}$`)

@@ -1,8 +1,8 @@
 // Flat lists in Markdown: a run of sibling list nodes is one Markdown list.
 import * as Option from "effect/Option"
 import * as P from "effect/Predicate"
-import type { Token } from "markdown-it"
-import type { MarkdownSerializerState, NodeSerializer, ParseSpec } from "../Markdown.ts"
+import type { List, ListItem } from "@thomasfosterau/effect-document/Markdown"
+import type { MarkdownNode, MarkdownSerializerState, NodeSerializer, ParseRules } from "../Markdown.ts"
 import type { Node } from "../Model.ts"
 import { isListNode } from "./utils.ts"
 
@@ -87,38 +87,27 @@ function writeItem(state: MarkdownSerializerState<any>, node: Node<any, any>, in
   state.inTightList = prevTight
 }
 
-const taskBox = /^\[([ xX])\]\s+/
-
-// The attributes of a markdown-it `list_item_open` token: the kind from
-// its marker, a custom start for an ordered list's first item, and a task
-// box at the start of its text, which this removes.
-function itemAttrs(token: Token, tokens: ReadonlyArray<Token>, index: number) {
-  const ordered = token.markup === "." || token.markup === ")"
-  const listOpen = tokens[index - 1]
-  const start = ordered && listOpen && listOpen.type === "ordered_list_open" ? Number(listOpen.attrGet("start")) : 1
-  const inline = tokens[index + 2]
-  const text = inline && inline.type === "inline" ? inline.children?.[0] : undefined
-  const box = !ordered && text && text.type === "text" ? taskBox.exec(text.content) : null
-  if (box && text && inline) {
-    text.content = text.content.slice(box[0].length)
-    inline.content = inline.content.slice(box[0].length)
-    return { kind: "task", checked: box[1] !== " " }
-  }
-  return { kind: ordered ? "ordered" : "bullet", order: ordered && start > 1 ? start : null }
+// The kind of an item from its task box or else its list, and a custom start
+// for an ordered list's first item.
+const itemAttrs = (item: ListItem, parent: Option.Option<MarkdownNode>) => {
+  if (Option.isSome(item.checked)) return { kind: "task", checked: item.checked.value }
+  const list = Option.filter(parent, (node): node is List => node.type === "list" && node.ordered)
+  if (Option.isNone(list)) return { kind: "bullet", order: null }
+  const start = list.value.children[0] === item ? list.value.start : Option.none()
+  return { kind: "ordered", order: Option.getOrNull(Option.filter(start, (n) => n > 1)) }
 }
 
 /**
- * The `MarkdownParser` token rules that read Markdown lists as flat list
- * nodes: each item becomes a `list` node (`ordered` for numbered items,
- * `task` for a `[ ]` / `[x]` item, else `bullet`), and the list around
- * the items adds nothing. Spread them into a parser's token rules in
- * place of `bullet_list`, `ordered_list` and `list_item`.
+ * The `MarkdownParser` rules that read Markdown lists as flat list nodes:
+ * each item becomes a `list` node (`task` for a `[ ]` / `[x]` item,
+ * `ordered` for other numbered items, else `bullet`), and the list around the items
+ * adds nothing. Spread them into a parser's rules in place of `list` and
+ * `listItem`, and turn on its `taskListItems` extension to read tasks.
  *
- * @since 0.7.0
+ * @since 0.14.0
  * @category markdown
  */
-export const listMarkdownTokens = {
-  bullet_list: { ignore: true },
-  ordered_list: { ignore: true },
-  list_item: { block: "list" as const, getAttrs: itemAttrs }
-} satisfies { readonly [token: string]: ParseSpec }
+export const listMarkdownRules = {
+  list: { ignore: true },
+  listItem: { block: "list" as const, getAttrs: itemAttrs }
+} satisfies ParseRules
