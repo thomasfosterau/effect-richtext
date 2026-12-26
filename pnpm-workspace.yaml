@@ -31,12 +31,12 @@ catalog:
   "@effect/platform-browser": 4.2.1
   "@effect/vitest": 4.2.1
   "@enfect/oxlint": 0.10.0
-  # /Pandoc only: the document model it converts to.
-  "@thomasfosterau/effect-document": ^0.4.0
+  # The Markdown parser behind /Markdown, and the document model /Pandoc converts to.
+  "@thomasfosterau/effect-document": ^0.9.0
   # /Annotation only: Web Annotation selectors and anchoring.
   "@thomasfosterau/effect-ext": ^0.13.0
-  # The CommonMark and GFM parser behind /Markdown.
-  "@thomasfosterau/effect-parse": ^0.11.0
+  # The peer that effect-document's /Markdown needs.
+  "@thomasfosterau/effect-parse": ^0.6.2
   # The /Annotation tests check against its TextSelection (the rendered page).
   "@thomasfosterau/effect-platform-browser": ^0.13.0
   # Consumers of the prosemirror-* packages, for the conformance suite
@@ -108,8 +108,6 @@ catalogs:
     effect: ^4.0.0
     # /Svelte only: attachments (5.29) and `createSubscriber` (5.7).
     svelte: ^5.29.0
-    # /Pandoc only: the nodes of `/schema` are the same in all of these.
-    "@thomasfosterau/effect-document": ">=0.4.0 <0.7.0"
     # /Annotation only: `TextAnchor` (0.11), which needs effect ^4.2.
     "@thomasfosterau/effect-ext": ^0.13.0
     # /packages/yjs only.

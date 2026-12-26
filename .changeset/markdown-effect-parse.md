@@ -2,7 +2,7 @@
 "@thomasfosterau/effect-richtext": minor
 ---
 
-**Breaking:** `/Markdown` parses with `@thomasfosterau/effect-parse` instead of markdown-it. A parser is now configured by rules for the nodes of a syntax tree, and `markdown-it` is no longer a dependency. The default parsers and the serializers are used as before.
+**Breaking:** `/Markdown` parses with `@thomasfosterau/effect-document` instead of markdown-it. effect-document is now a dependency rather than an optional peer. A parser is now configured by rules for the nodes of a syntax tree, and `markdown-it` is no longer a dependency. The default parsers and the serializers are used as before.
 
 To migrate a custom parser:
 

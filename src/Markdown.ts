@@ -1,7 +1,7 @@
 /**
  * A Markdown parser and serializer, ported from `prosemirror-markdown`.
  *
- * Parsing uses [effect-parse](https://github.com/thomasfosterau/effect-parse)
+ * Parsing uses [effect-document](https://github.com/thomasfosterau/effect-document)
  * and fails in the Effect error channel; serializing is synchronous.
  *
  * @since 0.1.0

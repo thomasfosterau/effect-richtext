@@ -327,6 +327,7 @@
     "prepare": "vp config && effect-tsgo patch --typescript --oxlint --tsrs"
   },
   "dependencies": {
+    "@thomasfosterau/effect-document": "catalog:",
     "@thomasfosterau/effect-parse": "catalog:",
     "entities": "catalog:",
     "rope-sequence": "catalog:",
@@ -349,7 +350,6 @@
     "@prosekit/extensions": "catalog:",
     "@sveltejs/vite-plugin-svelte": "catalog:",
     "@thomasfosterau/alchemy-github": "catalog:",
-    "@thomasfosterau/effect-document": "catalog:",
     "@thomasfosterau/effect-ext": "catalog:",
     "@thomasfosterau/effect-platform-browser": "catalog:",
     "@tiptap/core": "catalog:",
@@ -395,15 +395,11 @@
     "yjs": "catalog:"
   },
   "peerDependencies": {
-    "@thomasfosterau/effect-document": "catalog:peers",
     "@thomasfosterau/effect-ext": "catalog:peers",
     "effect": "catalog:peers",
     "svelte": "catalog:peers"
   },
   "peerDependenciesMeta": {
-    "@thomasfosterau/effect-document": {
-      "optional": true
-    },
     "@thomasfosterau/effect-ext": {
       "optional": true
     },

@@ -1,7 +1,7 @@
 // Flat lists in Markdown: a run of sibling list nodes is one Markdown list.
 import * as Option from "effect/Option"
 import * as P from "effect/Predicate"
-import type { List, ListItem } from "@thomasfosterau/effect-parse/Markdown"
+import type { List, ListItem } from "@thomasfosterau/effect-document/Markdown"
 import type { MarkdownNode, MarkdownSerializerState, NodeSerializer, ParseRules } from "../Markdown.ts"
 import type { Node } from "../Model.ts"
 import { isListNode } from "./utils.ts"

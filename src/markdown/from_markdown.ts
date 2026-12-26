@@ -1,10 +1,10 @@
 /**
- * Parsing Markdown into documents, with effect-parse's CommonMark parser.
+ * Parsing Markdown into documents, with effect-document's CommonMark parser.
  *
  * @since 0.1.0
  */
 // Ported from prosemirror-markdown (MIT, Marijn Haverbeke and others)
-import * as Ast from "@thomasfosterau/effect-parse/Markdown"
+import * as Ast from "@thomasfosterau/effect-document/Markdown"
 import * as Arr from "effect/Array"
 import type * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
@@ -33,7 +33,7 @@ import { schema as markdownSchema } from "./schema.ts"
 
 /**
  * A node of the syntax tree that Markdown is parsed to, from
- * `@thomasfosterau/effect-parse/Markdown`.
+ * `@thomasfosterau/effect-document/Markdown`.
  *
  * @since 0.14.0
  * @category models
@@ -280,7 +280,7 @@ const makeHandlers = <Sc extends AnySchema>(schema: Sc, { softBreak, ...rules }:
  * A configuration of a Markdown parser. Such a parser reads
  * [CommonMark](http://commonmark.org/), and the extensions turned on in
  * its options, to a syntax tree with
- * [effect-parse](https://github.com/thomasfosterau/effect-parse), and
+ * [effect-document](https://github.com/thomasfosterau/effect-document), and
  * creates a document from the tree by the rules it is given.
  *
  * @since 0.1.0
@@ -327,8 +327,19 @@ export class MarkdownParser<Sc extends AnySchema = AnySchema> {
 
   /** Like `parse`, but throws a `MarkdownError` or `ModelError` on failure. */
   parseUnsafe(text: string): Node<Sc> {
-    const { urlPolicy = safeUrlPolicy, ...options } = this.options
-    const root = Ast.parse(text, { html: this.rules.html !== undefined, ...options })
+    const {
+      extensions,
+      html = this.rules.html !== undefined,
+      maxDepth,
+      maxLength,
+      urlPolicy = safeUrlPolicy
+    } = this.options
+    const root = Ast.parse(text, {
+      extensions: Option.some({ ...Ast.commonmark, ...extensions }),
+      html: Option.some(html),
+      maxDepth: Option.fromUndefinedOr(maxDepth),
+      maxLength: Option.fromUndefinedOr(maxLength)
+    })
     if (Result.isFailure(root)) throw new MarkdownError({ message: root.failure.message })
     const state = new MarkdownParseState(this.schema, text, this.handlers)
     state.parseContent(root.success)
@@ -349,7 +360,14 @@ export class MarkdownParser<Sc extends AnySchema = AnySchema> {
  * @since 0.9.0
  * @category parsing
  */
-export interface MarkdownParserOptions extends Ast.ParserOptions {
+export interface MarkdownParserOptions {
+  /**
+   * The extensions to CommonMark to read, each off unless it is `true`.
+   *
+   * @since 0.14.0
+   */
+  readonly extensions?: Partial<Ast.Extensions>
+
   /**
    * Whether tags and comments are raw HTML, for the rule for `html`, rather
    * than text. Defaults to whether the parser has that rule.
@@ -357,6 +375,20 @@ export interface MarkdownParserOptions extends Ast.ParserOptions {
    * @since 0.14.0
    */
   readonly html?: boolean
+
+  /**
+   * How deep nodes may nest. Defaults to 200.
+   *
+   * @since 0.14.0
+   */
+  readonly maxDepth?: number
+
+  /**
+   * The longest text to read, in UTF-16 code units. Unlimited by default.
+   *
+   * @since 0.14.0
+   */
+  readonly maxLength?: number
 
   /**
    * The URLs a parsed document may hold in links and images (nodes and

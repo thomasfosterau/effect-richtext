@@ -1082,7 +1082,7 @@ export default defineConfig({
             "effect/Stream",
             "effect/SubscriptionRef",
             "@effect/vitest",
-            "@thomasfosterau/effect-parse/Markdown",
+            "@thomasfosterau/effect-document/Markdown",
             "rope-sequence",
             "svelte",
             "svelte/internal/client",

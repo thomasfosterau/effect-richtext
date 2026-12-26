@@ -5,7 +5,7 @@
  *
  * @since 0.11.0
  */
-import type * as Ast from "@thomasfosterau/effect-parse/Markdown"
+import type * as Ast from "@thomasfosterau/effect-document/Markdown"
 import * as Arr from "effect/Array"
 import * as Option from "effect/Option"
 import * as Rec from "effect/Record"
