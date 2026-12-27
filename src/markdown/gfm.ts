@@ -5,17 +5,22 @@
  *
  * @since 0.11.0
  */
+import type * as Ast from "@thomasfosterau/effect-document/Markdown"
 import * as Arr from "effect/Array"
 import * as Option from "effect/Option"
-import * as P from "effect/Predicate"
 import * as Rec from "effect/Record"
 import * as Result from "effect/Result"
-import type { Token } from "markdown-it"
 import { type AnySchema, type Attrs, type Node, type NodeType, Role } from "../Model.ts"
 import { MarkdownError } from "./errors.ts"
-import { defaultMarkdownParser, MarkdownParser, type MarkdownParserOptions, type ParseSpec } from "./from_markdown.ts"
+import {
+  defaultMarkdownParser,
+  linkAttrs,
+  MarkdownParser,
+  type MarkdownParserOptions,
+  type MarkdownParseState,
+  type ParseRules
+} from "./from_markdown.ts"
 import { type GfmSchema, gfmSchema, isColumnAlignment } from "./gfm_schema.ts"
-import { gfmTokenizer } from "./gfm_tokenizer.ts"
 import {
   defaultMarkdownSerializer,
   defaultRoleSerializers,
@@ -36,7 +41,7 @@ import {
  * @since 0.11.0
  * @category parsing
  */
-export interface GfmParserOptions extends MarkdownParserOptions {
+export interface GfmParserOptions extends Omit<MarkdownParserOptions, "extensions"> {
   /**
    * Read footnotes. Defaults to whether the schema has types playing
    * `Role.footnoteReference` and `Role.footnoteDefinition`.
@@ -44,11 +49,14 @@ export interface GfmParserOptions extends MarkdownParserOptions {
   readonly footnotes?: boolean
 
   /**
-   * Token rules that replace the parser's own, for a schema that names or
-   * shapes its CommonMark nodes differently: `/FlatList`'s
-   * `listMarkdownTokens` reads lists, task items included, as flat lists.
+   * Rules that replace the parser's own, for a schema that names or
+   * shapes its nodes differently: `/FlatList`'s `listMarkdownRules` reads
+   * lists, task items included, as flat lists. Rules for maths, such as
+   * `/Maths`' `mathMarkdownRules`, turn on `$…$` and `$$…$$`.
+   *
+   * @since 0.14.0
    */
-  readonly tokens?: Readonly<Record<string, ParseSpec>>
+  readonly rules?: ParseRules
 }
 
 // The first node type of a schema that plays a role.
@@ -65,26 +73,18 @@ const attrsFor = <R extends Role.Any>(type: NodeType<any, any>, role: R, view: R
     (): Attrs => view
   )
 
-const alignOf = (token: Token): Option.Option<"left" | "center" | "right"> =>
-  Option.filter(
-    Option.map(Option.fromNullishOr(/text-align:\s*(\w+)/.exec(String(token.attrGet("style") ?? ""))), (m) => m[1]),
-    isColumnAlignment
-  )
-
-const cellSpec =
-  (type: NodeType<any, any>, role: typeof Role.tableCell | typeof Role.tableHeader) =>
-  (token: Token): Attrs => {
-    const attrs = attrsFor(type, role, { colspan: 1, rowspan: 1, colwidth: Option.none() })
-    const align = alignOf(token)
-    return Rec.has(type.attrs, "align") && Option.isSome(align) ? { ...attrs, align: align.value } : attrs
-  }
-
-const metaString = (token: Token, key: string): string => {
-  const value = token.meta?.[key]
-  return P.isString(value) ? value : ""
+const cellAttrs = (
+  type: NodeType<any, any>,
+  role: typeof Role.tableCell | typeof Role.tableHeader,
+  align: Option.Option<string>
+): Attrs => {
+  const attrs = attrsFor(type, role, { colspan: 1, rowspan: 1, colwidth: Option.none() })
+  return Rec.has(type.attrs, "align") && Option.isSome(align) ? { ...attrs, align: align.value } : attrs
 }
 
-const tableSpecs = (schema: AnySchema): Option.Option<Record<string, ParseSpec>> =>
+// GFM cells hold inline content; a schema's cells hold blocks, so each
+// cell's content is put in a paragraph. A short row is filled up.
+const tableRules = (schema: AnySchema): Option.Option<ParseRules> =>
   Option.map(
     Option.all({
       table: nodeTypeFor(schema, Role.table),
@@ -92,44 +92,78 @@ const tableSpecs = (schema: AnySchema): Option.Option<Record<string, ParseSpec>>
       header: nodeTypeFor(schema, Role.tableHeader),
       cell: nodeTypeFor(schema, Role.tableCell)
     }),
-    ({ cell, header, row, table }) => ({
-      table: { block: table.name },
-      thead: { ignore: true },
-      tbody: { ignore: true },
-      tr: { block: row.name },
-      th: { block: header.name, getAttrs: cellSpec(header, Role.tableHeader) },
-      td: { block: cell.name, getAttrs: cellSpec(cell, Role.tableCell) }
+    (types) => ({
+      table: (state, table) => {
+        const paragraph = schema.nodeType("paragraph")
+        state.openNode(types.table)
+        table.children.forEach((row, rowIndex) => {
+          const type = rowIndex === 0 ? types.header : types.cell
+          const role = rowIndex === 0 ? Role.tableHeader : Role.tableCell
+          state.openNode(types.row)
+          table.align.forEach((align, column) => {
+            state.openNode(type, cellAttrs(type, role, align))
+            state.openNode(paragraph)
+            Option.map(Arr.get(row.children, column), (cell) => state.parseContent(cell))
+            state.closeNode()
+            state.closeNode()
+          })
+          state.closeNode()
+        })
+        state.closeNode()
+      }
     })
   )
 
-const strikethroughSpecs = (schema: AnySchema): Option.Option<Record<string, ParseSpec>> =>
-  Option.map(Arr.head(Role.typesOf(schema, Role.strikethrough).marks), (type) => ({ s: { mark: type.name } }))
+const strikethroughRules = (schema: AnySchema): Option.Option<ParseRules> =>
+  Option.map(Arr.head(Role.typesOf(schema, Role.strikethrough).marks), (type) => ({ delete: { mark: type.name } }))
 
-const taskSpecs = (schema: AnySchema): Option.Option<Record<string, ParseSpec>> =>
+const taskRules = (schema: AnySchema): Option.Option<ParseRules> =>
   Option.map(nodeTypeFor(schema, Role.taskItem), (type) => ({
-    task_item: {
-      block: type.name,
-      getAttrs: (token: Token) => attrsFor(type, Role.taskItem, { isChecked: token.meta?.checked === true })
+    listItem: (state, item) => {
+      if (Option.isSome(item.checked)) {
+        state.openNode(type, attrsFor(type, Role.taskItem, { isChecked: item.checked.value }))
+      } else state.openNode(schema.nodeType("list_item"))
+      state.parseContent(item)
+      state.closeNode()
     }
   }))
 
-const footnoteSpecs = (schema: AnySchema): Option.Option<Record<string, ParseSpec>> =>
+const footnoteRules = (schema: AnySchema): Option.Option<ParseRules> =>
   Option.map(
     Option.all({
       reference: nodeTypeFor(schema, Role.footnoteReference),
       definition: nodeTypeFor(schema, Role.footnoteDefinition)
     }),
     ({ definition, reference }) => ({
-      footnote_ref: {
+      footnoteReference: {
         node: reference.name,
-        getAttrs: (token: Token) => attrsFor(reference, Role.footnoteReference, { label: metaString(token, "label") })
+        getAttrs: ({ label }) => attrsFor(reference, Role.footnoteReference, { label })
       },
-      footnote_definition: {
+      footnoteDefinition: {
         block: definition.name,
-        getAttrs: (token: Token) => attrsFor(definition, Role.footnoteDefinition, { label: metaString(token, "label") })
+        getAttrs: ({ label }) => attrsFor(definition, Role.footnoteDefinition, { label })
       }
     })
   )
+
+// An autolink literal is found in finished text, so an escape in one
+// (`www\\.example.com`) doesn't stop it. Here it does: that is how the
+// serializer keeps an address that isn't a link from becoming one.
+const isEscapedLiteral = (state: MarkdownParseState<any>, { children, span }: Ast.Link): boolean => {
+  // A table's cells escape every `|`.
+  const source = state.source.slice(span.start, span.end).replace(/\\\|/g, "|")
+  return !/^[[<]/.test(source) && Arr.every(children, (child) => child.type === "text" && child.value !== source)
+}
+
+const linkRules = (schema: AnySchema): Option.Option<ParseRules> =>
+  Option.map(Rec.get(schema.marks, "link"), (type) => ({
+    link: (state, link) => {
+      if (isEscapedLiteral(state, link)) return state.parseContent(link)
+      state.openMark(type.createUnsafe(linkAttrs(link)))
+      state.parseContent(link)
+      state.closeMark(type)
+    }
+  }))
 
 /**
  * A parser for [GitHub Flavored Markdown](https://github.github.com/gfm/),
@@ -150,12 +184,8 @@ const footnoteSpecs = (schema: AnySchema): Option.Option<Record<string, ParseSpe
  *   `Role.footnoteReference` and `Role.footnoteDefinition`. A
  *   definition stays where it is written.
  *
- * Known differences from the GFM spec: strikethrough needs two tildes
- * (`~one~` is text, and `~~~three~~~` is struck through between two
- * literal tildes), as in markdown-it; autolink literals are found by
- * linkify-it, which keeps the `&hl` of a trailing `&hl;` in the link and
- * allows `+` in an email address's domain; and a reference to an
- * undefined footnote is plain text, as GitHub renders it.
+ * A reference to an undefined footnote is plain text, as GitHub renders
+ * it.
  *
  * @example
  * ```ts
@@ -179,22 +209,26 @@ export function gfmParser(): MarkdownParser<GfmSchema>
  */
 export function gfmParser<Sc extends AnySchema>(schema: Sc, options?: GfmParserOptions): MarkdownParser<Sc>
 export function gfmParser(schema: AnySchema = gfmSchema, options: GfmParserOptions = {}): MarkdownParser {
-  const tables = tableSpecs(schema)
-  const strikethrough = strikethroughSpecs(schema)
-  const tasks = taskSpecs(schema)
-  const footnotes = Option.filter(footnoteSpecs(schema), () => options.footnotes ?? true)
-  const tokenizer = gfmTokenizer({ footnotes: Option.isSome(footnotes), taskItems: Option.isSome(tasks) })
-  if (Option.isNone(tables)) tokenizer.disable("table")
-  if (Option.isNone(strikethrough)) tokenizer.disable("strikethrough")
-  const tokens = {
-    ...defaultMarkdownParser.tokens,
-    ...Option.getOrElse(tables, () => ({})),
-    ...Option.getOrElse(strikethrough, () => ({})),
-    ...Option.getOrElse(tasks, () => ({})),
-    ...Option.getOrElse(footnotes, () => ({})),
-    ...options.tokens
+  const { footnotes: readFootnotes = true, rules, ...rest } = options
+  const tables = tableRules(schema)
+  const strikethrough = strikethroughRules(schema)
+  const tasks = taskRules(schema)
+  const footnotes = Option.filter(footnoteRules(schema), () => readFootnotes)
+  const extensions: Ast.Extensions = {
+    autolinkLiterals: true,
+    footnotes: Option.isSome(footnotes),
+    math: rules?.math !== undefined || rules?.inlineMath !== undefined,
+    strikethrough: Option.isSome(strikethrough),
+    tables: Option.isSome(tables),
+    taskListItems: Option.isSome(tasks) || rules?.listItem !== undefined
   }
-  return new MarkdownParser(schema, tokenizer, tokens, options.urlPolicy ? { urlPolicy: options.urlPolicy } : {})
+  const base: ParseRules = defaultMarkdownParser.rules
+  const found = Arr.getSomes([linkRules(schema), tables, strikethrough, tasks, footnotes])
+  return new MarkdownParser(
+    schema,
+    { ...Arr.reduce(found, base, (all, more) => ({ ...all, ...more })), ...rules },
+    { ...rest, extensions }
+  )
 }
 
 // -----------------------------------------------------------------------------

@@ -170,15 +170,10 @@ describe("Html", () => {
 })
 
 describe("MarkdownParser", () => {
-  it("applies the parser's policy after markdown-it's own check", () => {
-    const httpsOnly = new MarkdownParser(
-      markdownSchema,
-      defaultMarkdownParser.tokenizer,
-      defaultMarkdownParser.tokens,
-      {
-        urlPolicy: UrlPolicy.make({ schemes: ["https"], allowRelative: false })
-      }
-    )
+  it("applies the parser's policy", () => {
+    const httpsOnly = new MarkdownParser(markdownSchema, defaultMarkdownParser.rules, {
+      urlPolicy: UrlPolicy.make({ schemes: ["https"], allowRelative: false })
+    })
     const doc = httpsOnly.parseUnsafe("[a](http://x) [b](https://x) ![c](/c.png)")
     expect(doc.toJSON()).toEqual({
       type: "doc",

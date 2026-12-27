@@ -1,7 +1,7 @@
 import { assert, describe, expect, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Result from "effect/Result"
-import { createListSpec, listMarkdownTokens } from "@thomasfosterau/effect-richtext/FlatList"
+import { createListSpec, listMarkdownRules } from "@thomasfosterau/effect-richtext/FlatList"
 import { fromHTMLUnsafe, toHTML } from "@thomasfosterau/effect-richtext/Html"
 import {
   defaultMarkdownParser,
@@ -43,12 +43,14 @@ describe("GFM strikethrough", () => {
     )
   })
 
-  it("needs two tildes (a known difference from the spec)", () => {
-    expect(show("~one~")).toBe('doc(paragraph("~one~"))')
+  it("reads one tilde or two", () => {
+    expect(show("~one~ ~~two~~ ~~~three~~~")).toBe(
+      'doc(paragraph(strikethrough("one"), " ", strikethrough("two"), " ~~~three~~~"))'
+    )
   })
 
   it("escapes literal tildes", () => {
-    expect(write(roundTrips("a \\~~b\\~~ c"))).toBe("a \\~\\~b\\~\\~ c")
+    expect(write(roundTrips("a \\~\\~b\\~\\~ c"))).toBe("a \\~\\~b\\~\\~ c")
   })
 })
 
@@ -240,7 +242,7 @@ describe("GFM and flat lists", () => {
   it("reads task items as flat list nodes, beside the other extensions", () => {
     const { bullet_list: _bullet, list_item: _item, ordered_list: _ordered, task_item: _task, ...nodes } = gfmNodes
     const schema = DocSchema.makeUnsafe({ nodes: { ...nodes, list: createListSpec() }, marks: gfmMarks })
-    const doc = gfmParser(schema, { tokens: listMarkdownTokens }).parseUnsafe("- [x] ~~a~~\n- b\n\n| c |\n| - |")
+    const doc = gfmParser(schema, { rules: listMarkdownRules }).parseUnsafe("- [x] ~~a~~\n- b\n\n| c |\n| - |")
     expect(doc.toString()).toBe(
       'doc(list(paragraph(strikethrough("a"))), list(paragraph("b")), table(table_row(table_header(paragraph("c")))))'
     )

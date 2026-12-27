@@ -222,11 +222,14 @@ catalogs:
       specifier: ^0.1.1
       version: 0.1.1
     '@thomasfosterau/effect-document':
-      specifier: ^0.4.0
-      version: 0.4.0
+      specifier: ^0.9.0
+      version: 0.9.0
     '@thomasfosterau/effect-ext':
       specifier: ^0.13.0
       version: 0.13.0
+    '@thomasfosterau/effect-parse':
+      specifier: ^0.6.2
+      version: 0.6.2
     '@thomasfosterau/effect-platform-browser':
       specifier: ^0.13.0
       version: 0.13.0
@@ -281,9 +284,6 @@ catalogs:
     lib0:
       specifier: ^0.2.121
       version: 0.2.121
-    markdown-it:
-      specifier: ^15.0.3
-      version: 15.0.3
     mdast-util-from-markdown:
       specifier: ^2.1.0
       version: 2.1.0
@@ -374,12 +374,15 @@ importers:
 
   .:
     dependencies:
+      '@thomasfosterau/effect-document':
+        specifier: 'catalog:'
+        version: 0.9.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@thomasfosterau/effect-parse@0.6.2(effect@4.2.1))(effect@4.2.1)
+      '@thomasfosterau/effect-parse':
+        specifier: 'catalog:'
+        version: 0.6.2(effect@4.2.1)
       entities:
         specifier: 'catalog:'
         version: 8.1.0
-      markdown-it:
-        specifier: 'catalog:'
-        version: 15.0.3
       rope-sequence:
         specifier: 'catalog:'
         version: 1.3.4
@@ -435,15 +438,12 @@ importers:
       '@thomasfosterau/alchemy-github':
         specifier: 'catalog:'
         version: 0.1.1(@alchemy.run/github@2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(effect@4.2.1)(ws@8.23.1))(effect@4.2.1))(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(effect@4.2.1)(ws@8.23.1))(effect@4.2.1)
-      '@thomasfosterau/effect-document':
-        specifier: 'catalog:'
-        version: 0.4.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
       '@thomasfosterau/effect-ext':
         specifier: 'catalog:'
-        version: 0.13.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
+        version: 0.13.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@thomasfosterau/effect-parse@0.6.2(effect@4.2.1))(effect@4.2.1)
       '@thomasfosterau/effect-platform-browser':
         specifier: 'catalog:'
-        version: 0.13.0(@effect/platform-browser@4.2.1(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
+        version: 0.13.0(@effect/platform-browser@4.2.1(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@thomasfosterau/effect-parse@0.6.2(effect@4.2.1))(effect@4.2.1)
       '@tiptap/core':
         specifier: 'catalog:'
         version: 3.35.0(@tiptap/pm@3.35.0)
@@ -2013,8 +2013,8 @@ packages:
       alchemy: ^2.0.0-beta.87
       effect: 4.2.1
 
-  '@thomasfosterau/effect-document@0.4.0':
-    resolution: {integrity: sha512-5NVh+7w2dP1qilecfgm/1fvQcH+gMfmeOn3Oh/iPAI6v57I6NtS15Jv6VHWmxvF2efSeALhoEM7cVz6vb0eSnw==}
+  '@thomasfosterau/effect-document@0.9.0':
+    resolution: {integrity: sha512-5FybPLH9j/FxIzSUzeSEQfG/pDKMKK9Qc180znqtmn17kSUlg/CBtGfv1Rs4VEkTMVf3mwnpHWWO91J+gbo2vg==}
     engines: {node: '>=22'}
     peerDependencies:
       '@thomasfosterau/effect-parse': ^0.6.2
@@ -2053,6 +2053,12 @@ packages:
         optional: true
       '@thomasfosterau/effect-parse':
         optional: true
+
+  '@thomasfosterau/effect-parse@0.6.2':
+    resolution: {integrity: sha512-v/fMXkcN96G/2waTEOSlY4+CBhw/ndBKbjtSWKn3U6Q4vZJePTKFZFIgSIxKOmvgdmFDBokNqQIv84NigzYvqg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      effect: 4.2.1
 
   '@thomasfosterau/effect-platform-browser@0.13.0':
     resolution: {integrity: sha512-pojL7cxKFWrU9XluRkYu73b1PRTcGlYPlwAjURnih2QcEyFcGq7PaYxDKzOYvgdFFitlccZfy1sEIVw/66uQCA==}
@@ -2714,9 +2720,6 @@ packages:
   argparse@1.0.10:
     resolution: {integrity: sha512-o5Roy6tNG4SL/FOkCAN6RzjiakZS25RLYFrcMttJqbdd8BWrnA+fGz57iN5Pb06pvBGvl5gQ0B48dJlslXvoTg==}
 
-  argparse@3.0.3:
-    resolution: {integrity: sha512-Sn98ftV3KfsO8xfLPHG6oT8y+b0yvbrLgZjgPDXsharNY15tTAjqIsIju4S32nl6/iEUNNE4v+yL2Zhm8ooP3w==}
-
   aria-query@5.3.0:
     resolution: {integrity: sha512-b0P0sZPKtyu8HkeRAfCq0IfURZK+SuwMjY1UXGBU27wpAiTwQAIlq56IbIO+ytk/JjS1fMR14ee5WBBfKi5J6A==}
 
@@ -3188,9 +3191,6 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
-  linkify-it@6.1.0:
-    resolution: {integrity: sha512-wJ/TwpSDTLepCrQoYWYIExIKg5Zchex2Nn5yk2mFnB+6PtdkHtyLx742md9csRjjOnGkKIS/RrbY7l8D6gT9Vw==}
-
   linkifyjs@4.4.0:
     resolution: {integrity: sha512-InTexvtbai+2c+dEVGcc6O6P2DMVIiwD9a/i4zFroazOIYLOS6FSVmAJ7kFeumnCMx6/gQqNAkbUvgMubV4+MA==}
 
@@ -3230,10 +3230,6 @@ packages:
 
   magicast@0.5.5:
     resolution: {integrity: sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==}
-
-  markdown-it@15.0.3:
-    resolution: {integrity: sha512-+Az7Ojz3iRGu8KYMvJ6xVhvrxP3eE+vEtJX75Ow88XBpcQNV/0lGX5ZynIIBftREo4DC2jsveAMDaeltmm8QvQ==}
-    hasBin: true
 
   markdown-link@0.1.1:
     resolution: {integrity: sha512-TurLymbyLyo+kAUUAV9ggR9EPcDjP/ctlv9QAFiqUH7c+t6FlsbivPo9OKTU8xdOx9oNd2drW/Fi5RRElQbUqA==}
@@ -3280,9 +3276,6 @@ packages:
 
   mdast-util-to-string@4.0.0:
     resolution: {integrity: sha512-0H44vDimn51F0YwvxSJSm0eCDOJTRlmN0R1yBh4HLj9wiV1Dn0QoXGbvFAWj2hSItVTlCmBF1hqKlIyUBVFLPg==}
-
-  mdurl@2.1.0:
-    resolution: {integrity: sha512-1+HBaOx0zi/dQWht8rNv9MYf9qqpqL/kxI0hXImU6Y547zM6Sni8BQibt7ifgMcYtQg41ao3Ivd6cnSM86inpg==}
 
   micromark-core-commonmark@2.0.4:
     resolution: {integrity: sha512-wxEeE8v8XVvOrxn1TZj74qYhAtTQsSqufHVS3uNVyT1MupXxhyaHk8/9xDNPh9BmL77QNDgWTkZ3RsYHB2ry7w==}
@@ -3637,10 +3630,6 @@ packages:
   prosemirror-view@1.44.0:
     resolution: {integrity: sha512-Ga7889C0DYI1AI0zzgXBNVElPRLh6B2+K87XLjza90Bm/02XyEGXUr0gnla+Oefv7krvo3VIUDwM+YHKU9xGxg==}
 
-  punycode.js@2.3.1:
-    resolution: {integrity: sha512-uxFIHU0YlHYhDQtV4R9J6a52SLx28BCjT+4ieh7IGbgwVJWO+km431c4yRlREUAsAmt/uMjQUyQHNEPf0M39CA==}
-    engines: {node: '>=6'}
-
   randomatic@3.1.1:
     resolution: {integrity: sha512-TuDE5KxZ0J461RVjrJZCJc+J+zCkTb1MbH9AQUq68sMhOMcy9jLcb3BrZKgp9q9Ncltdg4QVqWrH02W2EFFVYw==}
     engines: {node: '>= 0.10.0'}
@@ -3866,9 +3855,6 @@ packages:
     resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
     engines: {node: '>=16.20.0'}
     hasBin: true
-
-  uc.micro@3.0.0:
-    resolution: {integrity: sha512-U3PppEkleoTnIfi8BozMx3yju3qc/L6SwqWo2Sw+54PX+PX0q9I+r1Um5HCmqD7n9VDX5/v3vQH/AjA6deDdtw==}
 
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
@@ -5172,30 +5158,38 @@ snapshots:
       alchemy: 2.0.0-beta.88(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(effect@4.2.1)(ws@8.23.1)
       effect: 4.2.1
 
-  '@thomasfosterau/effect-document@0.4.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)':
+  '@thomasfosterau/effect-document@0.9.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@thomasfosterau/effect-parse@0.6.2(effect@4.2.1))(effect@4.2.1)':
     dependencies:
-      '@thomasfosterau/effect-ext': 0.4.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
+      '@thomasfosterau/effect-ext': 0.4.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@thomasfosterau/effect-parse@0.6.2(effect@4.2.1))(effect@4.2.1)
       effect: 4.2.1
       fflate: 0.8.3
+    optionalDependencies:
+      '@thomasfosterau/effect-parse': 0.6.2(effect@4.2.1)
     transitivePeerDependencies:
       - '@effect/platform-node'
 
-  '@thomasfosterau/effect-ext@0.13.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)':
+  '@thomasfosterau/effect-ext@0.13.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@thomasfosterau/effect-parse@0.6.2(effect@4.2.1))(effect@4.2.1)':
     dependencies:
       effect: 4.2.1
     optionalDependencies:
       '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.3.0)
+      '@thomasfosterau/effect-parse': 0.6.2(effect@4.2.1)
 
-  '@thomasfosterau/effect-ext@0.4.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)':
+  '@thomasfosterau/effect-ext@0.4.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@thomasfosterau/effect-parse@0.6.2(effect@4.2.1))(effect@4.2.1)':
     dependencies:
       effect: 4.2.1
     optionalDependencies:
       '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.3.0)
+      '@thomasfosterau/effect-parse': 0.6.2(effect@4.2.1)
 
-  '@thomasfosterau/effect-platform-browser@0.13.0(@effect/platform-browser@4.2.1(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)':
+  '@thomasfosterau/effect-parse@0.6.2(effect@4.2.1)':
+    dependencies:
+      effect: 4.2.1
+
+  '@thomasfosterau/effect-platform-browser@0.13.0(@effect/platform-browser@4.2.1(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@thomasfosterau/effect-parse@0.6.2(effect@4.2.1))(effect@4.2.1)':
     dependencies:
       '@effect/platform-browser': 4.2.1(effect@4.2.1)
-      '@thomasfosterau/effect-ext': 0.13.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(effect@4.2.1)
+      '@thomasfosterau/effect-ext': 0.13.0(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0))(@thomasfosterau/effect-parse@0.6.2(effect@4.2.1))(effect@4.2.1)
       '@thomasfosterau/effect-platform-worker-shared': 0.13.0(effect@4.2.1)
       effect: 4.2.1
     transitivePeerDependencies:
@@ -5719,8 +5713,6 @@ snapshots:
     dependencies:
       sprintf-js: 1.0.3
 
-  argparse@3.0.3: {}
-
   aria-query@5.3.0:
     dependencies:
       dequal: 2.0.3
@@ -6160,10 +6152,6 @@ snapshots:
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
 
-  linkify-it@6.1.0:
-    dependencies:
-      uc.micro: 3.0.0
-
   linkifyjs@4.4.0: {}
 
   list-item@1.1.1:
@@ -6205,15 +6193,6 @@ snapshots:
       '@babel/parser': 7.29.9
       '@babel/types': 7.29.8
       source-map-js: 1.2.2
-
-  markdown-it@15.0.3:
-    dependencies:
-      argparse: 3.0.3
-      entities: 8.1.0
-      linkify-it: 6.1.0
-      mdurl: 2.1.0
-      punycode.js: 2.3.1
-      uc.micro: 3.0.0
 
   markdown-link@0.1.1: {}
 
@@ -6338,8 +6317,6 @@ snapshots:
   mdast-util-to-string@4.0.0:
     dependencies:
       '@types/mdast': 4.0.4
-
-  mdurl@2.1.0: {}
 
   micromark-core-commonmark@2.0.4:
     dependencies:
@@ -6826,8 +6803,6 @@ snapshots:
       prosemirror-state: 1.4.4
       prosemirror-transform: 1.12.7
 
-  punycode.js@2.3.1: {}
-
   randomatic@3.1.1:
     dependencies:
       is-number: 4.0.0
@@ -7137,8 +7112,6 @@ snapshots:
       '@typescript/typescript-sunos-x64': 7.0.2
       '@typescript/typescript-win32-arm64': 7.0.2
       '@typescript/typescript-win32-x64': 7.0.2
-
-  uc.micro@3.0.0: {}
 
   undici-types@8.9.0: {}
 

@@ -5,7 +5,6 @@ import * as Result from "effect/Result"
 import { defaultMarkdownParser, makeSchema, MarkdownParser, schema } from "@thomasfosterau/effect-richtext/Markdown"
 import { DOMSerializer, linkUrlSchemes } from "@thomasfosterau/effect-richtext/Model"
 import { renderJSON } from "@thomasfosterau/effect-richtext/Native"
-import MarkdownIt from "markdown-it"
 
 const rolesOf = (json: ReturnType<typeof renderJSON>): Array<string> => [
   ...R.keys(json.roles ?? {}),
@@ -58,11 +57,7 @@ describe("Markdown schema", () => {
 
   it("takes its own URL policies", () => {
     const custom = makeSchema({ link: { allowedSchemes: [...linkUrlSchemes, "tel"] } })
-    const parser = new MarkdownParser(
-      custom,
-      new MarkdownIt("commonmark", { html: false }),
-      defaultMarkdownParser.tokens
-    )
+    const parser = new MarkdownParser(custom, defaultMarkdownParser.rules)
     const doc = parser.parseUnsafe("[call](tel:123)")
     const html = DOMSerializer.fromSchema(custom).serializeFragment(doc.content, { document })
     const div = document.createElement("div")

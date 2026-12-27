@@ -1,6 +1,6 @@
 /**
  * Conversion between documents and the document model of
- * `@thomasfosterau/effect-document` (an optional peer dependency), which is
+ * `@thomasfosterau/effect-document`, which is
  * Pandoc's. Its readers and writers take a document from there to Pandoc's
  * JSON, and to and from Word and other formats.
  *

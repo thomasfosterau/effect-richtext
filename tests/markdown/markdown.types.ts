@@ -5,7 +5,9 @@ import type * as Effect from "effect/Effect"
 import {
   defaultMarkdownParser,
   defaultMarkdownSerializer,
-  type MarkdownError
+  type MarkdownError,
+  MarkdownParser,
+  schema
 } from "@thomasfosterau/effect-richtext/Markdown"
 import type { ModelError, Node } from "@thomasfosterau/effect-richtext/Model"
 
@@ -17,3 +19,14 @@ export const serializedUnsafe: string = defaultMarkdownSerializer.serializeUnsaf
 
 // @ts-expect-error serialize returns an Effect, not a string
 export const notAString: string = defaultMarkdownSerializer.serialize(doc)
+
+// A rule is given the syntax tree node of its type, and names the schema's types.
+export const withRule = new MarkdownParser(schema, {
+  heading: { block: "heading", getAttrs: ({ depth }) => ({ level: depth }) }
+})
+// @ts-expect-error the schema has no such node
+export const unknownNode = new MarkdownParser(schema, { heading: { block: "headline" } })
+export const unknownAttr = new MarkdownParser(schema, {
+  // @ts-expect-error a paragraph has no depth
+  paragraph: { block: "paragraph", getAttrs: ({ depth }) => ({ level: depth }) }
+})
