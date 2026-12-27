@@ -69,6 +69,12 @@ describe("DocJSONSchema", () => {
     cases.forEach(([input, message]) => assert.throws(() => decodeDoc(input), message))
   })
 
+  it("checks a node with a very long content", () => {
+    const blocks = Arr.makeBy(100_000, () => para(text("a")))
+    assert.ok(is({ type: "doc", content: blocks }))
+    assert.ok(!is({ type: "doc", content: [...blocks, text("x")] }))
+  })
+
   it("checks text nodes", () => {
     assert.ok(!is(docOf(para({ type: "text", text: "" }))), "empty text")
     assert.ok(!is(docOf(para({ type: "text" }))), "missing text")

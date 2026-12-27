@@ -9,6 +9,7 @@ import * as MutableHashMap from "effect/MutableHashMap"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
 import * as Rec from "effect/Record"
+import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import type { NoKeys } from "../internal/types.ts"
 import type { MarkJSON } from "./mark.ts"
@@ -229,26 +230,29 @@ class Builder {
 
   // `true` when `children` match the type's content expression, else an
   // issue that says where the match failed and what could have come there.
+  // A fold, because recursing once per child overflows the stack on a node
+  // with thousands of children.
   contentIssue(type: NodeType, children: ReadonlyArray<string>): true | S.FilterIssue {
-    const step = (match: ContentMatch, i: number): true | S.FilterIssue => {
-      if (i === children.length) {
-        return (
-          match.validEnd || {
-            path: ["content"],
-            issue: `${type.name}: content ends too early after ${children.length} children; ${expected(match, false)}`
-          }
+    const start: Result.Result<ContentMatch, S.FilterIssue> = Result.succeed(type.contentMatch)
+    const matched = Arr.reduce(children, start, (state, name, i) =>
+      Result.flatMap(state, (match) =>
+        Result.fromOption(
+          Option.flatMap(Rec.get(this.schema.nodes, name), (child) => match.matchType(child)),
+          () => ({
+            path: ["content", i],
+            issue: `${type.name} can't hold ${name || "this node"} here; ${expected(match, true)}`
+          })
         )
-      }
-      const next = Option.flatMap(Rec.get(this.schema.nodes, children[i]), (child) => match.matchType(child))
-      return Option.match(next, {
-        onNone: () => ({
-          path: ["content", i],
-          issue: `${type.name} can't hold ${children[i] || "this node"} here; ${expected(match, true)}`
-        }),
-        onSome: (m) => step(m, i + 1)
-      })
-    }
-    return step(type.contentMatch, 0)
+      )
+    )
+    return Result.match(matched, {
+      onFailure: (issue) => issue,
+      onSuccess: (match) =>
+        match.validEnd || {
+          path: ["content"],
+          issue: `${type.name}: content ends too early after ${children.length} children; ${expected(match, false)}`
+        }
+    })
   }
 }
 
