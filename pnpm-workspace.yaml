@@ -37,6 +37,8 @@ catalog:
   "@thomasfosterau/effect-ext": ^0.13.0
   # The peer that effect-document's /Markdown needs.
   "@thomasfosterau/effect-parse": ^0.6.2
+  # /HtmlParser only: a parser that builds the tree a browser does.
+  "@thomasfosterau/effect-xml": ^0.8.0
   # The /Annotation tests check against its TextSelection (the rendered page).
   "@thomasfosterau/effect-platform-browser": ^0.13.0
   # Consumers of the prosemirror-* packages, for the conformance suite
@@ -110,6 +112,8 @@ catalogs:
     svelte: ^5.29.0
     # /Annotation only: `TextAnchor` (0.11), which needs effect ^4.2.
     "@thomasfosterau/effect-ext": ^0.13.0
+    # /HtmlParser only.
+    "@thomasfosterau/effect-xml": ^0.8.0
     # /packages/yjs only.
     y-protocols: ^1.0.6
     yjs: ^13.6.0
