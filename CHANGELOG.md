@@ -1,5 +1,11 @@
 # @thomasfosterau/effect-richtext
 
+## 0.15.0
+
+### Minor Changes
+
+- [#310](https://github.com/thomasfosterau/effect-richtext/pull/310) [`6cae8d0`](https://github.com/thomasfosterau/effect-richtext/commit/6cae8d05724c4de8473490511fbafc6da20f8c94) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - New `/HtmlParser` module: an HTML parser that builds the tree a browser builds, for use where there is no DOM. Pass it to `/Html`'s functions: `fromHTML(schema, html, { htmlParser: HtmlParser.make() })`. It repairs misnested formatting, and moves text out of tables, as browsers do. It needs `@thomasfosterau/effect-xml`, a new optional peer dependency. Without it, `/Html` parses as before.
+
 ## 0.14.0
 
 ### Minor Changes
