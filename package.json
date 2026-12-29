@@ -106,6 +106,10 @@
       "types": "./dist/Html.d.ts",
       "default": "./dist/Html.js"
     },
+    "./HtmlParser": {
+      "types": "./dist/HtmlParser.d.ts",
+      "default": "./dist/HtmlParser.js"
+    },
     "./InputRules": {
       "types": "./dist/InputRules.d.ts",
       "default": "./dist/InputRules.js"
@@ -352,6 +356,7 @@
     "@thomasfosterau/alchemy-github": "catalog:",
     "@thomasfosterau/effect-ext": "catalog:",
     "@thomasfosterau/effect-platform-browser": "catalog:",
+    "@thomasfosterau/effect-xml": "catalog:",
     "@tiptap/core": "catalog:",
     "@tiptap/extensions": "catalog:",
     "@tiptap/pm": "catalog:",
@@ -396,11 +401,15 @@
   },
   "peerDependencies": {
     "@thomasfosterau/effect-ext": "catalog:peers",
+    "@thomasfosterau/effect-xml": "catalog:peers",
     "effect": "catalog:peers",
     "svelte": "catalog:peers"
   },
   "peerDependenciesMeta": {
     "@thomasfosterau/effect-ext": {
+      "optional": true
+    },
+    "@thomasfosterau/effect-xml": {
       "optional": true
     },
     "svelte": {

@@ -19,6 +19,7 @@
     "src/Hast.ts",
     "src/History.ts",
     "src/Html.ts",
+    "src/HtmlParser.ts",
     "src/InputRules.ts",
     "src/Keymap.ts",
     "src/Markdown.ts",
@@ -159,7 +160,7 @@
       },
       {
         "name": "html",
-        "patterns": ["src/Html.ts", "src/html/**"]
+        "patterns": ["src/Html.ts", "src/HtmlParser.ts", "src/html/**"]
       },
       {
         "name": "hast",
