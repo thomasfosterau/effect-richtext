@@ -440,7 +440,10 @@ class TreeBuilder {
   closeListItem(names: ReadonlyArray<string>, containers: ReadonlySet<string>): void {
     for (let i = this.open.length - 1; i >= 0; i--) {
       const local = this.open[i].localName
-      if (names.includes(local)) return this.closeFrom(i)
+      if (names.includes(local)) {
+        this.closeFrom(i)
+        return
+      }
       if (containers.has(local) || scopeBoundaries.has(local)) return
     }
   }

@@ -334,7 +334,11 @@ describe("TipTap", () => {
           new compatState.Plugin({
             key: new compatState.PluginKey("counter"),
             state: { init: () => 0, apply: (tr, n: number) => (tr.docChanged ? n + 1 : n) },
-            view: () => ({ update: () => void applied++ })
+            view: () => ({
+              update: () => {
+                applied++
+              }
+            })
           })
         ]
       })

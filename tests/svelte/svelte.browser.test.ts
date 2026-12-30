@@ -86,7 +86,13 @@ describe("Editor", () => {
     const editor = Editor.make({ state: stateFor(doc(p("a<a>"))) })
     const { text, dispose } = host(editor)
     let updates = 0
-    const counter = new Plugin<undefined, typeof schema>({ view: () => ({ update: () => void updates++ }) })
+    const counter = new Plugin<undefined, typeof schema>({
+      view: () => ({
+        update: () => {
+          updates++
+        }
+      })
+    })
     editor.setProps({ plugins: [counter] })
     const view = getSome(editor.view)
     view.dispatchUnsafe(view.state.tr.insertTextUnsafe("b"))

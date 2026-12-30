@@ -98,7 +98,7 @@ export const tagsOf = (node: Node<any, any>): Tags => tags.get(node) ?? noTag
 const withTag = <A extends Node<any, any>>(node: A, tag: Tags): A & { readonly tag: Tags } => {
   if (tag !== noTag) tags.set(node, tag)
   // SAFETY: every node reads `tag` through the getter defined on `Node.prototype` below.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment
   return node as A & { readonly tag: Tags }
 }
 

@@ -72,7 +72,10 @@ export function scrollRectIntoView(view: AnyView, startRect: Rect, startDOM: DOM
   const scrollFrom = (found: Option.Option<DOMNode>, rect: Rect): void => {
     if (Option.isNone(found)) return
     const parent = found.value
-    if (!isElt(parent)) return scrollFrom(parentNode(parent), rect)
+    if (!isElt(parent)) {
+      scrollFrom(parentNode(parent), rect)
+      return
+    }
     const elt: HTMLElement = parent
     const atTop = elt == doc.body
     const bounding = atTop ? windowRect(doc) : clientRect(elt)
@@ -181,8 +184,14 @@ const preventScrollSupported = (): boolean => preventScroll.support == "supporte
 /** @internal */
 export function focusPreventScroll(dom: HTMLElement): void {
   const ieDom: HTMLElement & { setActive?: () => void } = dom
-  if (ieDom.setActive) return ieDom.setActive() // in IE
-  if (preventScroll.support == "supported") return dom.focus({ preventScroll: true })
+  if (ieDom.setActive) {
+    ieDom.setActive() // in IE
+    return
+  }
+  if (preventScroll.support == "supported") {
+    dom.focus({ preventScroll: true })
+    return
+  }
 
   const stored = scrollStack(dom)
   dom.focus(

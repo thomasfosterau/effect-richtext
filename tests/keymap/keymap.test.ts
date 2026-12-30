@@ -152,11 +152,9 @@ describe("keymap (Effect API)", () => {
   it("infers the plugin's requirements and errors from its bindings", () => {
     const plugin = keymap({ "Mod-c": copy, Enter: refuse, x: unhandled })
     const _check: Plugin<undefined, AnySchema, ReadOnly, Clipboard> = plugin
-    void _check
     // A state with this plugin carries its requirement.
     const program = EditorState.create({ schema, plugins: [plugin] })
     const _program: Effect.Effect<EditorState<any, Clipboard, ReadOnly>, ReadOnly | StateError, Clipboard> = program
-    void _program
     assert.isTrue(Effect.isEffect(program))
   })
 

@@ -731,7 +731,10 @@ editHandlers.compositionstart = editHandlers.compositionupdate = (view) => {
           if (node.nodeType != 1 || offset == 0) return
           const before = offset < 0 ? node.lastChild : node.childNodes[offset - 1]
           if (!before) return
-          if (before.nodeType != 3) return collapseIntoText(before, -1)
+          if (before.nodeType != 3) {
+            collapseIntoText(before, -1)
+            return
+          }
           const domSel = view.domSelection()
           if (Option.isSome(domSel)) domSel.value.collapse(before, (before.nodeValue ?? "").length)
         }
@@ -1034,7 +1037,8 @@ editHandlers.drop = (view, event) => {
   if (Result.isFailure(result)) throw result.failure
 }
 
-function handleDrop(view: AnyView, event: DragEvent, dragging: Option.Option<Dragging>) {
+// A host may set `view.dragging` to a plain object, so not always a `Dragging`.
+function handleDrop(view: AnyView, event: DragEvent, dragging: Option.Option<Pick<Dragging, "slice" | "node">>) {
   if (!event.dataTransfer) return
 
   const eventPos = view.posAtCoords(eventCoords(event))

@@ -243,7 +243,7 @@ export const sendableSteps = <Sc extends AnySchema>(
     steps: Arr.map(unconfirmed, (own) => own.step),
     clientID,
     // SAFETY: the plugin records only transactions, in `apply`.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment
     origins: Arr.map(unconfirmed, (own) => own.origin as Transaction<Sc>)
   })
 }

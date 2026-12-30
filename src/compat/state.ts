@@ -284,7 +284,7 @@ export abstract class Selection {
       })
     } catch (e) {
       // SAFETY: the core throws its `Error`s.
-      throw new RangeError((e as Error).message)
+      throw new RangeError((e as Error).message, { cause: e })
     }
     // SAFETY: selection classes are constructors, and ProseMirror sets `jsonID` on their prototype.
     const cls = selectionClass as typeof selectionClass & { readonly prototype: { jsonID?: string } }

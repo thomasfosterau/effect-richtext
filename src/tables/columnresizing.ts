@@ -224,7 +224,10 @@ function handleMouseDown(
   }
 
   const move = (moveEvent: MouseEvent): void => {
-    if (!moveEvent.buttons) return finish(moveEvent)
+    if (!moveEvent.buttons) {
+      finish(moveEvent)
+      return
+    }
     const state = columnResizingPluginKey.getState(view.state)
     if (Option.isSome(state) && Option.isSome(state.value.dragging)) {
       const dragged = draggedWidth(state.value.dragging.value, moveEvent, cellMinWidth)

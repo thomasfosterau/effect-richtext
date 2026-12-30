@@ -158,7 +158,10 @@ const isEscapedLiteral = (state: MarkdownParseState<any>, { children, span }: As
 const linkRules = (schema: AnySchema): Option.Option<ParseRules> =>
   Option.map(Rec.get(schema.marks, "link"), (type) => ({
     link: (state, link) => {
-      if (isEscapedLiteral(state, link)) return state.parseContent(link)
+      if (isEscapedLiteral(state, link)) {
+        state.parseContent(link)
+        return
+      }
       state.openMark(type.createUnsafe(linkAttrs(link)))
       state.parseContent(link)
       state.closeMark(type)

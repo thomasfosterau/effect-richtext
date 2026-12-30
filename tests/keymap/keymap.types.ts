@@ -14,5 +14,7 @@ declare const copy: Command<AnySchema, never, Clipboard>
 
 const plugin = keymap({ "Mod-c": copy })
 
+// @effect-diagnostics missingEffectContext:off
 // @ts-expect-error -- a plugin requiring services can't be used with createUnsafe
 export const _unsafe = () => EditorState.createUnsafe({ schema, plugins: [plugin] })
+// @effect-diagnostics missingEffectContext:error

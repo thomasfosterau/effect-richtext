@@ -69,11 +69,9 @@ describe("chainCommands", () => {
   it("infers the union of errors and requirements", () => {
     const chained = chainCommands(logged, denied, deleteSelection, other)
     const _check: Command<AnySchema, Denied | Other, Log> = chained
-    void _check
     // The negative assertions are in effect.types.ts.
     const plain = chainCommands(deleteSelection, joinBackward)
     const _plain: Command = plain
-    void _plain
     assert.isFunction(chained)
     assert.isFunction(plain)
   })
@@ -128,7 +126,6 @@ describe("autoJoin", () => {
     Effect.gen(function* () {
       const joined = autoJoin(chainCommands(logged, denied), ["bullet_list"])
       const _check: Command<AnySchema, Denied, Log> = joined
-      void _check
       const entries: Array<string> = []
       const error = yield* Effect.flip(
         runWith(mkState(doc(p("<a>foo"))), joined).pipe(Effect.provideService(Log, { entries }))

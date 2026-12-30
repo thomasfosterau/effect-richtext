@@ -152,7 +152,9 @@ describe("ProseKit", () => {
       }),
       defineMarkSpec({ name: "highlight", parseDOM: [{ tag: "mark" }], toDOM: () => ["mark", 0] }),
       defineKeymap({ "Mod-j": (state, dispatch) => (dispatch?.(state.tr.insertText("X")), true) }),
-      defineUpdateHandler(() => void updates++)
+      defineUpdateHandler(() => {
+        updates++
+      })
     )
     const editor = mount(createEditor({ extension }))
     editor.setContent("<aside>note</aside><p><mark>hi</mark></p>")

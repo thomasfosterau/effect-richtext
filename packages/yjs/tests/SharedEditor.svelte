@@ -10,9 +10,7 @@
   $effect(() => {
     if (Option.isNone(view)) return
     // Runs until the view goes, or another document comes.
-    const disconnect = Effect.runCallback(
-      Effect.scoped(Effect.andThen(Yjs.connect(view.value, shared), Effect.never))
-    )
+    const disconnect = Effect.runCallback(Effect.scoped(Effect.andThen(Yjs.connect(view.value, shared), Effect.never)))
     return () => disconnect()
   })
 </script>

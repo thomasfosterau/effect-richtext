@@ -696,7 +696,10 @@ function nullFrom(graph: Array<Array<Edge>>, node: number): ReadonlyArray<number
 
   function scan(n: number): void {
     const edges = graph[n]
-    if (edges.length === 1 && Option.isNone(edges[0].term) && Option.isSome(edges[0].to)) return scan(edges[0].to.value)
+    if (edges.length === 1 && Option.isNone(edges[0].term) && Option.isSome(edges[0].to)) {
+      scan(edges[0].to.value)
+      return
+    }
     result.push(n)
     edges.forEach(({ term, to }) => {
       if (Option.isNone(term) && Option.isSome(to) && result.indexOf(to.value) === -1) scan(to.value)
