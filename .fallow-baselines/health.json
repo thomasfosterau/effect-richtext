@@ -1,363 +1,1050 @@
 {
-  "kind": "health",
-  "finding_counts": {
-    "src/commands/commands.ts": {
-      "complexity_high": {
-        "count": 3
-      },
-      "complexity_moderate": {
-        "count": 2
-      },
-      "crap_moderate": {
-        "count": 1
+  "version": 4,
+  "health": {
+    "settings": {
+      "mode": "identity",
+      "production": false,
+      "type_aware": false,
+      "thresholds": {
+        "max_cyclomatic": 20,
+        "max_cognitive": 15,
+        "max_crap": 30.0,
+        "max_file_lines": 0,
+        "max_unit_size": 60,
+        "cyclomatic_policy": "standard",
+        "threshold_overrides": [],
+        "ignore": [],
+        "crap_coverage": "estimate",
+        "inline_threshold_overrides": true
       }
     },
-    "src/compat/test-builder.ts": {
-      "complexity_critical": {
-        "count": 1
+    "identity_finding_counts": {
+      "src/GapCursor.ts\u0000findGapCursorFrom": {
+        "complexity_high": {
+          "count": 1
+        },
+        "crap_high": {
+          "count": 1
+        }
+      },
+      "src/GapCursor.ts\u0000handleClick": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/History.ts\u0000<arrow>": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/History.ts\u0000applyTransaction": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/TestBuilder.ts\u0000<arrow>": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/commands/commands.ts\u0000<arrow>": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/commands/commands.ts\u0000deleteBarrier": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/keymap/keymap.ts\u0000matchBindings": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/markdown/to_markdown.ts\u0000esc": {
+        "complexity_moderate": {
+          "count": 1
+        },
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/model/comparedeep.ts\u0000compareDeep": {
+        "complexity_high": {
+          "count": 1
+        }
+      },
+      "src/model/fragment.ts\u0000<arrow>": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/model/fragment.ts\u0000cut": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/model/from_dom.ts\u0000<arrow>": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/model/from_dom.ts\u0000addElement": {
+        "complexity_critical": {
+          "count": 1
+        },
+        "crap_critical": {
+          "count": 1
+        }
+      },
+      "src/model/from_dom.ts\u0000addElementByRule": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/model/from_dom.ts\u0000addTextNode": {
+        "complexity_high": {
+          "count": 1
+        }
+      },
+      "src/state/selection.ts\u0000between": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/state/selection.ts\u0000findSelectionIn": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/state/state.ts\u0000applySteps": {
+        "complexity_critical": {
+          "count": 1
+        }
+      },
+      "src/state/state.ts\u0000fromJSON": {
+        "complexity_high": {
+          "count": 1
+        }
+      },
+      "src/transform/map.ts\u0000_map": {
+        "complexity_critical": {
+          "count": 1
+        }
+      },
+      "src/transform/map.ts\u0000touches": {
+        "crap_high": {
+          "count": 1
+        }
+      },
+      "src/view/capturekeys.ts\u0000findDirection": {
+        "complexity_high": {
+          "count": 1
+        },
+        "crap_high": {
+          "count": 1
+        }
+      },
+      "src/view/capturekeys.ts\u0000firstTextAfter": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/capturekeys.ts\u0000isIgnorable": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/capturekeys.ts\u0000lastTextBefore": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/capturekeys.ts\u0000safariDownArrowBug": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/capturekeys.ts\u0000selectVertically": {
+        "complexity_moderate": {
+          "count": 1
+        },
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/capturekeys.ts\u0000setSelFocus": {
+        "crap_high": {
+          "count": 1
+        }
+      },
+      "src/view/capturekeys.ts\u0000skipIgnoredNodesBefore": {
+        "crap_high": {
+          "count": 1
+        }
+      },
+      "src/view/capturekeys.ts\u0000stopNativeHorizontalDelete": {
+        "crap_high": {
+          "count": 1
+        }
+      },
+      "src/view/capturekeys.ts\u0000walk": {
+        "crap_high": {
+          "count": 1
+        },
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/clipboard.ts\u0000parseFromClipboard": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/decoration.ts\u0000forChild": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/decoration.ts\u0000removeOverlap": {
+        "complexity_high": {
+          "count": 1
+        }
+      },
+      "src/view/dom.ts\u0000onEdgeOf": {
+        "crap_high": {
+          "count": 1
+        }
+      },
+      "src/view/dom.ts\u0000scanFor": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/domchange.ts\u0000parseBetween": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/domchange.ts\u0000readDOMChange": {
+        "complexity_critical": {
+          "count": 1
+        },
+        "crap_critical": {
+          "count": 1
+        }
+      },
+      "src/view/domcoords.ts\u0000<arrow>": {
+        "complexity_critical": {
+          "count": 1
+        },
+        "crap_critical": {
+          "count": 1
+        }
+      },
+      "src/view/domcoords.ts\u0000climb": {
+        "complexity_high": {
+          "count": 1
+        },
+        "crap_high": {
+          "count": 1
+        }
+      },
+      "src/view/domcoords.ts\u0000coordsAtPos": {
+        "complexity_critical": {
+          "count": 1
+        },
+        "crap_critical": {
+          "count": 1
+        }
+      },
+      "src/view/domcoords.ts\u0000findOffsetInNode": {
+        "crap_high": {
+          "count": 1
+        }
+      },
+      "src/view/domcoords.ts\u0000posAtCoords": {
+        "complexity_critical": {
+          "count": 1
+        },
+        "crap_critical": {
+          "count": 1
+        }
+      },
+      "src/view/domcoords.ts\u0000posFromElement": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/domcoords.ts\u0000ref": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/domcoords.ts\u0000scrollFrom": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/domobserver.ts\u0000<arrow>": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/domobserver.ts\u0000flush": {
+        "complexity_critical": {
+          "count": 1
+        },
+        "crap_critical": {
+          "count": 1
+        }
+      },
+      "src/view/domobserver.ts\u0000registerMutation": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/input.ts\u0000<arrow>": {
+        "crap_critical": {
+          "count": 1
+        },
+        "crap_high": {
+          "count": 3
+        },
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/input.ts\u0000capturePaste": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/input.ts\u0000collapseIntoText": {
+        "crap_high": {
+          "count": 1
+        }
+      },
+      "src/view/input.ts\u0000constructor": {
+        "complexity_moderate": {
+          "count": 1
+        },
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/input.ts\u0000defaultTripleClick": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/input.ts\u0000handleDrop": {
+        "complexity_critical": {
+          "count": 1
+        },
+        "crap_critical": {
+          "count": 1
+        }
+      },
+      "src/view/input.ts\u0000move": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/input.ts\u0000selectAt": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/input.ts\u0000selectionBeforeUneditable": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/input.ts\u0000up": {
+        "crap_critical": {
+          "count": 1
+        }
+      },
+      "src/view/selection.ts\u0000climb": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/selection.ts\u0000skippedScrollWrapper": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/view.ts\u0000editableUp": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/view.ts\u0000updateDraggedNode": {
+        "crap_high": {
+          "count": 1
+        }
+      },
+      "src/view/view.ts\u0000updateStateInner": {
+        "complexity_critical": {
+          "count": 1
+        },
+        "crap_critical": {
+          "count": 1
+        }
+      },
+      "src/view/viewdesc.ts\u0000create": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/viewdesc.ts\u0000descAt": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/viewdesc.ts\u0000domFromPos": {
+        "complexity_high": {
+          "count": 1
+        }
+      },
+      "src/view/viewdesc.ts\u0000iterDeco": {
+        "complexity_critical": {
+          "count": 1
+        }
+      },
+      "src/view/viewdesc.ts\u0000markDirty": {
+        "complexity_high": {
+          "count": 1
+        }
+      },
+      "src/view/viewdesc.ts\u0000parseRange": {
+        "complexity_high": {
+          "count": 1
+        }
+      },
+      "src/view/viewdesc.ts\u0000preMatch": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/viewdesc.ts\u0000renderDescs": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/viewdesc.ts\u0000setSelection": {
+        "complexity_critical": {
+          "count": 1
+        },
+        "crap_critical": {
+          "count": 1
+        }
+      },
+      "src/view/viewdesc.ts\u0000siblingAfterInBlock": {
+        "crap_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/viewdesc.ts\u0000sideOf": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/view/viewdesc.ts\u0000syncToMarks": {
+        "complexity_high": {
+          "count": 1
+        }
+      },
+      "src/view/viewdesc.ts\u0000updateNextNode": {
+        "complexity_moderate": {
+          "count": 1
+        }
       }
     },
-    "src/compat/view.ts": {
-      "complexity_moderate": {
-        "count": 1
+    "anchors": {
+      "src/GapCursor.ts\u0000findGapCursorFrom": {
+        "cyclomatic": 17,
+        "cognitive": 37,
+        "lines": 47,
+        "crap": 43.6,
+        "coverage": 54.83870967741935
+      },
+      "src/GapCursor.ts\u0000handleClick": {
+        "cyclomatic": 5,
+        "cognitive": 4,
+        "lines": 22,
+        "crap": 30,
+        "coverage": 0
+      },
+      "src/History.ts\u0000<arrow>": {
+        "cyclomatic": 13,
+        "cognitive": 22,
+        "lines": 22,
+        "crap": 14,
+        "coverage": 81.81818181818183
+      },
+      "src/History.ts\u0000applyTransaction": {
+        "cyclomatic": 19,
+        "cognitive": 23,
+        "lines": 75,
+        "crap": 19,
+        "coverage": 100
+      },
+      "src/TestBuilder.ts\u0000<arrow>": {
+        "cyclomatic": 9,
+        "cognitive": 16,
+        "lines": 39,
+        "crap": 9,
+        "coverage": 100
+      },
+      "src/commands/commands.ts\u0000<arrow>": {
+        "cyclomatic": 18,
+        "cognitive": 17,
+        "lines": 51,
+        "crap": 18.2,
+        "coverage": 92.10526315789474
+      },
+      "src/commands/commands.ts\u0000deleteBarrier": {
+        "cyclomatic": 21,
+        "cognitive": 22,
+        "lines": 82,
+        "crap": 21.1,
+        "coverage": 94.11764705882352
+      },
+      "src/keymap/keymap.ts\u0000matchBindings": {
+        "cyclomatic": 15,
+        "cognitive": 16,
+        "lines": 30,
+        "crap": 15,
+        "coverage": 100
+      },
+      "src/markdown/to_markdown.ts\u0000esc": {
+        "cyclomatic": 15,
+        "cognitive": 16,
+        "lines": 30,
+        "crap": 43.1,
+        "coverage": 50
+      },
+      "src/model/comparedeep.ts\u0000compareDeep": {
+        "cyclomatic": 15,
+        "cognitive": 26,
+        "lines": 17,
+        "crap": 15.8,
+        "coverage": 85
+      },
+      "src/model/fragment.ts\u0000<arrow>": {
+        "cyclomatic": 12,
+        "cognitive": 21,
+        "lines": 18,
+        "crap": 12,
+        "coverage": 100
+      },
+      "src/model/fragment.ts\u0000cut": {
+        "cyclomatic": 9,
+        "cognitive": 19,
+        "lines": 26,
+        "crap": 9,
+        "coverage": 100
+      },
+      "src/model/from_dom.ts\u0000<arrow>": {
+        "cyclomatic": 6,
+        "cognitive": 6,
+        "lines": 6,
+        "crap": 42,
+        "coverage": 0
+      },
+      "src/model/from_dom.ts\u0000addElement": {
+        "cyclomatic": 30,
+        "cognitive": 41,
+        "lines": 47,
+        "crap": 30,
+        "coverage": 100
+      },
+      "src/model/from_dom.ts\u0000addElementByRule": {
+        "cyclomatic": 15,
+        "cognitive": 20,
+        "lines": 37,
+        "crap": 15.1,
+        "coverage": 93.54838709677419
+      },
+      "src/model/from_dom.ts\u0000addTextNode": {
+        "cyclomatic": 19,
+        "cognitive": 25,
+        "lines": 46,
+        "crap": 19,
+        "coverage": 100
+      },
+      "src/state/selection.ts\u0000between": {
+        "cyclomatic": 10,
+        "cognitive": 17,
+        "lines": 22,
+        "crap": 10,
+        "coverage": 94.44444444444444
+      },
+      "src/state/selection.ts\u0000findSelectionIn": {
+        "cyclomatic": 11,
+        "cognitive": 17,
+        "lines": 23,
+        "crap": 11,
+        "coverage": 100
+      },
+      "src/state/state.ts\u0000applySteps": {
+        "cyclomatic": 15,
+        "cognitive": 44,
+        "lines": 44,
+        "crap": 15,
+        "coverage": 100
+      },
+      "src/state/state.ts\u0000fromJSON": {
+        "cyclomatic": 16,
+        "cognitive": 32,
+        "lines": 49,
+        "crap": 16.1,
+        "coverage": 93.75
+      },
+      "src/transform/map.ts\u0000_map": {
+        "cyclomatic": 20,
+        "cognitive": 54,
+        "lines": 30,
+        "crap": 20,
+        "coverage": 100
+      },
+      "src/transform/map.ts\u0000touches": {
+        "cyclomatic": 8,
+        "cognitive": 10,
+        "lines": 16,
+        "crap": 72,
+        "coverage": 0
+      },
+      "src/view/capturekeys.ts\u0000findDirection": {
+        "cyclomatic": 16,
+        "cognitive": 25,
+        "lines": 30,
+        "crap": 85.4,
+        "coverage": 35.294117647058826
+      },
+      "src/view/capturekeys.ts\u0000firstTextAfter": {
+        "cyclomatic": 5,
+        "cognitive": 4,
+        "lines": 6,
+        "crap": 30,
+        "coverage": 0
+      },
+      "src/view/capturekeys.ts\u0000isIgnorable": {
+        "cyclomatic": 6,
+        "cognitive": 4,
+        "lines": 8,
+        "crap": 42,
+        "coverage": 0
+      },
+      "src/view/capturekeys.ts\u0000lastTextBefore": {
+        "cyclomatic": 5,
+        "cognitive": 4,
+        "lines": 6,
+        "crap": 30,
+        "coverage": 0
+      },
+      "src/view/capturekeys.ts\u0000safariDownArrowBug": {
+        "cyclomatic": 9,
+        "cognitive": 4,
+        "lines": 17,
+        "crap": 43.2,
+        "coverage": 25
+      },
+      "src/view/capturekeys.ts\u0000selectVertically": {
+        "cyclomatic": 15,
+        "cognitive": 18,
+        "lines": 19,
+        "crap": 37.9,
+        "coverage": 53.333333333333336
+      },
+      "src/view/capturekeys.ts\u0000setSelFocus": {
+        "cyclomatic": 7,
+        "cognitive": 10,
+        "lines": 32,
+        "crap": 56,
+        "coverage": 0
+      },
+      "src/view/capturekeys.ts\u0000skipIgnoredNodesBefore": {
+        "cyclomatic": 7,
+        "cognitive": 4,
+        "lines": 45,
+        "crap": 56,
+        "coverage": 0
+      },
+      "src/view/capturekeys.ts\u0000stopNativeHorizontalDelete": {
+        "cyclomatic": 8,
+        "cognitive": 9,
+        "lines": 17,
+        "crap": 72,
+        "coverage": 0
+      },
+      "src/view/capturekeys.ts\u0000walk": {
+        "cyclomatic": 8,
+        "cognitive": 9,
+        "lines": 18,
+        "crap": 72,
+        "coverage": 0
+      },
+      "src/view/clipboard.ts\u0000parseFromClipboard": {
+        "cyclomatic": 20,
+        "cognitive": 24,
+        "lines": 102,
+        "crap": 20.5,
+        "coverage": 89.58333333333334
+      },
+      "src/view/decoration.ts\u0000forChild": {
+        "cyclomatic": 14,
+        "cognitive": 23,
+        "lines": 35,
+        "crap": 14,
+        "coverage": 96.42857142857143
+      },
+      "src/view/decoration.ts\u0000removeOverlap": {
+        "cyclomatic": 9,
+        "cognitive": 33,
+        "lines": 36,
+        "crap": 9,
+        "coverage": 100
+      },
+      "src/view/dom.ts\u0000onEdgeOf": {
+        "cyclomatic": 7,
+        "cognitive": 6,
+        "lines": 8,
+        "crap": 56,
+        "coverage": 0
+      },
+      "src/view/dom.ts\u0000scanFor": {
+        "cyclomatic": 19,
+        "cognitive": 16,
+        "lines": 22,
+        "crap": 19,
+        "coverage": 100
+      },
+      "src/view/domchange.ts\u0000parseBetween": {
+        "cyclomatic": 17,
+        "cognitive": 21,
+        "lines": 51,
+        "crap": 17.1,
+        "coverage": 92.5925925925926
+      },
+      "src/view/domchange.ts\u0000readDOMChange": {
+        "cyclomatic": 87,
+        "cognitive": 89,
+        "lines": 264,
+        "crap": 125.1,
+        "coverage": 82.85714285714286
+      },
+      "src/view/domcoords.ts\u0000<arrow>": {
+        "cyclomatic": 21,
+        "cognitive": 31,
+        "lines": 42,
+        "crap": 462,
+        "coverage": 0
+      },
+      "src/view/domcoords.ts\u0000climb": {
+        "cyclomatic": 24,
+        "cognitive": 28,
+        "lines": 32,
+        "crap": 31.8,
+        "coverage": 76.19047619047619
+      },
+      "src/view/domcoords.ts\u0000coordsAtPos": {
+        "cyclomatic": 49,
+        "cognitive": 84,
+        "lines": 86,
+        "crap": 106.6,
+        "coverage": 71.15384615384616
+      },
+      "src/view/domcoords.ts\u0000findOffsetInNode": {
+        "cyclomatic": 7,
+        "cognitive": 6,
+        "lines": 64,
+        "crap": 56,
+        "coverage": 0
+      },
+      "src/view/domcoords.ts\u0000posAtCoords": {
+        "cyclomatic": 32,
+        "cognitive": 32,
+        "lines": 79,
+        "crap": 137.5,
+        "coverage": 53.125
+      },
+      "src/view/domcoords.ts\u0000posFromElement": {
+        "cyclomatic": 5,
+        "cognitive": 5,
+        "lines": 9,
+        "crap": 30,
+        "coverage": 0
+      },
+      "src/view/domcoords.ts\u0000ref": {
+        "cyclomatic": 5,
+        "cognitive": 3,
+        "lines": 6,
+        "crap": 30,
+        "coverage": 0
+      },
+      "src/view/domcoords.ts\u0000scrollFrom": {
+        "cyclomatic": 18,
+        "cognitive": 23,
+        "lines": 40,
+        "crap": 18.5,
+        "coverage": 88.57142857142857
+      },
+      "src/view/domobserver.ts\u0000<arrow>": {
+        "cyclomatic": 6,
+        "cognitive": 5,
+        "lines": 3,
+        "crap": 42,
+        "coverage": 0
+      },
+      "src/view/domobserver.ts\u0000flush": {
+        "cyclomatic": 37,
+        "cognitive": 41,
+        "lines": 87,
+        "crap": 66,
+        "coverage": 72.3404255319149
+      },
+      "src/view/domobserver.ts\u0000registerMutation": {
+        "cyclomatic": 22,
+        "cognitive": 23,
+        "lines": 56,
+        "crap": 22.2,
+        "coverage": 92.3076923076923
+      },
+      "src/view/input.ts\u0000<arrow>": {
+        "cyclomatic": 12,
+        "cognitive": 11,
+        "lines": 27,
+        "crap": 156,
+        "coverage": 0
+      },
+      "src/view/input.ts\u0000capturePaste": {
+        "cyclomatic": 6,
+        "cognitive": 5,
+        "lines": 15,
+        "crap": 42,
+        "coverage": 0
+      },
+      "src/view/input.ts\u0000collapseIntoText": {
+        "cyclomatic": 8,
+        "cognitive": 7,
+        "lines": 8,
+        "crap": 72,
+        "coverage": 0
+      },
+      "src/view/input.ts\u0000constructor": {
+        "cyclomatic": 23,
+        "cognitive": 21,
+        "lines": 57,
+        "crap": 49.9,
+        "coverage": 62.96296296296296
+      },
+      "src/view/input.ts\u0000defaultTripleClick": {
+        "cyclomatic": 5,
+        "cognitive": 4,
+        "lines": 14,
+        "crap": 30,
+        "coverage": 0
+      },
+      "src/view/input.ts\u0000handleDrop": {
+        "cyclomatic": 16,
+        "cognitive": 18,
+        "lines": 68,
+        "crap": 272,
+        "coverage": 0
+      },
+      "src/view/input.ts\u0000move": {
+        "cyclomatic": 6,
+        "cognitive": 4,
+        "lines": 20,
+        "crap": 42,
+        "coverage": 0
+      },
+      "src/view/input.ts\u0000selectAt": {
+        "cyclomatic": 6,
+        "cognitive": 3,
+        "lines": 10,
+        "crap": 42,
+        "coverage": 0
+      },
+      "src/view/input.ts\u0000selectionBeforeUneditable": {
+        "cyclomatic": 5,
+        "cognitive": 3,
+        "lines": 6,
+        "crap": 30,
+        "coverage": 0
+      },
+      "src/view/input.ts\u0000up": {
+        "cyclomatic": 15,
+        "cognitive": 13,
+        "lines": 43,
+        "crap": 240,
+        "coverage": 0
+      },
+      "src/view/selection.ts\u0000climb": {
+        "cyclomatic": 5,
+        "cognitive": 2,
+        "lines": 4,
+        "crap": 30,
+        "coverage": 0
+      },
+      "src/view/selection.ts\u0000skippedScrollWrapper": {
+        "cyclomatic": 6,
+        "cognitive": 4,
+        "lines": 12,
+        "crap": 42,
+        "coverage": 0
+      },
+      "src/view/view.ts\u0000editableUp": {
+        "cyclomatic": 6,
+        "cognitive": 4,
+        "lines": 4,
+        "crap": 42,
+        "coverage": 0
+      },
+      "src/view/view.ts\u0000updateDraggedNode": {
+        "cyclomatic": 7,
+        "cognitive": 7,
+        "lines": 14,
+        "crap": 56,
+        "coverage": 0
+      },
+      "src/view/view.ts\u0000updateStateInner": {
+        "cyclomatic": 45,
+        "cognitive": 48,
+        "lines": 108,
+        "crap": 47.4,
+        "coverage": 89.47368421052632
+      },
+      "src/view/viewdesc.ts\u0000create": {
+        "cyclomatic": 17,
+        "cognitive": 23,
+        "lines": 62,
+        "crap": 17.3,
+        "coverage": 90
+      },
+      "src/view/viewdesc.ts\u0000descAt": {
+        "cyclomatic": 9,
+        "cognitive": 19,
+        "lines": 25,
+        "crap": 12,
+        "coverage": 66.66666666666666
+      },
+      "src/view/viewdesc.ts\u0000domFromPos": {
+        "cyclomatic": 27,
+        "cognitive": 37,
+        "lines": 46,
+        "crap": 27,
+        "coverage": 97.05882352941177
+      },
+      "src/view/viewdesc.ts\u0000iterDeco": {
+        "cyclomatic": 27,
+        "cognitive": 56,
+        "lines": 90,
+        "crap": 27,
+        "coverage": 98.36065573770492
+      },
+      "src/view/viewdesc.ts\u0000markDirty": {
+        "cyclomatic": 17,
+        "cognitive": 29,
+        "lines": 29,
+        "crap": 17,
+        "coverage": 100
+      },
+      "src/view/viewdesc.ts\u0000parseRange": {
+        "cyclomatic": 24,
+        "cognitive": 36,
+        "lines": 58,
+        "crap": 24.6,
+        "coverage": 90
+      },
+      "src/view/viewdesc.ts\u0000preMatch": {
+        "cyclomatic": 9,
+        "cognitive": 23,
+        "lines": 39,
+        "crap": 9,
+        "coverage": 96.7741935483871
+      },
+      "src/view/viewdesc.ts\u0000renderDescs": {
+        "cyclomatic": 12,
+        "cognitive": 20,
+        "lines": 32,
+        "crap": 12,
+        "coverage": 100
+      },
+      "src/view/viewdesc.ts\u0000setSelection": {
+        "cyclomatic": 44,
+        "cognitive": 49,
+        "lines": 93,
+        "crap": 111.6,
+        "coverage": 67.3076923076923
+      },
+      "src/view/viewdesc.ts\u0000siblingAfterInBlock": {
+        "cyclomatic": 6,
+        "cognitive": 4,
+        "lines": 6,
+        "crap": 42,
+        "coverage": 0
+      },
+      "src/view/viewdesc.ts\u0000sideOf": {
+        "cyclomatic": 15,
+        "cognitive": 18,
+        "lines": 16,
+        "crap": 23.3,
+        "coverage": 66.66666666666666
+      },
+      "src/view/viewdesc.ts\u0000syncToMarks": {
+        "cyclomatic": 21,
+        "cognitive": 26,
+        "lines": 77,
+        "crap": 21,
+        "coverage": 100
+      },
+      "src/view/viewdesc.ts\u0000updateNextNode": {
+        "cyclomatic": 16,
+        "cognitive": 23,
+        "lines": 56,
+        "crap": 16,
+        "coverage": 100
       }
     },
-    "src/DropCursor.ts": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "src/extensions/extension.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/GapCursor.ts": {
-      "complexity_high": {
-        "count": 1
-      },
-      "complexity_moderate": {
-        "count": 2
-      },
-      "crap_high": {
-        "count": 2
-      }
-    },
-    "src/History.ts": {
-      "complexity_moderate": {
-        "count": 2
-      }
-    },
-    "src/InputRules.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/keymap/keymap.ts": {
-      "complexity_moderate": {
-        "count": 2
-      }
-    },
-    "src/markdown/from_markdown.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/markdown/to_markdown.ts": {
-      "complexity_critical": {
-        "count": 1
-      },
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "src/model/comparedeep.ts": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "src/model/diff.ts": {
-      "complexity_moderate": {
-        "count": 2
-      }
-    },
-    "src/model/fragment.ts": {
-      "complexity_moderate": {
-        "count": 2
-      }
-    },
-    "src/model/from_dom.ts": {
-      "complexity_critical": {
-        "count": 1
-      },
-      "complexity_high": {
-        "count": 4
-      },
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_critical": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "src/model/mark.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/model/schema.ts": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "src/model/to_dom.ts": {
-      "complexity_high": {
-        "count": 1
-      },
-      "complexity_moderate": {
-        "count": 2
-      }
-    },
-    "src/state/selection.ts": {
-      "complexity_moderate": {
-        "count": 2
-      }
-    },
-    "src/state/state.ts": {
-      "complexity_critical": {
-        "count": 3
-      },
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "src/state/transaction.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/TestBuilder.ts": {
-      "complexity_critical": {
-        "count": 1
-      }
-    },
-    "src/transform/map.ts": {
-      "complexity_critical": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "src/transform/mark.ts": {
-      "complexity_high": {
-        "count": 2
-      },
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/transform/replace.ts": {
-      "complexity_high": {
-        "count": 4
-      }
-    },
-    "src/transform/structure.ts": {
-      "complexity_critical": {
-        "count": 1
-      },
-      "complexity_moderate": {
-        "count": 2
-      },
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "src/view/capturekeys.ts": {
-      "complexity_critical": {
-        "count": 4
-      },
-      "complexity_high": {
-        "count": 1
-      },
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_critical": {
-        "count": 5
-      },
-      "crap_high": {
-        "count": 4
-      },
-      "crap_moderate": {
-        "count": 3
-      }
-    },
-    "src/view/clipboard.ts": {
-      "complexity_critical": {
-        "count": 1
-      },
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "src/view/decoration.ts": {
-      "complexity_critical": {
-        "count": 1
-      },
-      "complexity_high": {
-        "count": 2
-      },
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "src/view/dom.ts": {
-      "complexity_high": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "src/view/domchange.ts": {
-      "complexity_critical": {
-        "count": 1
-      },
-      "complexity_moderate": {
-        "count": 2
-      },
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "src/view/domcoords.ts": {
-      "complexity_critical": {
-        "count": 4
-      },
-      "complexity_high": {
-        "count": 2
-      },
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_critical": {
-        "count": 3
-      },
-      "crap_high": {
-        "count": 2
-      },
-      "crap_moderate": {
-        "count": 3
-      }
-    },
-    "src/view/domobserver.ts": {
-      "complexity_critical": {
-        "count": 3
-      },
-      "crap_critical": {
-        "count": 3
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "src/view/input.ts": {
-      "complexity_critical": {
-        "count": 4
-      },
-      "crap_critical": {
-        "count": 8
-      },
-      "crap_high": {
-        "count": 2
-      },
-      "crap_moderate": {
-        "count": 6
-      }
-    },
-    "src/view/selection.ts": {
-      "complexity_high": {
-        "count": 2
-      },
-      "crap_critical": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 2
-      }
-    },
-    "src/view/view.ts": {
-      "complexity_critical": {
-        "count": 1
-      },
-      "complexity_moderate": {
-        "count": 2
-      },
-      "crap_critical": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 2
-      }
-    },
-    "src/view/viewdesc.ts": {
-      "complexity_critical": {
-        "count": 3
-      },
-      "complexity_high": {
-        "count": 6
-      },
-      "complexity_moderate": {
-        "count": 8
-      },
-      "crap_critical": {
-        "count": 2
-      },
-      "crap_high": {
-        "count": 1
-      }
-    }
-  },
-  "runtime_coverage_findings": [],
-  "target_keys": [
-    "src/model/comparedeep.ts:churn+complexity",
-    "src/view/dom.ts:high impact",
-    "src/view/selection.ts:high impact",
-    "src/view/view.ts:complexity",
-    "src/view/clipboard.ts:complexity",
-    "src/view/capturekeys.ts:complexity",
-    "src/model/to_dom.ts:complexity",
-    "src/view/viewdesc.ts:high impact",
-    "src/view/input.ts:complexity",
-    "src/GapCursor.ts:complexity",
-    "src/view/domcoords.ts:complexity",
-    "src/model/schema.ts:complexity",
-    "src/view/domchange.ts:complexity",
-    "src/transform/map.ts:complexity",
-    "src/TestBuilder.ts:complexity",
-    "src/view/domobserver.ts:complexity",
-    "tests/utils/ist.ts:high impact",
-    "src/model/from_dom.ts:complexity",
-    "src/transform/structure.ts:complexity",
-    "src/view/decoration.ts:complexity",
-    "src/commands/commands.ts:complexity",
-    "src/compat/test-builder.ts:complexity",
-    "src/DropCursor.ts:complexity",
-    "src/state/state.ts:complexity",
-    "src/transform/replace.ts:high impact",
-    "src/markdown/to_markdown.ts:complexity"
-  ]
+    "runtime_coverage_findings": [],
+    "target_keys": [
+      "src/tables/cellselection.ts:complexity",
+      "src/view/dom.ts:high impact",
+      "src/view/selection.ts:high impact",
+      "src/tables/tablemap.ts:complexity",
+      "src/mdast/from_mdast.ts:high impact",
+      "src/maths/tex.ts:high impact",
+      "src/pandoc/from_pandoc.ts:high impact",
+      "src/mdast/to_mdast.ts:high impact",
+      "src/view/browser.ts:high impact",
+      "src/view/view.ts:complexity",
+      "src/flat-list/selection.ts:high impact",
+      "packages/yjs/src/codec.ts:high impact",
+      "tests/property/generate.ts:high impact",
+      "packages/yjs/src/positions.ts:high impact",
+      "tests/utils/ist.ts:high impact",
+      "src/transform/map.ts:complexity",
+      "src/html/dom.ts:high impact",
+      "src/view/capturekeys.ts:complexity",
+      "src/view/viewdesc.ts:high impact",
+      "src/view/input.ts:untested risk",
+      "tests/conformance/input.ts:high impact",
+      "src/GapCursor.ts:complexity",
+      "src/tables/commands.ts:complexity",
+      "src/model/from_dom.ts:complexity",
+      "src/view/domcoords.ts:complexity",
+      "src/markdown/to_markdown.ts:complexity",
+      "src/view/domchange.ts:complexity",
+      "src/view/decoration.ts:complexity",
+      "src/state/state.ts:complexity",
+      "src/view/domobserver.ts:complexity",
+      "src/changeset/change.ts:complexity"
+    ]
+  }
 }
