@@ -104,9 +104,7 @@ With the core package's `/Svelte` bindings, connect the view in an effect:
 
   $effect(() => {
     if (Option.isNone(view)) return
-    const disconnect = Effect.runCallback(
-      Effect.scoped(Effect.andThen(Yjs.connect(view.value, shared), Effect.never))
-    )
+    const disconnect = Effect.runCallback(Effect.scoped(Effect.andThen(Yjs.connect(view.value, shared), Effect.never)))
     return () => disconnect()
   })
 </script>

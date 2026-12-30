@@ -184,7 +184,10 @@ export class DOMObserver {
 
   readonly onSelectionChange = (): void => {
     if (!hasFocusAndSelection(this.view)) return
-    if (this.suppressingSelectionUpdates) return selectionToDOM(this.view)
+    if (this.suppressingSelectionUpdates) {
+      selectionToDOM(this.view)
+      return
+    }
     // Deletions on IE11 fire their events in the wrong order, giving
     // us a selection change event before the DOM changes are
     // reported.
@@ -196,7 +199,8 @@ export class DOMObserver {
         sel.anchorNode &&
         isEquivalentPosition(sel.focusNode, sel.focusOffset, sel.anchorNode, sel.anchorOffset)
       ) {
-        return this.flushSoon()
+        this.flushSoon()
+        return
       }
     }
     this.flush()

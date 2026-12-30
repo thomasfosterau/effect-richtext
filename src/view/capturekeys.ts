@@ -158,7 +158,8 @@ function skipIgnoredNodesAfter(view: AnyView) {
       if (node.nodeType != 1) return
       if (!isIgnorable(node.childNodes[offset], 1)) return
       move = Option.some(point(node, offset + 1))
-      return walk(node, offset + 1, len)
+      walk(node, offset + 1, len)
+      return
     }
     if (isBlockNode(node)) return
     const skip = (next: Option.Option<ChildNode>): Option.Option<ChildNode> => {
@@ -167,7 +168,10 @@ function skipIgnoredNodesAfter(view: AnyView) {
       return skip(Option.fromNullOr(next.value.nextSibling))
     }
     const next = skip(Option.fromNullOr(node.nextSibling))
-    if (Option.isSome(next)) return walk(next.value, 0, nodeLen(next.value))
+    if (Option.isSome(next)) {
+      walk(next.value, 0, nodeLen(next.value))
+      return
+    }
     const up = node.parentNode
     if (up && up != view.dom) walk(up, 0, 0)
   }

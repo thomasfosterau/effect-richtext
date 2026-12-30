@@ -187,7 +187,10 @@ export function handleMouseDown(view: EditorView<any, any, any>, startEvent: Mou
     } else if (Option.getOrUndefined(domInCell(view, event.target)) !== Option.getOrUndefined(startDOMCell)) {
       // Moving out of the initial cell: start a new cell selection
       $anchor = cellUnderMouse(view, startEvent)
-      if (Option.isNone($anchor)) return stop()
+      if (Option.isNone($anchor)) {
+        stop()
+        return
+      }
     }
     if (Option.isSome($anchor)) setCellSelection($anchor.value, event)
   }

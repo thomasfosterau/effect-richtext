@@ -25,7 +25,7 @@ catalog:
   # tsrs versions in the `components` table of
   # node_modules/@effect/tsgo/dist/effect-tsgo.cjs, and fails `pnpm install`
   # on any other: move it with `@typescript/native` and `vite-plus`.
-  "@effect/tsgo": 0.73.4
+  "@effect/tsgo": 0.80.0
   # With effect-platform-browser, for the /Annotation tests: selectors made
   # from the rendered page. Same version as `effect`.
   "@effect/platform-browser": 4.2.1
@@ -38,7 +38,7 @@ catalog:
   # The peer that effect-document's /Markdown needs.
   "@thomasfosterau/effect-parse": ^0.6.2
   # /HtmlParser only: a parser that builds the tree a browser does.
-  "@thomasfosterau/effect-xml": ^0.8.0
+  "@thomasfosterau/effect-xml": ^0.8.2
   # The /Annotation tests check against its TextSelection (the rendered page).
   "@thomasfosterau/effect-platform-browser": ^0.13.0
   # Consumers of the prosemirror-* packages, for the conformance suite
@@ -57,8 +57,8 @@ catalog:
   "@sveltejs/vite-plugin-svelte": ^7.3.3
   "@types/node": ^26.6.11
   # Both peer on the exact `vitest` version.
-  "@vitest/browser-playwright": 5.1.1
-  "@vitest/coverage-istanbul": 5.1.1
+  "@vitest/browser-playwright": 5.1.2
+  "@vitest/coverage-istanbul": 5.1.2
   effect: 4.2.1
   # HTML entity decoding for /Html's DOM-free parser.
   entities: ^8.1.0
@@ -99,9 +99,9 @@ catalog:
   "@typescript/native": "npm:typescript@7.0.2"
   # `vite` and `vitest` equal what vite-plus itself depends on
   # (`npm view vite-plus@<v> dependencies`); `vite` no longer equals vite-plus.
-  vite-plus: 1.8.0
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
-  vitest: 5.1.1
+  vite-plus: 1.12.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vitest: 5.1.2
   w3c-keyname: ^2.2.8
 
 # The ranges the published package declares; raising a floor is breaking.
@@ -113,7 +113,7 @@ catalogs:
     # /Annotation only: `TextAnchor` (0.11), which needs effect ^4.2.
     "@thomasfosterau/effect-ext": ^0.13.0
     # /HtmlParser only.
-    "@thomasfosterau/effect-xml": ^0.8.0
+    "@thomasfosterau/effect-xml": ^0.8.2
     # /packages/yjs only.
     y-protocols: ^1.0.6
     yjs: ^13.6.0

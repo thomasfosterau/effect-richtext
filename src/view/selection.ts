@@ -65,8 +65,7 @@ const climb = (scan: globalThis.Node, stop: globalThis.Node): Option.Option<glob
 // Whether `scan`, or an ancestor reached through last children up to
 // `stop`, scrolls its overflow.
 const inScrollableWrapper = (scan: globalThis.Node, stop: globalThis.Node): boolean =>
-  isScrollable(scan) ||
-  Option.match(climb(scan, stop), { onNone: () => false, onSome: (up) => inScrollableWrapper(up, stop) })
+  isScrollable(scan) || Option.exists(climb(scan, stop), (up) => inScrollableWrapper(up, stop))
 
 /** @internal */
 export function selectionFromDOM(view: AnyView, origin?: string): Option.Option<Selection<any>> {

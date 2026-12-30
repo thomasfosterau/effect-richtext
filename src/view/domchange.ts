@@ -327,16 +327,14 @@ export function readDOMChange(
       // happening, don't update the selection.
       // Edge just doesn't move the cursor forward when you start typing
       // in an empty block or between br nodes.
-      if (
-        !(
-          (browser.chrome &&
-            view.composing &&
-            resolved.empty &&
-            (change.start != change.endB || view.input.lastChromeDelete < now - 100) &&
-            (resolved.head == chFrom || resolved.head == tr.mapping.map(chTo) - 1)) ||
-          (browser.ie && resolved.empty && resolved.head == chFrom)
-        )
-      ) {
+      if (!(
+        (browser.chrome &&
+          view.composing &&
+          resolved.empty &&
+          (change.start != change.endB || view.input.lastChromeDelete < now - 100) &&
+          (resolved.head == chFrom || resolved.head == tr.mapping.map(chTo) - 1)) ||
+        (browser.ie && resolved.empty && resolved.head == chFrom)
+      )) {
         tr.setSelectionUnsafe(resolved)
       }
     }

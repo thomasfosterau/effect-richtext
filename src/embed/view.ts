@@ -64,7 +64,10 @@ export class EmbedView implements NodeView {
       Effect.provideService(resolveEmbed(this.node, this.options), EmbedResolver, this.options.resolver)
     )
     const done = fiber.pollUnsafe()
-    if (done !== undefined && Exit.isSuccess(done)) return this.show(done.value)
+    if (done !== undefined && Exit.isSuccess(done)) {
+      this.show(done.value)
+      return
+    }
     const placeholder = this.dom.ownerDocument.createElement("div")
     placeholder.className = "embed-placeholder"
     placeholder.textContent = this.options.loadingLabel ?? "Loading…"

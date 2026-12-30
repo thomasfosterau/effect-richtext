@@ -256,7 +256,7 @@ export abstract class Step {
       })
     } catch (e) {
       // SAFETY: the core throws its `Error`s.
-      throw new RangeError((e as Error).message)
+      throw new RangeError((e as Error).message, { cause: e })
     }
     // SAFETY: step classes are constructors, and ProseMirror sets `jsonID` on their prototype.
     const cls = stepClass as typeof stepClass & { readonly prototype: { jsonID?: string } }

@@ -17,11 +17,12 @@ const chromium = (html: string): string => {
 
 const parsed = (html: string): string => parser.parseFromString(html, "text/html").body.innerHTML
 
-// The tags effect-xml 0.8 nests as Chromium does. It differs on some wrong
-// nesting of others, such as `li`, `dd`, `hr`, `select` and `svg`.
+// Without tags whose wrong nesting effect-xml 0.8.2 still repairs differently:
+// `select`, `textarea`, a `head` in a table, and `mi` outside `math`.
 const tags = [
-  ..."a b i em strong code p div span h1 h2 ul ol blockquote pre br img".split(" "),
-  ..."table tbody thead tr td th button form template html body".split(" ")
+  ..."a b i em strong code p div span h1 h2 ul ol li dl dt dd blockquote pre br hr img".split(" "),
+  ..."table caption colgroup col tbody thead tr td th button form template".split(" "),
+  ..."html body svg g foreignObject title math style".split(" ")
 ]
 
 // A small linear congruential generator, so that a failure repeats.
@@ -52,6 +53,8 @@ describe("HtmlParser", () => {
       "<table><td><table><b>x</table>y",
       "<html><head><title>t</title></head><body class=x><p>body</p></body></html>",
       "<p a=1 a=2 A=3>x</p>",
+      "<dl><dt>a</dt><dd><dl><dt>b</dt><dd>c</dd></dl></dd></dl>",
+      "<ul><li><blockquote><li>a</blockquote><li>b</ul>",
       '<svg viewbox="0 0 1 1" xlink:href="#a" xml:lang=en><clippath/><foreignobject><p>x</p></foreignobject></svg>',
       "<math definitionurl=x><annotation-xml encoding=text/html><p>x</annotation-xml></math>",
       "<template><p>x</p></template>y",

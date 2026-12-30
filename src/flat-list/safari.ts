@@ -43,6 +43,7 @@ export const createImeSpanPlugin = (enabled: boolean): Plugin => {
     view: () => ({
       update: (view) => {
         // Reading the layout makes Safari lay the span out before the IME acts.
+        // oxlint-disable-next-line typescript/no-meaningless-void-operator -- the getter is the side effect
         if (isComposing) void view.dom.offsetHeight
       }
     })

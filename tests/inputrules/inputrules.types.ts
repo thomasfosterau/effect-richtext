@@ -25,5 +25,7 @@ const plugin: Plugin<InputRulesState, AnySchema, Boom, Counter> = inputRules({
   rules: [emDash, counterRule, failing]
 })
 
+// @effect-diagnostics missingEffectContext:off
 // @ts-expect-error -- the plugin requires Counter
 export const _noReqs: Plugin<InputRulesState, AnySchema, Boom> = plugin
+// @effect-diagnostics missingEffectContext:error

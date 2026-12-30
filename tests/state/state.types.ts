@@ -29,5 +29,7 @@ const stepCountPlugin = new Plugin({
 const program = EditorState.create({ schema, plugins: [stepCountPlugin] })
 declare const state: Effect.Success<typeof program>
 
+// @effect-diagnostics missingEffectContext:off
 // @ts-expect-error -- applyUnsafe is not available when plugins require services
 export const _unavailable = () => state.applyUnsafe(state.tr)
+// @effect-diagnostics missingEffectContext:error

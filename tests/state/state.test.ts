@@ -267,7 +267,6 @@ describe("EditorState (Effect API)", () => {
     const program = EditorState.create({ schema, plugins: [stepCountPlugin, strictPlugin] })
     // The program requires `Counter` and may fail with `Rejected`.
     const _check: Effect.Effect<EditorState<any, Counter, Rejected>, Rejected | StateError, Counter> = program
-    void _check
     ist(stepCountPlugin.spec.state !== undefined)
   })
 

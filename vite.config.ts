@@ -421,6 +421,8 @@ export default defineConfig({
         rules: {
           "eslint/no-unused-vars": "off",
           "effect/avoid-ts-ignore": "off",
+          // `void x.missing` asserts that a property doesn't exist.
+          "typescript/no-meaningless-void-operator": "off",
           // `Expect<Equals<keyof X, never>>` asserts an empty key set; the
           // empty object type is the assertion, not a mistake.
           "typescript/no-generated-empty-object-type": "off"
@@ -1068,7 +1070,6 @@ export default defineConfig({
             "effect/Layer",
             "effect/Match",
             "effect/MutableHashMap",
-            "effect/MutableHashSet",
             "effect/Number",
             "effect/Option",
             "effect/Order",

@@ -32,7 +32,7 @@ type AnyView = EditorView<any, any, any>
 const textOf = (node: Node<any, any>): string => (node.isTextNode() ? node.text : "")
 
 // SAFETY: only called on widget decorations, whose type is a `WidgetType`.
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment
 const widgetType = (widget: Decoration): WidgetType => widget.type as WidgetType
 
 /**
@@ -633,7 +633,8 @@ export class ViewDesc {
       const child = this.children[i],
         end = offset + child.size
       if (from > offset && to < end) {
-        return child.setSelection(anchor - offset - child.border, head - offset - child.border, view, force)
+        child.setSelection(anchor - offset - child.border, head - offset - child.border, view, force)
+        return
       }
       offset = end
     }
@@ -1557,7 +1558,7 @@ function computeOuterDeco(outerDeco: ReadonlyArray<Decoration>, node: Node<any, 
 
   outerDeco.forEach((deco) => {
     // SAFETY: outer decorations are node decorations, whose type is a `NodeType`.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment
     const attrs = (deco.type as NodeType).attrs
     if (!attrs) return
     if (attrs.nodeName) {
@@ -1814,7 +1815,7 @@ class ViewTreeUpdater {
     view: AnyView
   ) {
     // SAFETY: callers pass the index of a node desc found by `findNodeMatch`.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment
     const child = this.top.children[index] as NodeViewDesc
     if (child.dirty == NODE_DIRTY && Option.exists(child.contentDOM, (dom) => dom == child.dom))
       child.dirty = CONTENT_DIRTY
@@ -2159,7 +2160,7 @@ function iosHacks(dom: HTMLElement) {
   if (dom.nodeName == "UL" || dom.nodeName == "OL") {
     const oldCSS = dom.style.cssText
     dom.style.cssText = oldCSS + "; list-style: square !important"
-    void window.getComputedStyle(dom).listStyle
+    window.getComputedStyle(dom).getPropertyValue("list-style")
     dom.style.cssText = oldCSS
   }
 }
