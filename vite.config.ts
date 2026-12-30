@@ -1068,7 +1068,6 @@ export default defineConfig({
             "effect/Layer",
             "effect/Match",
             "effect/MutableHashMap",
-            "effect/MutableHashSet",
             "effect/Number",
             "effect/Option",
             "effect/Order",
