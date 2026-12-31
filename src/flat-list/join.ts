@@ -48,9 +48,9 @@ export const joinListUp: Command = fromSync((state, dispatch, view) => {
 // prosemirror-commands' `findCutBefore`.
 function findCutBefore($pos: ResolvedPos<any>): Option.Option<ResolvedPos<any>> {
   if (!$pos.parent.type.spec.isolating) {
-    for (let i = $pos.depth - 1; i >= 0; i--) {
-      if ($pos.index(i) > 0) return Option.some($pos.doc.resolveUnsafe($pos.beforeUnsafe(i + 1)))
-      if ($pos.node(i).type.spec.isolating) break
+    for (let index = $pos.depth - 1; index >= 0; index--) {
+      if ($pos.index(index) > 0) return Option.some($pos.doc.resolveUnsafe($pos.beforeUnsafe(index + 1)))
+      if ($pos.node(index).type.spec.isolating) break
     }
   }
   return Option.none()

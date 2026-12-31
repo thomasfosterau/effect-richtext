@@ -38,7 +38,7 @@ describe("MarkdownParser (Effect API)", () => {
       assert.match(err.message, /heading/)
       ist.throws(
         () => parser.parseUnsafe("# heading"),
-        (e) => e instanceof MarkdownError
+        (entry) => entry instanceof MarkdownError
       )
     })
   )
@@ -78,7 +78,7 @@ describe("MarkdownSerializer", () => {
   const note = custom.nodeUnsafe("note", undefined, [
     custom.nodeUnsafe("paragraph", undefined, [custom.textUnsafe("x", [custom.markUnsafe("underline")])])
   ])
-  const d = custom.nodeUnsafe("doc", undefined, [note])
+  const node = custom.nodeUnsafe("doc", undefined, [note])
 
   it.effect("serializes in an Effect", () =>
     Effect.gen(function* () {
@@ -88,22 +88,22 @@ describe("MarkdownSerializer", () => {
 
   it.effect("fails with a MarkdownError for unknown nodes and marks in strict mode", () =>
     Effect.gen(function* () {
-      const nodeErr = yield* Effect.flip(defaultMarkdownSerializer.serialize(d))
+      const nodeErr = yield* Effect.flip(defaultMarkdownSerializer.serialize(node))
       assert.strictEqual(nodeErr._tag, "MarkdownError")
       assert.match(nodeErr.message, /note/)
       ist.throws(
-        () => defaultMarkdownSerializer.serializeUnsafe(d),
-        (e) => e instanceof MarkdownError && /note/.test(e.message)
+        () => defaultMarkdownSerializer.serializeUnsafe(node),
+        (entry) => entry instanceof MarkdownError && /note/.test(entry.message)
       )
       const withNote = new MarkdownSerializer(
-        { ...defaultMarkdownSerializer.nodes, note: (s, n) => s.renderContent(n) },
+        { ...defaultMarkdownSerializer.nodes, note: (serializerState, value) => serializerState.renderContent(value) },
         defaultMarkdownSerializer.marks
       )
-      const markErr = yield* Effect.flip(withNote.serialize(d))
+      const markErr = yield* Effect.flip(withNote.serialize(node))
       assert.match(markErr.message, /underline/)
       ist.throws(
-        () => withNote.serializeUnsafe(d),
-        (e) => e instanceof MarkdownError && /underline/.test(e.message)
+        () => withNote.serializeUnsafe(node),
+        (entry) => entry instanceof MarkdownError && /underline/.test(entry.message)
       )
     })
   )
@@ -129,7 +129,7 @@ describe("MarkdownSerializer", () => {
     const lax = new MarkdownSerializer(defaultMarkdownSerializer.nodes, defaultMarkdownSerializer.marks, {
       strict: false
     })
-    ist(lax.serializeUnsafe(d), "x")
+    ist(lax.serializeUnsafe(node), "x")
   })
 
   it("supports tight lists", () => {

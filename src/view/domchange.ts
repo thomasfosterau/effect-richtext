@@ -4,7 +4,7 @@
  *
  * @internal
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import {
   DOMParser,
@@ -62,10 +62,12 @@ function parseBetween(view: AnyView, from_: number, to_: number, addedNodes: Rea
   // the deleted content with a random BR node
   if (browser.chrome && view.input.lastKeyCode === 8) {
     // Scan back over empty nodes; stop at the first one with content.
-    const stop = Array.from({ length: toOffset - fromOffset }, (_, k) => toOffset - k).find((off) => {
-      const desc = parent.childNodes[off - 1].pmViewDesc
-      return !desc || desc.size
-    })
+    const stop = globalThis.Array.from({ length: toOffset - fromOffset }, (_, index) => toOffset - index).find(
+      (off) => {
+        const desc = parent.childNodes[off - 1].pmViewDesc
+        return !desc || desc.size
+      }
+    )
     if (stop !== undefined) {
       const node = parent.childNodes[stop - 1]
       if (node.nodeName == "BR" && !node.pmViewDesc) toOffset = stop
@@ -184,8 +186,8 @@ export function readDOMChange(
   if (Option.isSome(diff)) view.input.domChangeCount++
   if (
     ((browser.ios && view.input.lastIOSEnter > now - 225) || browser.android) &&
-    addedNodes.some((n) => n.nodeType == 1 && !isInline.test(n.nodeName)) &&
-    !Option.exists(diff, (d) => d.endA < d.endB) &&
+    addedNodes.some((addedNode) => addedNode.nodeType == 1 && !isInline.test(addedNode.nodeName)) &&
+    !Option.exists(diff, (data) => data.endA < data.endB) &&
     dispatchKey(view, "Enter")
   ) {
     view.input.lastIOSEnter = 0
@@ -200,11 +202,11 @@ export function readDOMChange(
     !sel.empty &&
     sel.$head.sameParent(sel.$anchor) &&
     !view.composing &&
-    !Option.exists(parse.sel, (s) => s.anchor != s.head)
+    !Option.exists(parse.sel, (state) => state.anchor != state.head)
   ) {
     change = { start: sel.from, endA: sel.to, endB: sel.to }
   } else {
-    const resolved = Option.flatMap(parse.sel, (s) => resolveSelection(view, view.state.doc, s))
+    const resolved = Option.flatMap(parse.sel, (state) => resolveSelection(view, view.state.doc, state))
     if (Option.isSome(resolved) && !resolved.value.eq(view.state.selection)) {
       const tr = view.state.tr.setSelectionUnsafe(resolved.value)
       if (compositionID) tr.setMeta("composition", compositionID)
@@ -262,7 +264,7 @@ export function readDOMChange(
   if (
     ((browser.ios &&
       view.input.lastIOSEnter > now - 225 &&
-      (!inlineChange || addedNodes.some((n) => n.nodeName == "DIV" || n.nodeName == "P"))) ||
+      (!inlineChange || addedNodes.some((addedNode) => addedNode.nodeName == "DIV" || addedNode.nodeName == "P"))) ||
       (!inlineChange && looksLikeEnter(parse.doc, $from.pos, $to.pos))) &&
     dispatchKey(view, "Enter")
   ) {
@@ -301,7 +303,7 @@ export function readDOMChange(
     $from.start() != $to.start() &&
     $to.parentOffset == 0 &&
     $from.depth == $to.depth &&
-    Option.exists(parse.sel, (s) => s.anchor == s.head && s.head == change.endA)
+    Option.exists(parse.sel, (state) => state.anchor == state.head && state.head == change.endA)
   ) {
     change.endB -= 2
     $to = parse.doc.resolveNoCache(change.endB - parse.from)
@@ -319,7 +321,7 @@ export function readDOMChange(
         chTo,
         parse.doc.sliceUnsafe(change.start - parse.from, change.endB - parse.from)
       )
-    const found = Option.flatMap(parse.sel, (s) => resolveSelection(view, tr.doc, s))
+    const found = Option.flatMap(parse.sel, (state) => resolveSelection(view, tr.doc, state))
     if (Option.isSome(found)) {
       const resolved = found.value
       // Chrome will sometimes, during composition, report the
@@ -376,7 +378,7 @@ export function readDOMChange(
       // Both positions in the same text node -- simply insert text
       const text = $from.parent.textBetween($from.parentOffset, $to.parentOffset)
       const deflt = () => mkTr(view.state.tr.insertTextUnsafe(text, chFrom, chTo))
-      if (!view.someHandler("handleTextInput", (f) => f(view, chFrom, chTo, text, deflt))) {
+      if (!view.someHandler("handleTextInput", (transform) => transform(view, chFrom, chTo, text, deflt))) {
         view.dispatchInternal(deflt())
       }
     } else {
@@ -402,14 +404,14 @@ function resolveSelection(
 function isMarkChange(cur: Fragment<any, any>, prev: Fragment<any, any>): Option.Option<MarkChange> {
   const curMarks = cur.content[0].marks,
     prevMarks = prev.content[0].marks
-  const added = prevMarks.reduce((set, m) => m.removeFromSet(set), curMarks),
-    removed = curMarks.reduce((set, m) => m.removeFromSet(set), prevMarks)
+  const added = prevMarks.reduce((set, prevMark) => prevMark.removeFromSet(set), curMarks),
+    removed = curMarks.reduce((set, curMark) => curMark.removeFromSet(set), prevMarks)
   let change: MarkChange, update: (node: Node<any, any>) => Node<any, any>
-  if (added.length == 1 && Arr.isReadonlyArrayEmpty(removed)) {
+  if (added.length == 1 && Array.isReadonlyArrayEmpty(removed)) {
     const addedMark = added[0]
     change = { mark: addedMark, type: "add" }
     update = (node) => node.mark(addedMark.addToSet(node.marks))
-  } else if (Arr.isReadonlyArrayEmpty(added) && removed.length == 1) {
+  } else if (Array.isReadonlyArrayEmpty(added) && removed.length == 1) {
     const removedMark = removed[0]
     change = { mark: removedMark, type: "remove" }
     update = (node) => node.mark(removedMark.removeFromSet(node.marks))
@@ -493,18 +495,18 @@ function openDepth(node: Node<any, any>): number {
 }
 
 function findDiff(
-  a: Fragment<any, any>,
-  b: Fragment<any, any>,
+  firstFragment: Fragment<any, any>,
+  secondFragment: Fragment<any, any>,
   pos: number,
   preferredPos: number,
   preferredSide: "start" | "end"
 ): Option.Option<Change> {
-  const diffStart = a.findDiffStart(b, pos)
-  const lenA = pos + a.size,
-    lenB = pos + b.size
+  const diffStart = firstFragment.findDiffStart(secondFragment, pos)
+  const lenA = pos + firstFragment.size,
+    lenB = pos + secondFragment.size
   if (Option.isNone(diffStart)) return Option.none()
   // findDiffEnd is None exactly when findDiffStart is (identical fragments)
-  const diffEnd = a.findDiffEnd(b, lenA, lenB)
+  const diffEnd = firstFragment.findDiffEnd(secondFragment, lenA, lenB)
   if (Option.isNone(diffEnd)) return Option.none()
   let start = diffStart.value
   let { a: endA, b: endB } = diffEnd.value

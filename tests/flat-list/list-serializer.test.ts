@@ -8,7 +8,7 @@ describe("ListDOMSerializer", () => {
   const {
     add,
     doc,
-    p,
+    p: nodeBuilder,
     bulletList,
     orderedList,
     uncheckedTaskList: taskList,
@@ -19,7 +19,7 @@ describe("ListDOMSerializer", () => {
   let editor: ReturnType<typeof add>
 
   it("can serialize list nodes into <ul>", () => {
-    editor = add(doc(bulletList(p("A")), bulletList(p("B"))))
+    editor = add(doc(bulletList(nodeBuilder("A")), bulletList(nodeBuilder("B"))))
 
     const serializer = ListDOMSerializer.fromSchema(schema)
 
@@ -52,7 +52,7 @@ describe("ListDOMSerializer", () => {
   })
 
   it("can serialize list nodes into <ol>", () => {
-    editor = add(doc(orderedList(p("A")), orderedList(p("B"))))
+    editor = add(doc(orderedList(nodeBuilder("A")), orderedList(nodeBuilder("B"))))
 
     const serializer = ListDOMSerializer.fromSchema(schema)
 
@@ -88,15 +88,15 @@ describe("ListDOMSerializer", () => {
   it("can serialize list nodes with different types into a single <ul>", () => {
     editor = add(
       doc(
-        bulletList(p("A")),
-        taskList(p("B")),
-        toggleList(p("C")),
+        bulletList(nodeBuilder("A")),
+        taskList(nodeBuilder("B")),
+        toggleList(nodeBuilder("C")),
 
-        orderedList(p("D")),
+        orderedList(nodeBuilder("D")),
 
-        bulletList(p("D")),
-        taskList(p("E")),
-        toggleList(p("D"))
+        bulletList(nodeBuilder("D")),
+        taskList(nodeBuilder("E")),
+        toggleList(nodeBuilder("D"))
       )
     )
 
@@ -179,8 +179,8 @@ describe("ListDOMSerializer", () => {
   it("can serialize nested list node", () => {
     editor = add(
       doc(
-        bulletList(p("A"), orderedList(p("B")), orderedList(p("C"))),
-        bulletList(p("D"), orderedList(p("E")), orderedList(p("F")))
+        bulletList(nodeBuilder("A"), orderedList(nodeBuilder("B")), orderedList(nodeBuilder("C"))),
+        bulletList(nodeBuilder("D"), orderedList(nodeBuilder("E")), orderedList(nodeBuilder("F")))
       )
     )
 
@@ -256,7 +256,7 @@ describe("ListDOMSerializer", () => {
 })
 
 describe("normalizeTaskListElements", () => {
-  const { add, doc, p, bulletList, checkedTaskList, uncheckedTaskList, schema } = setupTestingEditor()
+  const { add, doc, p: nodeBuilder, bulletList, checkedTaskList, uncheckedTaskList, schema } = setupTestingEditor()
 
   const serializer = new DOMSerializer(
     {
@@ -267,7 +267,12 @@ describe("normalizeTaskListElements", () => {
   )
 
   it("can move the checkbox into the first paragraph", () => {
-    const editor = add(doc(checkedTaskList(p("A"), p("B")), uncheckedTaskList(p("C"), bulletList(p("D")))))
+    const editor = add(
+      doc(
+        checkedTaskList(nodeBuilder("A"), nodeBuilder("B")),
+        uncheckedTaskList(nodeBuilder("C"), bulletList(nodeBuilder("D")))
+      )
+    )
 
     const serialized = normalizeTaskListElements(serializer.serializeFragment(editor.state.doc.content))
 

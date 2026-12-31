@@ -1,4 +1,4 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import { schemeOf } from "../internal/url.ts"
 import { Fragment } from "./fragment.ts"
@@ -103,7 +103,7 @@ const at = (found: DisallowedUrl, prefix: ReadonlyArray<string | number>): Disal
 const findInNode = (policy: DocumentUrlPolicy, node: Node<any, any>): Option.Option<DisallowedUrl> =>
   refused(policy, node).pipe(
     Option.orElse(() =>
-      Arr.findFirst(node.marks, (mark: Mark<any, any>, index) =>
+      Array.findFirst(node.marks, (mark: Mark<any, any>, index) =>
         Option.map(refused(policy, mark), (found) => at(found, ["marks", index]))
       )
     ),
@@ -111,7 +111,7 @@ const findInNode = (policy: DocumentUrlPolicy, node: Node<any, any>): Option.Opt
   )
 
 const findInFragment = (policy: DocumentUrlPolicy, fragment: Fragment<any, any>): Option.Option<DisallowedUrl> =>
-  Arr.findFirst(fragment.content, (child: Node<any, any>, index) =>
+  Array.findFirst(fragment.content, (child: Node<any, any>, index) =>
     Option.map(findInNode(policy, child), (found) => at(found, [index]))
   )
 
@@ -125,7 +125,7 @@ export const findDisallowedUrl = (policy: DocumentUrlPolicy, node: Node<any, any
   policy.enabled ? findInNode(policy, node) : Option.none()
 
 const keepMarks = (policy: DocumentUrlPolicy, marks: ReadonlyArray<Mark<any, any>>): ReadonlyArray<Mark<any, any>> => {
-  const kept = Arr.filter(marks, (mark) => Option.isNone(refused(policy, mark)))
+  const kept = Array.filter(marks, (mark) => Option.isNone(refused(policy, mark)))
   return kept.length === marks.length ? marks : kept
 }
 

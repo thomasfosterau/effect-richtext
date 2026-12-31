@@ -5,20 +5,20 @@ import type { Node } from "@thomasfosterau/effect-richtext/Model"
 import { doc, em, h1, h2, p, strong } from "@thomasfosterau/effect-richtext/TestBuilder"
 import { diffChange } from "../../src/changeset/changeset.ts"
 
-const docChange = (a: Node<any>, b: Node<any>): Change<number> => ({
+const docChange = (left: Node<any>, right: Node<any>): Change<number> => ({
   fromA: 0,
-  toA: a.content.size,
+  toA: left.content.size,
   fromB: 0,
-  toB: b.content.size,
-  deleted: [{ length: a.content.size, data: 0 }],
-  inserted: [{ length: b.content.size, data: 0 }]
+  toB: right.content.size,
+  deleted: [{ length: left.content.size, data: 0 }],
+  inserted: [{ length: right.content.size, data: 0 }]
 })
 
 const ranges = (changes: ReadonlyArray<Change<number>>) =>
   changes.map(({ fromA, fromB, toA, toB }) => [fromA, toA, fromB, toB])
 
-const testDiff = (a: Node<any>, b: Node<any>, ...expected: ReadonlyArray<ReadonlyArray<number>>) =>
-  assert.deepStrictEqual<unknown>(ranges(diffChange(a, b, docChange(a, b))), expected)
+const testDiff = (firstNode: Node<any>, secondNode: Node<any>, ...expected: ReadonlyArray<ReadonlyArray<number>>) =>
+  assert.deepStrictEqual<unknown>(ranges(diffChange(firstNode, secondNode, docChange(firstNode, secondNode))), expected)
 
 describe("diffChange", () => {
   it("returns an empty diff for identical documents", () => testDiff(doc(p("foo"), p("bar")), doc(p("foo"), p("bar"))))
@@ -99,11 +99,16 @@ describe("diffChange", () => {
   })
 
   it("allows configuring max size", () => {
-    const a = p("x".repeat(750) + "a".repeat(1000) + "x".repeat(750))
-    const b = p("y".repeat(750) + "a".repeat(1000) + "y".repeat(750))
-    assert.deepStrictEqual(ranges(diffChange(a, b, docChange(a, b), undefined, 5000)), [
-      [0, 750, 0, 750],
-      [1750, 2500, 1750, 2500]
-    ])
+    const firstTaggedNode = p("x".repeat(750) + "a".repeat(1000) + "x".repeat(750))
+    const secondTaggedNode = p("y".repeat(750) + "a".repeat(1000) + "y".repeat(750))
+    assert.deepStrictEqual(
+      ranges(
+        diffChange(firstTaggedNode, secondTaggedNode, docChange(firstTaggedNode, secondTaggedNode), undefined, 5000)
+      ),
+      [
+        [0, 750, 0, 750],
+        [1750, 2500, 1750, 2500]
+      ]
+    )
   })
 })

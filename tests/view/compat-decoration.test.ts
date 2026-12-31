@@ -3,12 +3,12 @@
 // ../utils/ist.ts, ./view.js -> ./compat-view.ts, mocha describe/it ->
 // @effect/vitest; type-only imports marked as such) and dprint formatting
 import { assert, describe, it } from "@effect/vitest"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Order from "effect/Order"
 import * as Predicate from "effect/Predicate"
-import * as EffectSchema from "effect/Schema"
+import * as Schema from "effect/Schema"
 import type { Node } from "@thomasfosterau/effect-richtext/compat/model"
-import { Fragment, NodeRange, Schema, Slice } from "@thomasfosterau/effect-richtext/compat/model"
+import { Fragment, NodeRange, Schema as CompatSchema, Slice } from "@thomasfosterau/effect-richtext/compat/model"
 import { blockquote, builders, doc, h1, li, p, schema, ul } from "@thomasfosterau/effect-richtext/compat/test-builder"
 import {
   liftTarget,
@@ -23,7 +23,7 @@ import { instanceOf, present } from "../utils/present.ts"
 
 const widget = document.createElement("button")
 
-const encodeStrings = EffectSchema.encodeSync(EffectSchema.fromJsonString(EffectSchema.Array(EffectSchema.String)))
+const encodeStrings = Schema.encodeSync(Schema.fromJsonString(Schema.Array(Schema.String)))
 
 type DecoSpec =
   | Decoration
@@ -38,15 +38,16 @@ type DecoSpec =
       inclusiveEnd?: boolean
     }
 
-function make(d: DecoSpec) {
-  if (d instanceof Decoration) return d
-  if ("pos" in d) return Decoration.widget(d.pos, widget, d)
-  if (d.node) return Decoration.node(d.from, d.to, d.attrs || {}, d)
-  return Decoration.inline(d.from, d.to, d.attrs || {}, d)
+function make(decoSpec: DecoSpec) {
+  if (decoSpec instanceof Decoration) return decoSpec
+  if ("pos" in decoSpec) return Decoration.widget(decoSpec.pos, widget, decoSpec)
+  if (decoSpec.node) return Decoration.node(decoSpec.from, decoSpec.to, decoSpec.attrs || {}, decoSpec)
+  return Decoration.inline(decoSpec.from, decoSpec.to, decoSpec.attrs || {}, decoSpec)
 }
 
-const isNotTransform = (d: DecoSpec | ((tr: Transform) => Transform)): d is DecoSpec => !Predicate.isFunction(d)
-const isSpec = (d: DecoSpec | DecoSpec[]): d is DecoSpec => !Array.isArray(d)
+const isNotTransform = (data: DecoSpec | ((tr: Transform) => Transform)): data is DecoSpec =>
+  !Predicate.isFunction(data)
+const isSpec = (data: DecoSpec | DecoSpec[]): data is DecoSpec => !globalThis.Array.isArray(data)
 
 function build(doc: Node, ...decorations: DecoSpec[]) {
   return DecorationSet.create(doc, decorations.map(make))
@@ -54,8 +55,8 @@ function build(doc: Node, ...decorations: DecoSpec[]) {
 
 function str(set: DecorationSet): string {
   if (!set) return "[]"
-  const locals = set.local.map((d) => d.from + "-" + d.to)
-  const children = Arr.chunksOf(set.children, 3).map(
+  const locals = set.local.map((decoration) => decoration.from + "-" + decoration.to)
+  const children = Array.chunksOf(set.children, 3).map(
     ([start, , child]) => (Predicate.isNumber(start) ? start : "?") + ": " + str(instanceOf(DecorationSet, child))
   )
   return "[" + locals.concat(children).join(", ") + "]"
@@ -67,32 +68,37 @@ function findStr(set: DecorationSet) {
     "[" +
     set
       .find()
-      .map((d) => `(${d.from},${d.to})`)
+      .map((decoration) => `(${decoration.from},${decoration.to})`)
       .join(", ") +
     "]"
   )
 }
 
 function arrayStr(arr: readonly any[]) {
-  return arr.map((d) => d.from + "-" + d.to).join(", ")
+  return arr.map((data) => data.from + "-" + data.to).join(", ")
 }
 
 function buildMap(doc: Node, ...decorations: (DecoSpec | ((tr: Transform) => Transform))[]) {
-  const f = decorations.pop()
-  if (!Predicate.isFunction(f)) return assert.fail("expected a transform function last")
+  const popResult = decorations.pop()
+  if (!Predicate.isFunction(popResult)) return assert.fail("expected a transform function last")
   const oldSet = build(doc, ...decorations.filter(isNotTransform))
-  const tr = f(new Transform(doc))
+  const tr = popResult(new Transform(doc))
   return { set: oldSet.map(tr.mapping, tr.doc), oldSet }
 }
 
 function buildAdd(doc: Node, ...decorations: (DecoSpec | DecoSpec[])[]) {
   const toAdd = present(decorations.pop())
-  return build(doc, ...decorations.filter(isSpec)).add(doc, Array.isArray(toAdd) ? toAdd.map(make) : [make(toAdd)])
+  return build(doc, ...decorations.filter(isSpec)).add(
+    doc,
+    globalThis.Array.isArray(toAdd) ? toAdd.map(make) : [make(toAdd)]
+  )
 }
 
 function buildRem(doc: Node, ...decorations: (DecoSpec | DecoSpec[])[]) {
   const toAdd = present(decorations.pop())
-  return build(doc, ...decorations.filter(isSpec)).remove(Array.isArray(toAdd) ? toAdd.map(make) : [make(toAdd)])
+  return build(doc, ...decorations.filter(isSpec)).remove(
+    globalThis.Array.isArray(toAdd) ? toAdd.map(make) : [make(toAdd)]
+  )
 }
 
 function setStr(doc: Node, set: DecorationSet) {
@@ -102,7 +108,7 @@ function setStr(doc: Node, set: DecorationSet) {
       const node = doc.nodeAt(from)
       return !node ? "X" : node.text || ""
     })
-    .filter((x) => x)
+    .filter((text) => text)
     .join("-")
 }
 
@@ -166,8 +172,8 @@ describe("DecorationSet", () => {
       )
       ist(
         set
-          .find(undefined, undefined, (x) => x.name == "Y")
-          .map((d) => d.spec.name)
+          .find(undefined, undefined, (item) => item.name == "Y")
+          .map((decoration) => decoration.spec.name)
           .join(),
         "Y"
       )
@@ -274,83 +280,83 @@ describe("DecorationSet", () => {
     })
 
     it("calls onRemove when dropping decorations", () => {
-      const d = doc(blockquote(p("hello"), p("abc")))
-      const set = build(d, { from: 3, to: 5, name: "a" }, { pos: 10, name: "b" })
-      const tr = new Transform(d).delete(2, 6),
+      const docResult = doc(blockquote(p("hello"), p("abc")))
+      const set = build(docResult, { from: 3, to: 5, name: "a" }, { pos: 10, name: "b" })
+      const tr = new Transform(docResult).delete(2, 6),
         dropped: string[] = []
-      set.map(tr.mapping, tr.doc, { onRemove: (o) => dropped.push(o.name) })
+      set.map(tr.mapping, tr.doc, { onRemove: (options) => dropped.push(options.name) })
       ist(encodeStrings(dropped), '["a"]')
-      const tr2 = new Transform(d).delete(0, d.content.size),
+      const tr2 = new Transform(docResult).delete(0, docResult.content.size),
         dropped2: string[] = []
-      set.map(tr2.mapping, tr2.doc, { onRemove: (o) => dropped2.push(o.name) })
-      ist(encodeStrings(Arr.sort(dropped2, Order.String)), '["a","b"]')
+      set.map(tr2.mapping, tr2.doc, { onRemove: (options) => dropped2.push(options.name) })
+      ist(encodeStrings(Array.sort(dropped2, Order.String)), '["a","b"]')
     })
 
     it("respects the side option on widgets", () => {
-      const d = doc(p("foo"))
-      const set = build(d, { pos: 3, side: -1, name: "a" }, { pos: 3, name: "b" })
-      const tr = new Transform(d).replaceWith(3, 3, schema.text("ay"))
-      const result = Arr.sort(
+      const docResult = doc(p("foo"))
+      const set = build(docResult, { pos: 3, side: -1, name: "a" }, { pos: 3, name: "b" })
+      const tr = new Transform(docResult).replaceWith(3, 3, schema.text("ay"))
+      const result = Array.sort(
         set
           .map(tr.mapping, tr.doc)
           .find()
-          .map((d) => d.from + "-" + d.spec.name),
+          .map((decoration) => decoration.from + "-" + decoration.spec.name),
         Order.String
       ).join(", ")
       ist(result, "3-a, 5-b")
     })
 
     it("doesn't doubly map decorations nested in multiple nodes", () => {
-      const d = doc(h1("u"), blockquote(p()))
-      const set = build(d, { pos: 5 })
-      const tr = new Transform(d).replaceWith(0, 3, schema.node("heading", { level: 1 }))
+      const docResult = doc(h1("u"), blockquote(p()))
+      const set = build(docResult, { pos: 5 })
+      const tr = new Transform(docResult).replaceWith(0, 3, schema.node("heading", { level: 1 }))
       ist(
         set
           .map(tr.mapping, tr.doc)
           .find()
-          .map((d) => d.from)
+          .map((decoration) => decoration.from)
           .join(),
         "4"
       )
     })
 
     it("rebuilds subtrees correctly at an offset", () => {
-      const d = doc(p("foobar"), ul(li(p("abc")), li(p("b"))))
-      const set = build(d, { pos: 18 })
-      const tr = new Transform(d).join(16)
+      const docResult = doc(p("foobar"), ul(li(p("abc")), li(p("b"))))
+      const set = build(docResult, { pos: 18 })
+      const tr = new Transform(docResult).join(16)
       ist(
         set
           .map(tr.mapping, tr.doc)
           .find()
-          .map((d) => d.from)
+          .map((decoration) => decoration.from)
           .join(),
         "16"
       )
     })
 
     it("properly maps decorations after deleted siblings", () => {
-      const d = doc(
+      const docResult = doc(
         blockquote(blockquote(blockquote(p()), blockquote(p())), blockquote(blockquote(p()), blockquote(p())))
       )
-      const set = build(d, { pos: 14 })
-      const tr = new Transform(d).delete(2, 6).delete(8, 12)
+      const set = build(docResult, { pos: 14 })
+      const tr = new Transform(docResult).delete(2, 6).delete(8, 12)
       ist(set.map(tr.mapping, tr.doc).find().length, 0)
     })
 
     it("can map the content of nodes that moved in the same transaction", () => {
-      const d = doc(ul(li(p("a"))), p("bc"))
-      const set = build(d, { from: 8, to: 10 })
-      const tr = new Transform(d).step(new ReplaceAroundStep(0, 7, 2, 5, Slice.empty, 0, true))
+      const docResult = doc(ul(li(p("a"))), p("bc"))
+      const set = build(docResult, { from: 8, to: 10 })
+      const tr = new Transform(docResult).step(new ReplaceAroundStep(0, 7, 2, 5, Slice.empty, 0, true))
       const mapped = set.map(tr.mapping, tr.doc).find()[0]
       ist(mapped.from, 4)
       ist(mapped.to, 6)
     })
 
     it("can handle nodes moving up multiple levels", () => {
-      const d = doc(ul(li(p())))
-      const set = build(d, { node: true, from: 2, to: 4 })
-      const range = new NodeRange(d.resolve(2), d.resolve(4), 2)
-      const tr = new Transform(d).lift(range, present(liftTarget(range)))
+      const docResult = doc(ul(li(p())))
+      const set = build(docResult, { node: true, from: 2, to: 4 })
+      const range = new NodeRange(docResult.resolve(2), docResult.resolve(4), 2)
+      const tr = new Transform(docResult).lift(range, present(liftTarget(range)))
       const mapped = set.map(tr.mapping, tr.doc).find()
       ist(mapped.length, 1)
       ist(mapped[0].from, 0)
@@ -360,7 +366,7 @@ describe("DecorationSet", () => {
     it("maps inline decorations through ranges with > 3 elements", () => {
       // We start with a doc with one inline "word" node per word, some of which
       // contain inline decorations
-      const mySchema = new Schema({
+      const mySchema = new CompatSchema({
         nodes: schema.spec.nodes.append({
           word: {
             inline: true,
@@ -372,29 +378,31 @@ describe("DecorationSet", () => {
         }),
         marks: schema.spec.marks
       })
-      const b = builders(mySchema)
-      const di = b.doc(
-        b.blockquote(
-          b.paragraph(
-            b.word("<start>Aaa "),
-            b.word("aaa "),
-            b.word("aaaa "),
-            b.word("aaaaaaaa "),
-            b.word("aa "),
-            b.word("<s1>xxx<e1>a "),
-            b.word("aaaaaaa "),
-            b.word("a "),
-            b.word("aaaaaaa "),
-            b.word("aaaaa "),
-            b.word("<s2>xxx<e2>a "),
-            b.word("aaaa<end>")
+      const buildersResult = builders(mySchema)
+      const di = buildersResult.doc(
+        buildersResult.blockquote(
+          buildersResult.paragraph(
+            buildersResult.word("<start>Aaa "),
+            buildersResult.word("aaa "),
+            buildersResult.word("aaaa "),
+            buildersResult.word("aaaaaaaa "),
+            buildersResult.word("aa "),
+            buildersResult.word("<s1>xxx<e1>a "),
+            buildersResult.word("aaaaaaa "),
+            buildersResult.word("a "),
+            buildersResult.word("aaaaaaa "),
+            buildersResult.word("aaaaa "),
+            buildersResult.word("<s2>xxx<e2>a "),
+            buildersResult.word("aaaa<end>")
           )
         )
       )
 
       // We're going to transform it to this doc, i.e. replace word nodes with just text content
-      const df = b.doc(
-        b.blockquote(b.paragraph("Aaa aaa aaaa aaaaaaaa aa <s1>xxx<e1>a aaaaaaa a aaaaaaa aaaaa <s2>xxx<e2>a aaaa"))
+      const df = buildersResult.doc(
+        buildersResult.blockquote(
+          buildersResult.paragraph("Aaa aaa aaaa aaaaaaaa aa <s1>xxx<e1>a aaaaaaa a aaaaaaa aaaaa <s2>xxx<e2>a aaaa")
+        )
       )
 
       // We want inline decorations to be preserved, so we'll use a custom step that allows this
@@ -422,7 +430,7 @@ describe("DecorationSet", () => {
           }
         })
       ranges.push(di.tag.end, 1, 0) // Remove closing token of last word
-      const slice = new Slice(Fragment.from(b.paragraph(di.textContent)), 0, 0)
+      const slice = new Slice(Fragment.from(buildersResult.paragraph(di.textContent)), 0, 0)
       const tr = new Transform(di).step(new MyStep(di.tag.start - 2, di.tag.end + 2, slice, false, ranges))
 
       const startSet = build(di, { from: di.tag.s1, to: di.tag.e1 }, { from: di.tag.s2, to: di.tag.e2 })
@@ -451,32 +459,32 @@ describe("DecorationSet", () => {
     it("correctly offsets a deep structure", () => {
       // a structure like a 5 rows 2 cols table
       const row = blockquote(blockquote(p("1111")), blockquote(p("2222")))
-      const d = doc(blockquote(row, row, row, row, row))
+      const docResult = doc(blockquote(row, row, row, row, row))
       const decorations: DecoSpec[] = []
-      let i = 0
-      const tr = new Transform(d)
-      d.descendants((node, pos) => {
+      let index = 0
+      const tr = new Transform(docResult)
+      docResult.descendants((node, pos) => {
         if (node.type.name === "paragraph") {
-          if (i++ % 2 === 0) {
+          if (index++ % 2 === 0) {
             decorations.push({ pos: pos + 1 })
           } else {
             tr.replaceWith(tr.mapping.map(pos), tr.mapping.map(pos + node.nodeSize, -1), p())
           }
         }
       })
-      const oldSet = build(d, ...decorations),
+      const oldSet = build(docResult, ...decorations),
         set = oldSet.map(tr.mapping, tr.doc)
 
-      ist(setStr(tr.doc, set), setStr(d, oldSet))
+      ist(setStr(tr.doc, set), setStr(docResult, oldSet))
     })
 
     it("doesn't get confused by composite changes", () => {
-      const d = doc(p("x"), p("a"), p("x"), blockquote(p("<a>b<b>")), p("x"))
-      const tr = new Transform(d).delete(14, 17).delete(6, 9).delete(0, 3)
-      const deco = DecorationSet.create(d, [Decoration.inline(d.tag.a, d.tag.b, {})])
+      const docResult = doc(p("x"), p("a"), p("x"), blockquote(p("<a>b<b>")), p("x"))
+      const tr = new Transform(docResult).delete(14, 17).delete(6, 9).delete(0, 3)
+      const deco = DecorationSet.create(docResult, [Decoration.inline(docResult.tag.a, docResult.tag.b, {})])
       const changed = deco.map(tr.mapping, tr.doc)
       ist(
-        changed.find().map((d) => d.from + "-" + d.to),
+        changed.find().map((decoration) => decoration.from + "-" + decoration.to),
         "5-6"
       )
     })
@@ -517,8 +525,8 @@ describe("DecorationSet", () => {
 
   describe("remove", () => {
     it("can delete a decoration", () => {
-      const d = make({ pos: 2 })
-      ist(str(buildRem(doc(p("foo")), { pos: 1 }, d, d)), "[0: [0-0]]")
+      const decoration = make({ pos: 2 })
+      ist(str(buildRem(doc(p("foo")), { pos: 1 }, decoration, decoration)), "[0: [0-0]]")
     })
 
     it("can delete multiple decorations", () => {

@@ -3,8 +3,8 @@ import { describe, expect, it } from "@effect/vitest"
 import { nodeFromHTML, setupTestingEditor } from "./setup.ts"
 
 describe("createParseDomRules", () => {
-  const t = setupTestingEditor()
-  const schema = t.schema
+  const testingEditor = setupTestingEditor()
+  const schema = testingEditor.schema
 
   it("can parse bullet list HTML", () => {
     const html = /*html*/ `
@@ -15,7 +15,11 @@ describe("createParseDomRules", () => {
     `
     const node = nodeFromHTML(html, { schema })
 
-    expect(node.toJSON()).toEqual(t.doc(t.bulletList(t.p("A1")), t.bulletList(t.p("A2"))).toJSON())
+    expect(node.toJSON()).toEqual(
+      testingEditor
+        .doc(testingEditor.bulletList(testingEditor.p("A1")), testingEditor.bulletList(testingEditor.p("A2")))
+        .toJSON()
+    )
   })
 
   it("can parse nested list HTML", () => {
@@ -36,8 +40,15 @@ describe("createParseDomRules", () => {
     const node = nodeFromHTML(html, { schema })
 
     expect(node.toJSON()).toEqual(
-      t
-        .doc(t.bulletList(t.p("A1")), t.bulletList(t.p("A2"), t.orderedList(t.p("B1")), t.orderedList(t.p("B2"))))
+      testingEditor
+        .doc(
+          testingEditor.bulletList(testingEditor.p("A1")),
+          testingEditor.bulletList(
+            testingEditor.p("A2"),
+            testingEditor.orderedList(testingEditor.p("B1")),
+            testingEditor.orderedList(testingEditor.p("B2"))
+          )
+        )
         .toJSON()
     )
   })
@@ -61,14 +72,14 @@ describe("createParseDomRules", () => {
     const node = nodeFromHTML(html, { schema })
 
     expect(node.toJSON()).toEqual(
-      t
+      testingEditor
         .doc(
-          t.bulletList(t.p("A1")),
-          t.bulletList(t.p("A2")),
-          t.bulletList(
+          testingEditor.bulletList(testingEditor.p("A1")),
+          testingEditor.bulletList(testingEditor.p("A2")),
+          testingEditor.bulletList(
             //
-            t.orderedList(t.p("B1")),
-            t.orderedList(t.p("B2"))
+            testingEditor.orderedList(testingEditor.p("B1")),
+            testingEditor.orderedList(testingEditor.p("B2"))
           )
         )
         .toJSON()
@@ -82,7 +93,7 @@ describe("createParseDomRules", () => {
       </ul>
     `
     const node = nodeFromHTML(html, { schema })
-    expect(node.toJSON()).toEqual(t.doc(t.checkedTaskList(t.p("A1"))).toJSON())
+    expect(node.toJSON()).toEqual(testingEditor.doc(testingEditor.checkedTaskList(testingEditor.p("A1"))).toJSON())
   })
 
   it("can parse checkbox in label", () => {
@@ -92,7 +103,7 @@ describe("createParseDomRules", () => {
       </ul>
     `
     const node = nodeFromHTML(html, { schema })
-    expect(node.toJSON()).toEqual(t.doc(t.checkedTaskList(t.p("A1"))).toJSON())
+    expect(node.toJSON()).toEqual(testingEditor.doc(testingEditor.checkedTaskList(testingEditor.p("A1"))).toJSON())
   })
 
   it("can parse checkbox in span", () => {
@@ -102,19 +113,19 @@ describe("createParseDomRules", () => {
       </ul>
     `
     const node = nodeFromHTML(html, { schema })
-    expect(node.toJSON()).toEqual(t.doc(t.checkedTaskList(t.p("A1"))).toJSON())
+    expect(node.toJSON()).toEqual(testingEditor.doc(testingEditor.checkedTaskList(testingEditor.p("A1"))).toJSON())
   })
 
   it("can parse checkbox in paragraph", () => {
     const html = /*html*/ `<ul><li><p><input type="checkbox" checked disabled>A1</p></li></ul>`
     const node = nodeFromHTML(html, { schema })
-    expect(node.toJSON()).toEqual(t.doc(t.checkedTaskList(t.p("A1"))).toJSON())
+    expect(node.toJSON()).toEqual(testingEditor.doc(testingEditor.checkedTaskList(testingEditor.p("A1"))).toJSON())
   })
 
   it("can parse checkbox after a newline", () => {
     const html = /*html*/ `<ul><li><p>\n<input type="checkbox" checked disabled>A1</p></li></ul>`
     const node = nodeFromHTML(html, { schema })
-    expect(node.toJSON()).toEqual(t.doc(t.checkedTaskList(t.p("A1"))).toJSON())
+    expect(node.toJSON()).toEqual(testingEditor.doc(testingEditor.checkedTaskList(testingEditor.p("A1"))).toJSON())
   })
 
   it("can parse checkbox in span and label", () => {
@@ -124,7 +135,7 @@ describe("createParseDomRules", () => {
       </ul>
     `
     const node = nodeFromHTML(html, { schema })
-    expect(node.toJSON()).toEqual(t.doc(t.checkedTaskList(t.p("A1"))).toJSON())
+    expect(node.toJSON()).toEqual(testingEditor.doc(testingEditor.checkedTaskList(testingEditor.p("A1"))).toJSON())
   })
 
   it("can parse TODO copied from Notion", () => {
@@ -137,7 +148,12 @@ describe("createParseDomRules", () => {
     `
     const node = nodeFromHTML(html, { schema })
     expect(node.toJSON()).toEqual(
-      t.doc(t.uncheckedTaskList(t.p("Unchecked")), t.checkedTaskList(t.p("Checked"))).toJSON()
+      testingEditor
+        .doc(
+          testingEditor.uncheckedTaskList(testingEditor.p("Unchecked")),
+          testingEditor.checkedTaskList(testingEditor.p("Checked"))
+        )
+        .toJSON()
     )
   })
 })

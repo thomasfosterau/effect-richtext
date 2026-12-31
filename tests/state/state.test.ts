@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
 import * as Schema from "effect/Schema"
-import * as Str from "effect/String"
+import * as String from "effect/String"
 import type { AnySchema } from "@thomasfosterau/effect-richtext/Model"
 import {
   type Command,
@@ -164,7 +164,7 @@ describe("State", () => {
 
   it("supports JSON.stringify toJSON arguments", () => {
     const someObject = { someKey: EditorState.createUnsafe({ schema }) }
-    ist(Str.isNonEmpty(JSON.stringify(someObject)))
+    ist(String.isNonEmpty(JSON.stringify(someObject)))
   })
 })
 
@@ -207,11 +207,13 @@ const stepCountPlugin = new Plugin({
     init: () =>
       Effect.gen(function* () {
         yield* Counter
+
         return 0
       }),
     apply: (_tr: Transaction, value: number) =>
       Effect.gen(function* () {
         const counter = yield* Counter
+
         return value + counter.step
       })
   }
@@ -235,11 +237,11 @@ const strictPlugin = new Plugin({
 // Effect, then continue from that hook: none runs twice.
 const onceHooks = (calls: Array<string>) => {
   const sync = new Plugin({
-    state: { init: () => 0, apply: (_tr, v: number) => (calls.push("sync"), v + 1) },
+    state: { init: () => 0, apply: (_tr, value: number) => (calls.push("sync"), value + 1) },
     filterTransaction: () => (calls.push("filter"), true)
   })
   const lazy = new Plugin({
-    state: { init: () => 0, apply: (_tr, v: number) => (calls.push("lazy"), Effect.succeed(v + 1)) }
+    state: { init: () => 0, apply: (_tr, value: number) => (calls.push("lazy"), Effect.succeed(value + 1)) }
   })
   const append = new Plugin({
     appendTransaction: (trs, _old, state) => {
@@ -274,11 +276,11 @@ describe("EditorState (Effect API)", () => {
   // Effect, then continue from that hook: none runs twice.
   it("runs each init hook once when a later one returns an Effect", () => {
     const calls: Array<string> = []
-    const sync = new Plugin({ state: { init: () => (calls.push("sync"), 1), apply: (_tr, v: number) => v } })
+    const sync = new Plugin({ state: { init: () => (calls.push("sync"), 1), apply: (_tr, value: number) => value } })
     const lazy = new Plugin({
-      state: { init: () => (calls.push("lazy"), Effect.succeed(2)), apply: (_tr, v: number) => v }
+      state: { init: () => (calls.push("lazy"), Effect.succeed(2)), apply: (_tr, value: number) => value }
     })
-    const after = new Plugin({ state: { init: () => (calls.push("after"), 3), apply: (_tr, v: number) => v } })
+    const after = new Plugin({ state: { init: () => (calls.push("after"), 3), apply: (_tr, value: number) => value } })
     const state = EditorState.createUnsafe({ schema, plugins: [sync, lazy, after] })
     ist(calls.join(), "sync,lazy,after")
     ist([sync, lazy, after].map((pl) => getSome(pl.getState(state))).join(), "1,2,3")
@@ -287,11 +289,13 @@ describe("EditorState (Effect API)", () => {
   it.effect("runs each init hook once through the Effect API too", () =>
     Effect.gen(function* () {
       const calls: Array<string> = []
-      const sync = new Plugin({ state: { init: () => (calls.push("sync"), 1), apply: (_tr, v: number) => v } })
+      const sync = new Plugin({ state: { init: () => (calls.push("sync"), 1), apply: (_tr, value: number) => value } })
       const lazy = new Plugin({
-        state: { init: () => (calls.push("lazy"), Effect.succeed(2)), apply: (_tr, v: number) => v }
+        state: { init: () => (calls.push("lazy"), Effect.succeed(2)), apply: (_tr, value: number) => value }
       })
-      const after = new Plugin({ state: { init: () => (calls.push("after"), 3), apply: (_tr, v: number) => v } })
+      const after = new Plugin({
+        state: { init: () => (calls.push("after"), 3), apply: (_tr, value: number) => value }
+      })
       const state = yield* EditorState.create({ schema, plugins: [sync, lazy, after] })
       ist(calls.join(), "sync,lazy,after")
       ist(getSome(lazy.getState(state)), 2)
@@ -348,7 +352,7 @@ describe("EditorState (Effect API)", () => {
       assert.strictEqual(err._tag, "Rejected")
       ist.throws(
         () => state.applyUnsafe(state.tr.setMeta("reject", true)),
-        (e) => e instanceof Rejected
+        (entry) => entry instanceof Rejected
       )
     })
   )
@@ -414,6 +418,7 @@ const insertX: Command = (state, dispatch) =>
   Effect.gen(function* () {
     if (!state.selection.empty) return false
     if (dispatch) yield* dispatch(state.tr.insertTextUnsafe("x"))
+
     return true
   })
 
@@ -434,7 +439,8 @@ describe("Command", () => {
     const insertStep: Command<AnySchema, never, Counter> = (state, dispatch) =>
       Effect.gen(function* () {
         const { step } = yield* Counter
-        if (dispatch) yield* dispatch(state.tr.insertTextUnsafe(String(step)))
+        if (dispatch) yield* dispatch(state.tr.insertTextUnsafe(globalThis.String(step)))
+
         return true
       })
     return Effect.gen(function* () {

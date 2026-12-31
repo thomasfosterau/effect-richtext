@@ -1,5 +1,5 @@
 // Ported from prosemirror-model/test/test-resolve.ts (MIT, Marijn Haverbeke and others)
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Predicate from "effect/Predicate"
 import { assert, describe, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
@@ -34,17 +34,17 @@ describe("Node", () => {
         [_doc, 12, _blk.node, null]
       ]
 
-      Arr.range(0, testDoc.content.size).forEach((pos) => {
+      Array.range(0, testDoc.content.size).forEach((pos) => {
         const $pos = testDoc.resolveUnsafe(pos),
           exp = expected[pos]
         ist($pos.depth, exp.length - 4)
-        Array.from({ length: exp.length - 3 }, (_, i) => i).forEach((i) => {
-          ist($pos.node(i).eq(exp[i].node))
-          ist($pos.start(i), exp[i].start)
-          ist($pos.end(i), exp[i].end)
-          if (i) {
-            ist($pos.beforeUnsafe(i), exp[i].start - 1)
-            ist($pos.afterUnsafe(i), exp[i].end + 1)
+        globalThis.Array.from({ length: exp.length - 3 }, (_, index) => index).forEach((index) => {
+          ist($pos.node(index).eq(exp[index].node))
+          ist($pos.start(index), exp[index].start)
+          ist($pos.end(index), exp[index].end)
+          if (index) {
+            ist($pos.beforeUnsafe(index), exp[index].start - 1)
+            ist($pos.afterUnsafe(index), exp[index].end + 1)
           }
         })
         ist($pos.parentOffset, exp[exp.length - 3])
@@ -58,8 +58,8 @@ describe("Node", () => {
     })
 
     it("has a working posAtIndex method", () => {
-      const d = doc(blockquote(p("one"), blockquote(p("two ", em("three")), p("four"))))
-      const pThree = d.resolveUnsafe(12) // Start of em("three")
+      const taggedNode = doc(blockquote(p("one"), blockquote(p("two ", em("three")), p("four"))))
+      const pThree = taggedNode.resolveUnsafe(12) // Start of em("three")
       ist(pThree.posAtIndex(0), 8)
       ist(pThree.posAtIndex(1), 12)
       ist(pThree.posAtIndex(2), 17)

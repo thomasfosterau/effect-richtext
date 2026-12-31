@@ -1,5 +1,5 @@
 // Ported from prosemirror-transform/test/test-mapping.ts (MIT, Marijn Haverbeke and others)
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { describe, it } from "@effect/vitest"
 import * as Option from "effect/Option"
 import { Mapping, StepMap } from "@thomasfosterau/effect-richtext/Transform"
@@ -15,12 +15,12 @@ function testMapping(mapping: Mapping, ...cases: Array<[number, number, number?,
 }
 
 function testDel(mapping: Mapping, pos: number, side: number, flags: string) {
-  const r = mapping.mapResult(pos, side)
+  const mapResult = mapping.mapResult(pos, side)
   let found = ""
-  if (r.deleted) found += "d"
-  if (r.deletedBefore) found += "b"
-  if (r.deletedAfter) found += "a"
-  if (r.deletedAcross) found += "x"
+  if (mapResult.deleted) found += "d"
+  if (mapResult.deletedBefore) found += "b"
+  if (mapResult.deletedAfter) found += "a"
+  if (mapResult.deletedAcross) found += "x"
   ist(found, flags)
 }
 
@@ -28,7 +28,7 @@ function mk(...args: Array<Array<number> | { [from: number]: number }>) {
   const mapping = new Mapping()
   args.forEach((arg) => {
     if (Array.isArray(arg)) mapping.appendMap(new StepMap(arg))
-    else Rec.toEntries(arg).forEach(([from, to]) => mapping.setMirror(+from, to))
+    else Record.toEntries(arg).forEach(([from, to]) => mapping.setMirror(+from, to))
   })
   return mapping
 }
@@ -95,10 +95,10 @@ describe("Mapping", () => {
   })
 
   it("exposes mirrors as options", () => {
-    const m = mk([2, 4, 0], [2, 0, 4], { 0: 1 })
-    ist(getSome(m.getMirror(0)), 1)
-    ist(getSome(m.getMirror(1)), 0)
-    ist(Option.isNone(m.getMirror(2)))
+    const mapping = mk([2, 4, 0], [2, 0, 4], { 0: 1 })
+    ist(getSome(mapping.getMirror(0)), 1)
+    ist(getSome(mapping.getMirror(1)), 0)
+    ist(Option.isNone(mapping.getMirror(2)))
   })
 
   it("can create offset maps", () => {

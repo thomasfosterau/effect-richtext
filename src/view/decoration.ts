@@ -4,28 +4,28 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import type * as Order from "effect/Order"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import type { Fragment, Mark, Node } from "../Model.ts"
 import type { EditorState } from "../State.ts"
 import type { Mappable, Mapping } from "../Transform.ts"
 import type { DOMNode } from "./dom.ts"
 import type { EditorView } from "./view.ts"
 
-function compareObjs(a: Readonly<Record<string, unknown>>, b: Readonly<Record<string, unknown>>) {
-  if (a == b) return true
-  return Rec.keys(a).every((p) => a[p] === b[p]) && Rec.keys(b).every((p) => p in a)
+function compareObjs(left: Readonly<Record<string, unknown>>, right: Readonly<Record<string, unknown>>) {
+  if (left == right) return true
+  return Record.keys(left).every((key) => left[key] === right[key]) && Record.keys(right).every((key) => key in left)
 }
 
 // Calls `f` with the start index of each `[from, to, set]` triple in a
 // decoration set's `children`.
 // A plain loop, stepping by three: a callback over every entry made the
 // mapped-decorations benchmark slower.
-function forEachChild(children: ReadonlyArray<number | DecorationSet>, f: (i: number) => void): void {
+function forEachChild(children: ReadonlyArray<number | DecorationSet>, transform: (i: number) => void): void {
   // oxlint-disable-next-line effect/imperative-loops
-  for (let i = 0; i < children.length; i += 3) f(i)
+  for (let index = 0; index < children.length; index += 3) transform(index)
 }
 
 // Walks a fragment's children in increasing offset order, so validating
@@ -466,17 +466,23 @@ export class DecorationSet implements DecorationSource {
         result.push(span.copy(span.from + offset, span.to + offset))
       }
     })
-    forEachChild(this.children, (i) => {
-      if (posAt(this.children, i) < end && posAt(this.children, i + 1) > start) {
-        const childOff = posAt(this.children, i) + 1
-        setAt(this.children, i + 2).findInner(start - childOff, end - childOff, result, offset + childOff, predicate)
+    forEachChild(this.children, (index) => {
+      if (posAt(this.children, index) < end && posAt(this.children, index + 1) > start) {
+        const childOff = posAt(this.children, index) + 1
+        setAt(this.children, index + 2).findInner(
+          start - childOff,
+          end - childOff,
+          result,
+          offset + childOff,
+          predicate
+        )
       }
     })
   }
 
   /** Map the set of decorations in response to a change in the document. */
   map(mapping: Mapping, doc: Node<any, any>, options?: DecorationMapOptions): DecorationSet {
-    if (this == empty || Arr.isReadonlyArrayEmpty(mapping.maps)) return this
+    if (this == empty || Array.isReadonlyArrayEmpty(mapping.maps)) return this
     return this.mapInner(mapping, doc, 0, 0, options || noSpec)
   }
 
@@ -501,7 +507,7 @@ export class DecorationSet implements DecorationSource {
     if (this.children.length) {
       return mapChildren(this.children, newLocal, mapping, node, offset, oldOffset, options)
     } else {
-      return newLocal.length ? new DecorationSet(Arr.sort(newLocal, byPos), none) : empty
+      return newLocal.length ? new DecorationSet(Array.sort(newLocal, byPos), none) : empty
     }
   }
 
@@ -552,7 +558,7 @@ export class DecorationSet implements DecorationSource {
     const local = moved.filter((deco) => deco.type.valid(doc, deco, cur))
 
     return new DecorationSet(
-      local.length ? Arr.sort(this.local.concat(local), byPos) : this.local,
+      local.length ? Array.sort(this.local.concat(local), byPos) : this.local,
       copied ? children : this.children
     )
   }
@@ -562,14 +568,14 @@ export class DecorationSet implements DecorationSource {
    * the ones in the given array.
    */
   remove(decorations: Array<Decoration>): DecorationSet {
-    if (Arr.isReadonlyArrayEmpty(decorations) || this == empty) return this
+    if (Array.isReadonlyArrayEmpty(decorations) || this == empty) return this
     return this.removeInner(decorations.slice(), 0)
   }
 
   // Consumes `decorations`.
   private removeInner(decorations: Array<Decoration>, offset: number): DecorationSet {
     let changedChildren = false
-    const mappedChildren = Arr.chunksOf(this.children, 3).flatMap((triple): Array<number | DecorationSet> => {
+    const mappedChildren = Array.chunksOf(this.children, 3).flatMap((triple): Array<number | DecorationSet> => {
       const from = posAt(triple, 0) + offset,
         to = posAt(triple, 1) + offset
       // Take the decorations that fall inside this child.
@@ -595,17 +601,17 @@ export class DecorationSet implements DecorationSource {
     let child = empty,
       local = Option.none<Array<Decoration>>()
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < this.children.length; i += 3) {
-      if (posAt(this.children, i) >= offset) {
-        if (this.children[i] == offset) child = setAt(this.children, i + 2)
+    for (let index = 0; index < this.children.length; index += 3) {
+      if (posAt(this.children, index) >= offset) {
+        if (this.children[index] == offset) child = setAt(this.children, index + 2)
         break
       }
     }
     const start = offset + 1,
       end = start + node.content.size
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < this.local.length; i++) {
-      const dec = this.local[i]
+    for (let index = 0; index < this.local.length; index++) {
+      const dec = this.local[index]
       if (dec.from < end && dec.to > start && dec.type instanceof InlineType) {
         const from = Math.max(start, dec.from) - start,
           to = Math.min(end, dec.to) - start
@@ -616,7 +622,7 @@ export class DecorationSet implements DecorationSource {
       }
     }
     if (Option.isSome(local)) {
-      const localSet = new DecorationSet(Arr.sort(local.value, byPos), none)
+      const localSet = new DecorationSet(Array.sort(local.value, byPos), none)
       return child != empty ? new DecorationGroup([localSet, child]) : localSet
     }
     return child
@@ -632,9 +638,9 @@ export class DecorationSet implements DecorationSource {
     )
       return false
     return (
-      this.local.every((deco, i) => deco.eq(other.local[i])) &&
-      this.children.every((entry, i) =>
-        i % 3 === 2 ? setAt(this.children, i).eq(setAt(other.children, i)) : entry == other.children[i]
+      this.local.every((deco, index) => deco.eq(other.local[index])) &&
+      this.children.every((entry, index) =>
+        index % 3 === 2 ? setAt(this.children, index).eq(setAt(other.children, index)) : entry == other.children[index]
       )
     )
   }
@@ -657,8 +663,8 @@ export class DecorationSet implements DecorationSource {
   /** @internal */
   static removeOverlap = removeOverlap
 
-  forEachSet(f: (set: DecorationSet) => void): void {
-    f(this)
+  forEachSet(transform: (set: DecorationSet) => void): void {
+    transform(this)
   }
 }
 
@@ -689,7 +695,7 @@ export class DecorationGroup implements DecorationSource {
 
   eq(other: DecorationSource): boolean {
     if (!(other instanceof DecorationGroup) || other.members.length != this.members.length) return false
-    return this.members.every((member, i) => member.eq(other.members[i]))
+    return this.members.every((member, index) => member.eq(other.members[index]))
   }
 
   locals(node: Node<any, any>): ReadonlyArray<Decoration> {
@@ -705,40 +711,43 @@ export class DecorationGroup implements DecorationSource {
         sorted = false
       }
     })
-    return result.length ? removeOverlap(sorted ? result : Arr.sort(result, byPos)) : none
+    return result.length ? removeOverlap(sorted ? result : Array.sort(result, byPos)) : none
   }
 
   // Create a group for the given array of decoration sets, or return
   // a single set when possible.
   static from(members: ReadonlyArray<DecorationSource>): DecorationSource {
-    if (Arr.isReadonlyArrayEmpty(members)) return empty
+    if (Array.isReadonlyArrayEmpty(members)) return empty
     if (members.length == 1) return members[0]
     return new DecorationGroup(
-      members.every((m) => m instanceof DecorationSet)
+      members.every((member) => member instanceof DecorationSet)
         ? members
         : members.reduce<Array<DecorationSet>>(
-            (r, m) => r.concat(m instanceof DecorationGroup ? m.members : m instanceof DecorationSet ? [m] : []),
+            (accumulated, member) =>
+              accumulated.concat(
+                member instanceof DecorationGroup ? member.members : member instanceof DecorationSet ? [member] : []
+              ),
             []
           )
     )
   }
 
-  forEachSet(f: (set: DecorationSet) => void): void {
-    this.members.forEach((member) => member.forEachSet(f))
+  forEachSet(transform: (set: DecorationSet) => void): void {
+    this.members.forEach((member) => member.forEachSet(transform))
   }
 }
 
 // A decoration set's `children` holds `[from, to, set]` triples.
-function posAt(children: ReadonlyArray<number | DecorationSet>, i: number): number {
+function posAt(children: ReadonlyArray<number | DecorationSet>, index: number): number {
   // SAFETY: `i` is the first or second index of a triple, which holds a position.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  return children[i] as number
+  return children[index] as number
 }
 
-function setAt(children: ReadonlyArray<number | DecorationSet>, i: number): DecorationSet {
+function setAt(children: ReadonlyArray<number | DecorationSet>, index: number): DecorationSet {
   // SAFETY: `i` is the third index of a triple, which holds a child set.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  return children[i] as DecorationSet
+  return children[index] as DecorationSet
 }
 
 function mapChildren(
@@ -763,15 +772,15 @@ function mapChildren(
       // A plain loop: it runs over every child for every change, and a
       // callback made the mapped-decorations benchmark a tenth slower.
       // oxlint-disable-next-line effect/imperative-loops
-      for (let j = 0; j < children.length; j += 3) {
-        const end = posAt(children, j + 1)
+      for (let innerIndex = 0; innerIndex < children.length; innerIndex += 3) {
+        const end = posAt(children, innerIndex + 1)
         if (end < 0 || oldStart > end + base - moved) continue
-        const start = posAt(children, j) + base - moved
+        const start = posAt(children, innerIndex) + base - moved
         if (oldEnd >= start) {
-          children[j + 1] = oldStart <= start ? -2 : -1
+          children[innerIndex + 1] = oldStart <= start ? -2 : -1
         } else if (oldStart >= base && dSize) {
-          children[j] = posAt(children, j) + dSize
-          children[j + 1] = end + dSize
+          children[innerIndex] = posAt(children, innerIndex) + dSize
+          children[innerIndex + 1] = end + dSize
         }
       }
       moved += dSize
@@ -782,39 +791,39 @@ function mapChildren(
   // Find the child nodes that still correspond to a single node,
   // recursively call mapInner on them and update their positions.
   let mustRebuild = false
-  forEachChild(children, (i) => {
-    if (posAt(children, i + 1) < 0) {
+  forEachChild(children, (position) => {
+    if (posAt(children, position + 1) < 0) {
       // Touched nodes
-      if (children[i + 1] == -2) {
+      if (children[position + 1] == -2) {
         mustRebuild = true
-        children[i + 1] = -1
+        children[position + 1] = -1
         return
       }
-      const from = mapping.map(posAt(oldChildren, i) + oldOffset),
+      const from = mapping.map(posAt(oldChildren, position) + oldOffset),
         fromLocal = from - offset
       if (fromLocal < 0 || fromLocal >= node.content.size) {
         mustRebuild = true
         return
       }
       // Must read oldChildren because children was tagged with -1
-      const to = mapping.map(posAt(oldChildren, i + 1) + oldOffset, -1),
+      const to = mapping.map(posAt(oldChildren, position + 1) + oldOffset, -1),
         toLocal = to - offset
       const { index, offset: childOffset } = node.content.findIndex(fromLocal)
       const childNode = node.content.content[index]
       if (childNode && childOffset == fromLocal && childOffset + childNode.nodeSize == toLocal) {
-        const mapped = setAt(children, i + 2).mapInner(
+        const mapped = setAt(children, position + 2).mapInner(
           mapping,
           childNode,
           from + 1,
-          posAt(oldChildren, i) + oldOffset + 1,
+          posAt(oldChildren, position) + oldOffset + 1,
           options
         )
         if (mapped != empty) {
-          children[i] = fromLocal
-          children[i + 1] = toLocal
-          children[i + 2] = mapped
+          children[position] = fromLocal
+          children[position + 1] = toLocal
+          children[position + 2] = mapped
         } else {
-          children[i + 1] = -2
+          children[position + 1] = -2
           mustRebuild = true
         }
       } else {
@@ -839,15 +848,15 @@ function mapChildren(
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     newLocal = built.local as Array<Decoration>
     // Drop the touched children, then merge in the rebuilt ones by position.
-    const kept = Arr.chunksOf(children, 3).filter((triple) => posAt(triple, 1) >= 0)
-    Arr.chunksOf(built.children, 3).forEach((triple) => {
+    const kept = Array.chunksOf(children, 3).filter((triple) => posAt(triple, 1) >= 0)
+    Array.chunksOf(built.children, 3).forEach((triple) => {
       const at = kept.findIndex((other) => posAt(other, 0) >= posAt(triple, 0))
       kept.splice(at < 0 ? kept.length : at, 0, triple)
     })
-    return new DecorationSet(Arr.sort(newLocal, byPos), kept.flat())
+    return new DecorationSet(Array.sort(newLocal, byPos), kept.flat())
   }
 
-  return new DecorationSet(Arr.sort(newLocal, byPos), children)
+  return new DecorationSet(Array.sort(newLocal, byPos), children)
 }
 
 function moveSpans(spans: Array<Decoration>, offset: number) {
@@ -871,10 +880,10 @@ function mapAndGatherRemainingDecorations(
       if (Option.isSome(mapped)) decorations.push(mapped.value)
       else if (options.onRemove) options.onRemove(deco.spec)
     })
-    forEachChild(set.children, (i) => gather(setAt(set.children, i + 2), posAt(set.children, i) + base + 1))
+    forEachChild(set.children, (index) => gather(setAt(set.children, index + 2), posAt(set.children, index) + base + 1))
   }
-  forEachChild(children, (i) => {
-    if (children[i + 1] == -1) gather(setAt(children, i + 2), posAt(oldChildren, i) + oldOffset + 1)
+  forEachChild(children, (index) => {
+    if (children[index + 1] == -1) gather(setAt(children, index + 2), posAt(oldChildren, index) + oldOffset + 1)
   })
 
   return decorations
@@ -897,8 +906,8 @@ function takeSpansInside(spans: Array<Decoration>, from: number, to: number): Op
   // A plain loop: building a set runs it over every span for every node,
   // and a callback made the live-search benchmark a tenth slower.
   // oxlint-disable-next-line effect/imperative-loops
-  for (let i = 0; i < spans.length; i++) {
-    const span = spans[i]
+  for (let index = 0; index < spans.length; index++) {
+    const span = spans[index]
     if (span.from > from && span.to < to) {
       if (Option.isNone(found)) found = Option.some([span])
       else found.value.push(span)
@@ -930,7 +939,7 @@ function buildTree(
       }
     }
   })
-  const sorted = Arr.sort(moveSpans(spans, -offset), byPos)
+  const sorted = Array.sort(moveSpans(spans, -offset), byPos)
   const cur = sorted.length ? new FragmentCursor(node.content) : undefined
   const locals = sorted.filter((deco) => {
     if (!cur || deco.type.valid(node, deco, cur)) return true
@@ -944,8 +953,8 @@ function buildTree(
 // come first, and within a set with the same start position, those
 // with an smaller end position come first.
 // Same ordering as `a.from - b.from || a.to - b.to`.
-const byPos: Order.Order<Decoration> = (a, b) =>
-  a.from < b.from ? -1 : a.from > b.from ? 1 : a.to < b.to ? -1 : a.to > b.to ? 1 : 0
+const byPos: Order.Order<Decoration> = (left, right) =>
+  left.from < right.from ? -1 : left.from > right.from ? 1 : left.to < right.to ? -1 : left.to > right.to ? 1 : 0
 
 // Scan a sorted array of decorations for partially overlapping spans,
 // and split those so that only fully overlapping spans are left (to
@@ -957,19 +966,19 @@ function removeOverlap(spans: ReadonlyArray<Decoration>): Array<Decoration> {
   let working: Array<Decoration> = spans as Array<Decoration>
   // Plain loops: splitting a span inserts into the array being scanned.
   // oxlint-disable-next-line effect/imperative-loops
-  for (let i = 0; i < working.length - 1; i++) {
-    const span = working[i]
+  for (let index = 0; index < working.length - 1; index++) {
+    const span = working[index]
     if (span.from != span.to) {
       // oxlint-disable-next-line effect/imperative-loops
-      for (let j = i + 1; j < working.length; j++) {
-        const next = working[j]
+      for (let innerIndex = index + 1; innerIndex < working.length; innerIndex++) {
+        const next = working[innerIndex]
         if (next.from == span.from) {
           if (next.to != span.to) {
             if (working == spans) working = spans.slice()
             // Followed by a partially overlapping larger span. Split that
             // span.
-            working[j] = next.copy(next.from, span.to)
-            insertAhead(working, j + 1, next.copy(span.to, next.to))
+            working[innerIndex] = next.copy(next.from, span.to)
+            insertAhead(working, innerIndex + 1, next.copy(span.to, next.to))
           }
           continue
         } else {
@@ -977,8 +986,8 @@ function removeOverlap(spans: ReadonlyArray<Decoration>): Array<Decoration> {
             if (working == spans) working = spans.slice()
             // The end of this one overlaps with a subsequent span. Split
             // this one.
-            working[i] = span.copy(span.from, next.from)
-            insertAhead(working, j, span.copy(next.from, span.to))
+            working[index] = span.copy(span.from, next.from)
+            insertAhead(working, innerIndex, span.copy(next.from, span.to))
           }
           break
         }
@@ -988,8 +997,8 @@ function removeOverlap(spans: ReadonlyArray<Decoration>): Array<Decoration> {
   return working
 }
 
-function insertAhead(array: Array<Decoration>, i: number, deco: Decoration) {
-  const at = array.findIndex((other, k) => k >= i && byPos(deco, other) <= 0)
+function insertAhead(array: Array<Decoration>, index: number, deco: Decoration) {
+  const at = array.findIndex((other, position) => position >= index && byPos(deco, other) <= 0)
   array.splice(at < 0 ? array.length : at, 0, deco)
 }
 
@@ -1000,10 +1009,10 @@ function insertAhead(array: Array<Decoration>, i: number, deco: Decoration) {
  */
 export function viewDecorations(view: EditorView<any, any, any>): DecorationSource {
   const found: Array<DecorationSource> = []
-  view.someProp("decorations", (f) => {
+  view.someProp("decorations", (transform) => {
     // SAFETY: decoration props only read the state, so its requirement and error types don't matter.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const result = f(view.state as EditorState<any>)
+    const result = transform(view.state as EditorState<any>)
     if (result != empty) found.push(result)
   })
   if (Option.isSome(view.cursorWrapper)) {

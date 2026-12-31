@@ -1,7 +1,7 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import type { Walk } from "../internal/tree.ts"
 import { type Attrs, type Mark, type Node, Role } from "../Model.ts"
 import { findTarget, type Format, type ListFormat, runs } from "./format.ts"
@@ -19,13 +19,14 @@ type Piece = PortableTextObject | Pick<PortableTextSpan, "_type" | "text" | "mar
 const isSpan = (piece: Piece): piece is PortableTextSpan => piece._type === "span"
 
 const fieldsFor = (attrs: Attrs, { fromAttrs }: FieldsCodec): Readonly<Record<string, unknown>> =>
-  fromAttrs?.(attrs) ?? Rec.filter(attrs, Predicate.isNotNullish)
+  fromAttrs?.(attrs) ?? Record.filter(attrs, Predicate.isNotNullish)
 
-const sameMarks = (a: PortableTextSpan, b: PortableTextSpan): boolean => a.marks?.join("\n") === b.marks?.join("\n")
+const sameMarks = (left: PortableTextSpan, right: PortableTextSpan): boolean =>
+  left.marks?.join("\n") === right.marks?.join("\n")
 
 // Text in a row with the same marks is one span.
 const joined = (pieces: ReadonlyArray<Piece>): ReadonlyArray<Piece> =>
-  runs(pieces, (a, b) => isSpan(a) && isSpan(b) && sameMarks(a, b)).map(([first, ...rest]) =>
+  runs(pieces, (left, right) => isSpan(left) && isSpan(right) && sameMarks(left, right)).map(([first, ...rest]) =>
     isSpan(first)
       ? { _type: "span", text: [first, ...rest.filter(isSpan)].map(({ text }) => text).join(""), marks: first.marks }
       : first
@@ -36,7 +37,7 @@ const keyed = ({ _type, ...fields }: Piece | PortableTextBlock, _key: string): P
   Object.assign({ _type, _key }, fields)
 
 const withKeys = (drafts: ReadonlyArray<Draft>): ReadonlyArray<PortableTextBlock> => {
-  const ids = Arr.getSomes(drafts.map(({ id }) => id))
+  const ids = Array.getSomes(drafts.map(({ id }) => id))
   const unused = (key: string): string => (ids.includes(key) ? unused(`${key}_`) : key)
   // An id given to an earlier block too, as by a copy, is that block's.
   const isFirst = (id: string, index: number) => drafts.findIndex((draft) => Option.contains(draft.id, id)) === index
@@ -67,7 +68,7 @@ export const writeBlocks = (parent: Node<any, any>, format: Format, walk: Walk):
     const { block, inline } = format.fallback
     if (node.type.name === block || node.type.name === inline) return Option.some(node.attrs.value)
     return Option.map(
-      Arr.findFirst(Rec.toEntries(format.objects), ([, codec]) => codec.node === node.type.name),
+      Array.findFirst(Record.toEntries(format.objects), ([, codec]) => codec.node === node.type.name),
       ([_type, codec]) => ({
         _type,
         ...(codec.encode
@@ -75,20 +76,20 @@ export const writeBlocks = (parent: Node<any, any>, format: Format, walk: Walk):
               blocks: (inner) => writeBlocks(inner, format, walk),
               fail: (message) => walk.fail(message)
             })
-          : fieldsFor(Rec.remove(node.attrs, format.idAttribute), codec))
+          : fieldsFor(Record.remove(node.attrs, format.idAttribute), codec))
       })
     )
   }
 
   const decoratorOf = (mark: Mark<any, any>): Option.Option<string> =>
     Option.map(
-      Arr.findFirst(Rec.toEntries(format.decorators), ([, type]) => type === mark.type),
+      Array.findFirst(Record.toEntries(format.decorators), ([, type]) => type === mark.type),
       ([name]) => name
     )
 
   const annotationOf = (mark: Mark<any, any>): PortableTextObject =>
     Option.match(
-      Arr.findFirst(Rec.toEntries(format.annotations), ([, codec]) => codec.mark === mark.type.name),
+      Array.findFirst(Record.toEntries(format.annotations), ([, codec]) => codec.mark === mark.type.name),
       {
         onNone: () => walk.fail(`There is no decorator or annotation for ${mark.type.name} marks`),
         onSome: ([_type, codec]) => ({ _type, ...fieldsFor(mark.attrs, codec) })
@@ -98,11 +99,11 @@ export const writeBlocks = (parent: Node<any, any>, format: Format, walk: Walk):
   // A block's text, with an entry in `markDefs` for each distinct mark that isn't a decorator.
   const writeText = (block: Node<any, any>, id: Option.Option<string>) => {
     const prefix = Option.match(id, { onNone: () => "", onSome: (value) => `${value}-` })
-    const annotations = Arr.dedupeWith(
+    const annotations = Array.dedupeWith(
       block.children
-        .filter(({ isText, type }) => isText || Rec.has(type.roles, Role.hardBreak.id))
+        .filter(({ isText, type }) => isText || Record.has(type.roles, Role.hardBreak.id))
         .flatMap(({ marks }) => marks.filter((mark) => Option.isNone(decoratorOf(mark)))),
-      (a, b) => a.eq(b)
+      (left, right) => left.eq(right)
     )
     const markKey = (mark: Mark<any, any>): string =>
       Option.getOrElse(decoratorOf(mark), () => `${prefix}m${annotations.findIndex((other) => other.eq(mark))}`)
@@ -110,12 +111,12 @@ export const writeBlocks = (parent: Node<any, any>, format: Format, walk: Walk):
     const pieces = eachChild(block, (child): Piece => {
       if (child.isText) return { _type: "span", text: child.textContent, marks: child.marks.map(markKey) }
       return Option.getOrElse(objectOf(child), () =>
-        Rec.has(child.type.roles, Role.hardBreak.id)
+        Record.has(child.type.roles, Role.hardBreak.id)
           ? { _type: "span", text: "\n", marks: child.marks.map(markKey) }
           : walk.fail(`There is no inline object for ${child.type.name} nodes`)
       )
     })
-    const children = Arr.match(joined(pieces), {
+    const children = Array.match(joined(pieces), {
       onEmpty: (): ReadonlyArray<Piece> => [{ _type: "span", text: "", marks: [] }],
       onNonEmpty: (all) => all
     }).map((piece, index) => keyed(piece, `${prefix}s${index}`))
@@ -124,7 +125,7 @@ export const writeBlocks = (parent: Node<any, any>, format: Format, walk: Walk):
 
   const styleOf = (node: Node<any, any>): Option.Option<string> =>
     Option.map(
-      findTarget(Rec.toEntries(format.styles), ([, target]) => [[target, node]]),
+      findTarget(Record.toEntries(format.styles), ([, target]) => [[target, node]]),
       ([style]) => style
     )
 

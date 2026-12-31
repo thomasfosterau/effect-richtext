@@ -1,6 +1,6 @@
 import * as Option from "effect/Option"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
+import * as Schema from "effect/Schema"
+import * as String from "effect/String"
 import { Content, nodeSpec, Role } from "../Model.ts"
 
 const languageOfPre = (pre: HTMLElement): string =>
@@ -30,18 +30,18 @@ export const codeBlockSpec = nodeSpec({
   group: "block",
   code: true,
   defining: true,
-  attrs: { language: { schema: S.String, default: "" } },
+  attrs: { language: { schema: Schema.String, default: "" } },
   roles: [
     Role.play(Role.codeBlock, {
       set: ({ language }) => ({ language: Option.getOrElse(language, () => "") }),
-      get: ({ language }) => ({ language: Option.liftPredicate(language, Str.isNonEmpty) })
+      get: ({ language }) => ({ language: Option.liftPredicate(language, String.isNonEmpty) })
     })
   ],
   parseDOM: [
     { tag: "pre", preserveWhitespace: "full", getAttrs: (dom: HTMLElement) => ({ language: languageOfPre(dom) }) }
   ],
   toDOM: (node) =>
-    Str.isNonEmpty(node.attrs.language)
+    String.isNonEmpty(node.attrs.language)
       ? ["pre", { "data-language": node.attrs.language }, ["code", 0]]
       : ["pre", ["code", 0]]
 })

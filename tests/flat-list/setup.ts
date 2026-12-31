@@ -54,7 +54,7 @@ export const requiredKindSchema = DocSchema.makeUnsafe({
   marks
 })
 
-const b = builders(schema, {
+const buildersResult = builders(schema, {
   p: { nodeType: "paragraph" },
   h1: { nodeType: "heading", level: 1 },
   h2: { nodeType: "heading", level: 2 },
@@ -73,14 +73,14 @@ type Child = ChildSpec<typeof schema>
 /** `<a>` is the anchor (or a node selection before a non-text node), `<b>` the head. */
 export const selectionFor = (doc: Node<any>): Selection<any> => {
   const tags = tagsOf(doc)
-  const a = tags.a
-  if (a === undefined) return Selection.atStart(doc)
-  const $a = doc.resolveUnsafe(a)
+  const tagsA = tags.a
+  if (tagsA === undefined) return Selection.atStart(doc)
+  const $a = doc.resolveUnsafe(tagsA)
   if (!$a.parent.inlineContent && tags.b === undefined) {
     const after = $a.nodeAfter
-    if (Option.exists(after, (node) => NodeSelection.isSelectable(node))) return NodeSelection.createUnsafe(doc, a)
+    if (Option.exists(after, (node) => NodeSelection.isSelectable(node))) return NodeSelection.createUnsafe(doc, tagsA)
   }
-  return TextSelection.createUnsafe(doc, a, tags.b ?? a)
+  return TextSelection.createUnsafe(doc, tagsA, tags.b ?? tagsA)
 }
 
 const stateFor = (doc: Node<any>): EditorState<any> => EditorState.createUnsafe({ doc, selection: selectionFor(doc) })
@@ -118,10 +118,14 @@ const hideTags = (text: string) => text.replace(/<(\w+)>/g, `${TAG_OPEN}$1${TAG_
 const showTags = (text: string) => text.replace(new RegExp(`${TAG_OPEN}(\\w+)${TAG_CLOSE}`, "g"), "<$1>")
 
 const listItem = (kind: string, children: Array<Child>, first: string | undefined): Child => {
-  const content = children.length === 0 ? [b.p()] : children
+  const content = children.length === 0 ? [buildersResult.p()] : children
   const task = kind === "bullet" && first !== undefined ? /^\[( |x)\] ?/.exec(first) : null
-  if (first === undefined || task === null) return b.list({ kind }, ...content)
-  return b.list({ kind: "task", checked: task[1] === "x" }, b.p(first.slice(task[0].length)), ...content.slice(1))
+  if (first === undefined || task === null) return buildersResult.list({ kind }, ...content)
+  return buildersResult.list(
+    { kind: "task", checked: task[1] === "x" },
+    buildersResult.p(first.slice(task[0].length)),
+    ...content.slice(1)
+  )
 }
 
 const parseMarkdown = (markdown: string): Node<any> => {
@@ -135,20 +139,20 @@ const parseMarkdown = (markdown: string): Node<any> => {
   const block = (node: Markdown.Block): Child => {
     switch (node.type) {
       case "paragraph":
-        return b.p(inline(node))
+        return buildersResult.p(inline(node))
       case "heading":
-        return b.heading({ level: node.depth }, inline(node))
+        return buildersResult.heading({ level: node.depth }, inline(node))
       case "thematicBreak":
-        return b.horizontalRule()
+        return buildersResult.horizontalRule()
       case "code":
-        return b.code_block(showTags(node.value))
+        return buildersResult.code_block(showTags(node.value))
       default:
         throw new Error(`Unsupported markdown node ${node.type}`)
     }
   }
   const blocks = (nodes: ReadonlyArray<Markdown.Block>): Array<Child> =>
     nodes.flatMap((node) => {
-      if (node.type === "blockquote") return [b.blockquote(...blocks(node.children))]
+      if (node.type === "blockquote") return [buildersResult.blockquote(...blocks(node.children))]
       if (node.type !== "list") return [block(node)]
       return node.children.map(({ children }) => {
         const [first] = children
@@ -159,7 +163,7 @@ const parseMarkdown = (markdown: string): Node<any> => {
   const root = Result.getOrElse(Markdown.parse(source), (error) => {
     throw error
   })
-  return b.doc(...blocks(root.children))
+  return buildersResult.doc(...blocks(root.children))
 }
 
 /** Builds a document from Markdown; `<a>` / `<b>` tags mark the selection. */
@@ -220,7 +224,7 @@ export const keyboard = {
 }
 
 export const setupTestingEditor = () => {
-  let state = stateFor(b.doc(b.p()))
+  let state = stateFor(buildersResult.doc(buildersResult.p()))
   const view = {
     get state() {
       return state
@@ -268,10 +272,10 @@ export const setupTestingEditor = () => {
   const listWithAttrs =
     (attrs: Record<string, unknown>) =>
     (...children: Array<Child>) =>
-      b.list(attrs, ...children)
+      buildersResult.list(attrs, ...children)
   return {
     listWithAttrs,
-    ...b,
+    ...buildersResult,
     markdown,
     editor,
     view,

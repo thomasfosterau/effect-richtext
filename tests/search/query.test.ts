@@ -1,6 +1,6 @@
 // Ported from prosemirror-search/test/test-query.ts (MIT, Marijn Haverbeke and others)
 import { assert, describe, it } from "@effect/vitest"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import type { Node } from "@thomasfosterau/effect-richtext/Model"
 import { SearchQuery, type SearchQueryConfig, type SearchRange } from "@thomasfosterau/effect-richtext/Search"
@@ -12,17 +12,17 @@ const range = ({ from, to }: SearchRange): SearchRange => ({ from, to })
 
 const testSearch = (config: SearchQueryConfig, node: Node<any>) => {
   const tags = tagsOf(node)
-  const matches = Arr.takeWhile(
-    Arr.makeBy(5, (i) => ({ from: tags[`s${i + 1}`], to: tags[`e${i + 1}`] })),
+  const matches = Array.takeWhile(
+    Array.makeBy(5, (index) => ({ from: tags[`s${index + 1}`], to: tags[`e${index + 1}`] })),
     ({ from }) => from != null
   )
   const state = EditorState.createUnsafe({ doc: node })
   const query = new SearchQuery(config)
   assert.deepStrictEqual(query.findAll(state).map(range), matches)
-  const backward = Arr.unfold(node.content.size, (pos) =>
+  const backward = Array.unfold(node.content.size, (pos) =>
     Option.map(query.findPrev(state, pos), (found) => [range(found), found.from] as const)
   )
-  assert.deepStrictEqual(backward, Arr.reverse(matches))
+  assert.deepStrictEqual(backward, Array.reverse(matches))
 }
 
 describe("SearchQuery", () => {

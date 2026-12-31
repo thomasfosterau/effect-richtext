@@ -1,8 +1,8 @@
 // Ported from prosemirror-flat-list (MIT, ocavue).
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
-import * as P from "effect/Predicate"
-import * as R from "effect/Record"
+import * as Predicate from "effect/Predicate"
+import * as Record from "effect/Record"
 import {
   type AnySchema,
   type AttributeDefinition,
@@ -39,8 +39,8 @@ const typeNameKey = "PROSEMIRROR_FLAT_LIST_TYPE_NAME"
  */
 export const getListTypeName = (schema: AnySchema): string => {
   const cached = schema.cached[typeNameKey]
-  if (P.isString(cached)) return cached
-  const found = Arr.findFirst(R.values(schema.nodes), (type: NodeType<any, any>) =>
+  if (Predicate.isString(cached)) return cached
+  const found = Array.findFirst(Record.values(schema.nodes), (type: NodeType<any, any>) =>
     (type.spec.group || "").split(" ").includes("flatList")
   )
   if (Option.isNone(found))
@@ -76,13 +76,13 @@ export const isListType = (type: NodeType<any, any>): boolean => getListTypeName
  * @category guards
  */
 export const isListNode = (node: Node<any, any> | Option.Option<Node<any, any>>): boolean =>
-  Option.isOption(node) ? Option.exists(node, (n) => isListType(n.type)) : isListType(node.type)
+  Option.isOption(node) ? Option.exists(node, (value) => isListType(value.type)) : isListType(node.type)
 
 // A new list node keeps the `kind` of the one it splits from, and any
 // attribute whose spec sets `splittable: true` (as prosemirror-splittable
 // reads it); per-item state such as `checked` resets.
 const isSplittable = (spec: AttributeDefinition): boolean =>
-  P.hasProperty(spec, "splittable") && spec.splittable === true
+  Predicate.hasProperty(spec, "splittable") && spec.splittable === true
 
 /**
  * The attributes of a new list node made from `listNode`: its `kind` and
@@ -91,8 +91,8 @@ const isSplittable = (spec: AttributeDefinition): boolean =>
  * @internal
  */
 export const deriveListAttributes = (listNode: Node<any, any>): Attrs => {
-  const inherited = R.filter(listNode.type.spec.attrs ?? {}, isSplittable)
-  return { ...R.map(inherited, (_, name) => listNode.attrs[name]), kind: listNode.attrs.kind }
+  const inherited = Record.filter(listNode.type.spec.attrs ?? {}, isSplittable)
+  return { ...Record.map(inherited, (_, name) => listNode.attrs[name]), kind: listNode.attrs.kind }
 }
 
 /**
@@ -108,10 +108,10 @@ export const newListAttributes = (range: NodeRange<any>): Attrs | undefined =>
 
 const closestListNode = (range: NodeRange<any>): Option.Option<Node<any, any>> => {
   const { $from, depth, parent, startIndex, endIndex } = range
-  const around = Arr.findFirst(Arr.reverse(Arr.range(0, depth)), (d) => isListNode($from.node(d)))
+  const around = Array.findFirst(Array.reverse(Array.range(0, depth)), (delta) => isListNode($from.node(delta)))
   if (Option.isSome(around)) return Option.some($from.node(around.value))
-  return Arr.findFirst(Arr.range(startIndex, endIndex - 1), (i) => isListNode(parent.maybeChild(i))).pipe(
-    Option.flatMap((i) => parent.maybeChild(i))
+  return Array.findFirst(Array.range(startIndex, endIndex - 1), (index) => isListNode(parent.maybeChild(index))).pipe(
+    Option.flatMap((index) => parent.maybeChild(index))
   )
 }
 
@@ -130,8 +130,8 @@ export const isCollapsedListNode = (node: Node<any, any>): boolean => isListNode
  * @internal
  */
 export const isHiddenWrapper = (node: Node<any, any> | Option.Option<Node<any, any>>): boolean => {
-  const n = Option.isOption(node) ? node : Option.some(node)
-  return Option.exists(n, (list) => isListNode(list) && isListNode(list.firstChild))
+  const currentNode = Option.isOption(node) ? node : Option.some(node)
+  return Option.exists(currentNode, (list) => isListNode(list) && isListNode(list.firstChild))
 }
 
 /**
@@ -154,8 +154,8 @@ export const inCollapsedList = ($pos: ResolvedPos<any>): boolean => {
  */
 export const isListsRange = (range: NodeRange<any>): boolean => {
   const { startIndex, endIndex, parent } = range
-  for (let i = startIndex; i < endIndex; i++) {
-    if (!isListNode(parent.childUnsafe(i))) return false
+  for (let index = startIndex; index < endIndex; index++) {
+    if (!isListNode(parent.childUnsafe(index))) return false
   }
   return true
 }
@@ -183,18 +183,18 @@ export const findListsRange = <Sc extends AnySchema>(
 
 /** @internal */
 export const atStartBlockBoundary = ($pos: ResolvedPos<any>, depth: number): boolean => {
-  for (let d = depth; d <= $pos.depth; d++) {
-    if ($pos.node(d).isTextblock) continue
-    if ($pos.index(d) !== 0) return false
+  for (let delta = depth; delta <= $pos.depth; delta++) {
+    if ($pos.node(delta).isTextblock) continue
+    if ($pos.index(delta) !== 0) return false
   }
   return true
 }
 
 /** @internal */
 export const atEndBlockBoundary = ($pos: ResolvedPos<any>, depth: number): boolean => {
-  for (let d = depth; d <= $pos.depth; d++) {
-    if ($pos.node(d).isTextblock) continue
-    if ($pos.index(d) !== $pos.node(d).childCount - 1) return false
+  for (let delta = depth; delta <= $pos.depth; delta++) {
+    if ($pos.node(delta).isTextblock) continue
+    if ($pos.index(delta) !== $pos.node(delta).childCount - 1) return false
   }
   return true
 }
@@ -316,7 +316,7 @@ export const parseInteger = (attr: string | null | undefined): number | null => 
 export const findCheckboxInListItem = (node: Element, depth = 0, maxDepth = 3): Option.Option<Element> => {
   if (node.nodeName === "INPUT" && node.getAttribute("type") === "checkbox") return Option.some(node)
   if ((depth > 0 && ["UL", "OL", "LI"].includes(node.nodeName)) || depth >= maxDepth) return Option.none()
-  for (const child of Array.from(node.children)) {
+  for (const child of globalThis.Array.from(node.children)) {
     const checkbox = findCheckboxInListItem(child, depth + 1, maxDepth)
     if (Option.isSome(checkbox)) return checkbox
   }

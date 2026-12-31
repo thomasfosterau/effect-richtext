@@ -23,6 +23,7 @@ const resultOf = (
         state = state.applyUnsafe(tr)
       })
     )
+
     return [applied, state.doc.toJSON()] as const
   })
 

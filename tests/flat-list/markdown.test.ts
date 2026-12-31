@@ -22,18 +22,18 @@ const serializer = new MarkdownSerializer(
   defaultMarkdownSerializer.marks
 )
 
-const t = setupTestingEditor()
+const testingEditor = setupTestingEditor()
 
 describe("listMarkdownRules", () => {
   it("parses bullet, ordered and task items into list nodes", () => {
     expect(parser.parseUnsafe("- A\n- B\n\n1. C\n\n- [ ] D\n- [x] E").toJSON()).toEqual(
-      t
+      testingEditor
         .doc(
-          t.bulletList(t.p("A")),
-          t.bulletList(t.p("B")),
-          t.orderedList(t.p("C")),
-          t.uncheckedTaskList(t.p("D")),
-          t.checkedTaskList(t.p("E"))
+          testingEditor.bulletList(testingEditor.p("A")),
+          testingEditor.bulletList(testingEditor.p("B")),
+          testingEditor.orderedList(testingEditor.p("C")),
+          testingEditor.uncheckedTaskList(testingEditor.p("D")),
+          testingEditor.checkedTaskList(testingEditor.p("E"))
         )
         .toJSON()
     )
@@ -41,13 +41,20 @@ describe("listMarkdownRules", () => {
 
   it("keeps the start number of an ordered list", () => {
     expect(parser.parseUnsafe("3. A\n4. B").toJSON()).toEqual(
-      t.doc(t.list({ kind: "ordered", order: 3 }, t.p("A")), t.orderedList(t.p("B"))).toJSON()
+      testingEditor
+        .doc(
+          testingEditor.list({ kind: "ordered", order: 3 }, testingEditor.p("A")),
+          testingEditor.orderedList(testingEditor.p("B"))
+        )
+        .toJSON()
     )
   })
 
   it("nests sub-lists inside the item", () => {
     expect(parser.parseUnsafe("- A\n  - B").toJSON()).toEqual(
-      t.doc(t.bulletList(t.p("A"), t.bulletList(t.p("B")))).toJSON()
+      testingEditor
+        .doc(testingEditor.bulletList(testingEditor.p("A"), testingEditor.bulletList(testingEditor.p("B"))))
+        .toJSON()
     )
   })
 })

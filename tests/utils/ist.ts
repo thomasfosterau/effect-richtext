@@ -4,7 +4,7 @@
  * `assert`. Keeps ported tests close to the originals.
  */
 import { assert } from "@effect/vitest"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as HashMap from "effect/HashMap"
 import * as Predicate from "effect/Predicate"
 import * as Result from "effect/Result"
@@ -14,28 +14,28 @@ import { getSome } from "./option.ts"
 type Cmp<A, B> = string | ((a: A, b: B) => boolean)
 
 const ops = HashMap.make<ReadonlyArray<readonly [string, (a: any, b: any) => boolean]>>(
-  ["==", (a, b) => a == b],
-  ["===", (a, b) => a === b],
-  ["!=", (a, b) => a != b],
-  ["<", (a, b) => a < b],
-  ["<=", (a, b) => a <= b],
-  [">", (a, b) => a > b],
-  [">=", (a, b) => a >= b]
+  ["==", (left, right) => left == right],
+  ["===", (left, right) => left === right],
+  ["!=", (left, right) => left != right],
+  ["<", (left, right) => left < right],
+  ["<=", (left, right) => left <= right],
+  [">", (left, right) => left > right],
+  [">=", (left, right) => left >= right]
 )
 
 const quote = Schema.encodeSync(Schema.fromJsonString(Schema.String))
 
-const show = (u: unknown): string =>
+const show = (input: unknown): string =>
   Result.getOrElse(
-    Result.try(() => (Predicate.isString(u) ? quote(u) : String(u))),
-    () => Object.prototype.toString.call(u)
+    Result.try(() => (Predicate.isString(input) ? quote(input) : String(input))),
+    () => Object.prototype.toString.call(input)
   )
 
 function ist(value: unknown): void
 function ist<A, B>(value: A, expected: B, cmp?: Cmp<A, B>): void
 function ist(value: any, expected: any, cmp: (a: any, b: any) => boolean): void
 function ist(value: unknown, ...rest: Array<unknown>): void {
-  if (Arr.isArrayEmpty(rest)) {
+  if (Array.isArrayEmpty(rest)) {
     assert.ok(value, `Expected ${show(value)} to be truthy`)
     return
   }
@@ -50,15 +50,15 @@ function ist(value: unknown, ...rest: Array<unknown>): void {
     )
     return
   }
-  const f = Predicate.isString(cmp) ? getSome(HashMap.get(ops, cmp), `unknown comparison ${cmp}`) : cmp
+  const some = Predicate.isString(cmp) ? getSome(HashMap.get(ops, cmp), `unknown comparison ${cmp}`) : cmp
   assert.ok(
-    f(value, expected),
+    some(value, expected),
     `${show(value)} ${Predicate.isString(cmp) ? cmp : cmp.name || "cmp"} ${show(expected)} failed`
   )
 }
 
-ist.throws = (f: () => void, pattern?: RegExp | string | ((e: any) => boolean)): void => {
-  const result = Result.try(f)
+ist.throws = (transform: () => void, pattern?: RegExp | string | ((e: any) => boolean)): void => {
+  const result = Result.try(transform)
   assert.ok(Result.isFailure(result), "Expected function to throw")
   if (pattern !== undefined && Result.isFailure(result)) {
     const error = result.failure

@@ -4,7 +4,7 @@
  *
  * @internal
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
 import {
@@ -28,8 +28,8 @@ type AnyView = EditorView<any, any, any>
 
 /** @internal */
 export function serializeForClipboard(view: AnyView, slice: Slice<any>): ClipboardSerialization<any> {
-  view.someProp("transformCopied", (f) => {
-    slice = f(slice, view)
+  view.someProp("transformCopied", (transform) => {
+    slice = transform(slice, view)
   })
 
   const context: Array<unknown> = []
@@ -59,9 +59,9 @@ export function serializeForClipboard(view: AnyView, slice: Slice<any>): Clipboa
     const first = wrap.firstChild
     const needsWrap = first && first.nodeType == 1 ? wrapFor(wrapMap, first.nodeName.toLowerCase()) : undefined
     if (!needsWrap) return added
-    Arr.reverse(needsWrap).forEach((name) => {
+    Array.reverse(needsWrap).forEach((name) => {
       const wrapper = doc.createElement(name)
-      wrapper.append(...Array.from(wrap.childNodes))
+      wrapper.append(...globalThis.Array.from(wrap.childNodes))
       wrap.appendChild(wrapper)
     })
     return addWrappers(added + needsWrap.length)
@@ -77,7 +77,7 @@ export function serializeForClipboard(view: AnyView, slice: Slice<any>): Clipboa
   }
 
   const text = Option.getOrElse(
-    view.someProp("clipboardTextSerializer", (f) => f(slice, view)),
+    view.someProp("clipboardTextSerializer", (transform) => transform(slice, view)),
     () => slice.content.textBetween(0, slice.content.size, "\n\n")
   )
 
@@ -100,8 +100,8 @@ export function parseFromClipboard(
   if (!html && !text) return Option.none()
   const asText = !!text && (plainText || inCode || !html)
   if (asText) {
-    view.someProp("transformPastedText", (f) => {
-      text = f(text, inCode || plainText, view)
+    view.someProp("transformPastedText", (transform) => {
+      text = transform(text, inCode || plainText, view)
     })
     if (inCode) {
       let codeSlice: Slice<any> = new Slice(
@@ -109,14 +109,16 @@ export function parseFromClipboard(
         0,
         0
       )
-      view.someProp("transformPasted", (f) => {
-        codeSlice = f(codeSlice, view, true)
+      view.someProp("transformPasted", (transform) => {
+        codeSlice = transform(codeSlice, view, true)
       })
       return Option.some(codeSlice)
     }
     // Read as values, so that a parser returning `None` defers to the next one.
     parsed = Option.flatMap(
-      view.someProp("clipboardTextParser", (f) => Option.getOrUndefined(f(text, $context, plainText, view))),
+      view.someProp("clipboardTextParser", (transform) =>
+        Option.getOrUndefined(transform(text, $context, plainText, view))
+      ),
       Option.fromUndefinedOr
     )
     if (Option.isNone(parsed)) {
@@ -126,21 +128,23 @@ export function parseFromClipboard(
       const div = document.createElement("div")
       dom = Option.some(div)
       text.split(/(?:\r\n?|\n)+/).forEach((block) => {
-        const p = div.appendChild(document.createElement("p"))
-        if (block) p.appendChild(serializer.serializeNode(schema.textUnsafe(block, marks)))
+        const htmlParagraphElement = div.appendChild(document.createElement("p"))
+        if (block) htmlParagraphElement.appendChild(serializer.serializeNode(schema.textUnsafe(block, marks)))
       })
     }
   } else if (html) {
     let source = html
-    view.someProp("transformPastedHTML", (f) => {
-      source = f(source, view)
+    view.someProp("transformPastedHTML", (transform) => {
+      source = transform(source, view)
     })
     const read = readHTML(source)
     if (browser.webkit) restoreReplacedSpaces(read)
     dom = Option.some(read)
   }
 
-  const contextNode = Option.flatMap(dom, (d) => Option.fromNullOr(d.querySelector("[data-pm-slice]")))
+  const contextNode = Option.flatMap(dom, (htmlElement) =>
+    Option.fromNullOr(htmlElement.querySelector("[data-pm-slice]"))
+  )
   const sliceData = Option.flatMap(contextNode, (node) =>
     Option.fromNullOr(/^(\d+) (\d+)(?: -(\d+))? (.*)/.exec(node.getAttribute("data-pm-slice") || ""))
   )
@@ -184,8 +188,8 @@ export function parseFromClipboard(
     Option.getOrElse(view.someProp("clipboardUrlPolicy"), () => safeUrlPolicy),
     slice
   )
-  view.someProp("transformPasted", (f) => {
-    pasted = f(pasted, view, asText)
+  view.someProp("transformPasted", (transform) => {
+    pasted = transform(pasted, view, asText)
   })
   return Option.some(pasted)
 }
@@ -202,9 +206,9 @@ const inlineParents =
 // coherent slice, and will fail to place a set of siblings that don't
 // fit anywhere in the schema.
 // Descend `n` levels into first child elements, stopping at a non-element.
-function intoFirstElement(dom: HTMLElement, n: number): HTMLElement {
+function intoFirstElement(dom: HTMLElement, count: number): HTMLElement {
   const first = dom.firstElementChild
-  return n > 0 && first && isElt(first) ? intoFirstElement(first, n - 1) : dom
+  return count > 0 && first && isElt(first) ? intoFirstElement(first, count - 1) : dom
 }
 
 // How many levels, up to `limit`, a fragment's first (last) edge can stay
@@ -216,9 +220,9 @@ function openBelowIsolating(fragment: Fragment<any, any>, limit: number, last: b
 
 function normalizeSiblings(fragment: Fragment<any, any>, $context: ResolvedPos<any>) {
   if (fragment.childCount < 2) return fragment
-  const normalized = Arr.findFirst(Arr.reverse(Arr.range(0, $context.depth)), (d) => {
-    const parent = $context.node(d)
-    let match = parent.contentMatchAtUnsafe($context.index(d))
+  const normalized = Array.findFirst(Array.reverse(Array.range(0, $context.depth)), (delta) => {
+    const parent = $context.node(delta)
+    let match = parent.contentMatchAtUnsafe($context.index(delta))
     let lastWrap: ReadonlyArray<NodeType<any, any>> = [],
       failed = false
     const result: Array<Node<any, any>> = []
@@ -374,7 +378,7 @@ function maybeWrapTrusted(html: string): string {
     _policy =
       fallback && Predicate.isFunction(fallback.createHTML)
         ? fallback
-        : trustedTypes.createPolicy("ProseMirrorClipboard", { createHTML: (s: string) => s })
+        : trustedTypes.createPolicy("ProseMirrorClipboard", { createHTML: (text: string) => text })
   }
   return _policy.createHTML(html)
 }
@@ -388,10 +392,10 @@ function readHTML(html: string) {
   let wrap
   if ((wrap = firstTag && wrapFor(wrapMap, firstTag[1].toLowerCase()))) {
     html =
-      wrap.map((n) => "<" + n + ">").join("") +
+      wrap.map((name) => "<" + name + ">").join("") +
       html +
       wrap
-        .map((n) => "</" + n + ">")
+        .map((name) => "</" + name + ">")
         .reverse()
         .join("")
   }
@@ -400,8 +404,8 @@ function readHTML(html: string) {
   // Inline styles defined in the pasted content, so that parse rules
   // pick them up (prosemirror-view 1.42.0).
   const root = elt
-  Array.from(doc.styleSheets).forEach((sheet) =>
-    Array.from(sheet.cssRules).forEach((rule) => {
+  globalThis.Array.from(doc.styleSheets).forEach((sheet) =>
+    globalThis.Array.from(sheet.cssRules).forEach((rule) => {
       if (rule instanceof CSSStyleRule) {
         root.querySelectorAll<HTMLElement>(rule.selectorText).forEach((match) => {
           match.style.cssText += rule.style.cssText
@@ -430,21 +434,21 @@ function addContext(slice: Slice<any>, context: string) {
   if (!slice.size) return slice
   const schema = slice.content.content[0].type.schema
   const array = Option.getOrUndefined(parseJson(context))
-  if (!Array.isArray(array)) return slice
+  if (!globalThis.Array.isArray(array)) return slice
   // Wrap in the context's nodes, innermost (last) first.
-  const wrapIn = (i: number, inner: Slice<any>): Slice<any> => {
-    const type = i >= 0 ? schema.nodes[array[i]] : undefined
+  const wrapIn = (index: number, inner: Slice<any>): Slice<any> => {
+    const type = index >= 0 ? schema.nodes[array[index]] : undefined
     if (!type || type.hasRequiredAttrs()) return inner
     // Context attributes come from the pasted HTML: stop wrapping at the
     // first node whose attributes the schema rejects (prosemirror-view
     // 1.42.3, an XSS fix).
     let content: Fragment<any>
     try {
-      content = Fragment.from(type.createUnsafe(array[i + 1], inner.content))
+      content = Fragment.from(type.createUnsafe(array[index + 1], inner.content))
     } catch {
       return inner
     }
-    return wrapIn(i - 2, new Slice(content, inner.openStart + 1, inner.openEnd + 1))
+    return wrapIn(index - 2, new Slice(content, inner.openStart + 1, inner.openEnd + 1))
   }
   return wrapIn(array.length - 2, slice)
 }

@@ -72,8 +72,8 @@ describe("Node", () => {
       ))
 
     it("can include parents", () => {
-      const d = doc(blockquote(p("fo<a>o"), p("bar<b>")))
-      const slice = d.sliceUnsafe(tagsOf(d).a, tagsOf(d).b, true)
+      const taggedNode = doc(blockquote(p("fo<a>o"), p("bar<b>")))
+      const slice = taggedNode.sliceUnsafe(tagsOf(taggedNode).a, tagsOf(taggedNode).b, true)
       ist(slice.toString(), '<blockquote(paragraph("o"), paragraph("bar"))>(2,2)')
     })
 
@@ -83,29 +83,29 @@ describe("Node", () => {
 
     it.effect("fails with a PositionError for out-of-range positions", () =>
       Effect.gen(function* () {
-        const d = doc(p("abc"))
-        const err = yield* Effect.flip(d.slice(0, 100))
+        const taggedNode = doc(p("abc"))
+        const err = yield* Effect.flip(taggedNode.slice(0, 100))
         assert.strictEqual(err._tag, "PositionError")
-        ist.throws(() => d.sliceUnsafe(-1, 2), /out of range/)
-        const ok = yield* d.slice(1, 3)
+        ist.throws(() => taggedNode.sliceUnsafe(-1, 2), /out of range/)
+        const ok = yield* taggedNode.slice(1, 3)
         assert.strictEqual(ok.size, 2)
       })
     )
 
     it("implements Equal", () => {
-      const d = doc(p("on<a>e"), p("t<b>wo"))
-      const s1 = d.sliceUnsafe(tagsOf(d).a, tagsOf(d).b),
-        s2 = d.sliceUnsafe(tagsOf(d).a, tagsOf(d).b)
+      const taggedNode = doc(p("on<a>e"), p("t<b>wo"))
+      const s1 = taggedNode.sliceUnsafe(tagsOf(taggedNode).a, tagsOf(taggedNode).b),
+        s2 = taggedNode.sliceUnsafe(tagsOf(taggedNode).a, tagsOf(taggedNode).b)
       assert.isTrue(Equal.equals(s1, s2))
       assert.strictEqual(Hash.hash(s1), Hash.hash(s2))
       assert.isFalse(Equal.equals(s1, new Slice(s1.content, 0, 1)))
-      assert.isFalse(Equal.equals(s1, d.sliceUnsafe(tagsOf(d).a, tagsOf(d).b - 1)))
-      assert.isTrue(Equal.equals(Slice.empty, d.sliceUnsafe(2, 2)))
+      assert.isFalse(Equal.equals(s1, taggedNode.sliceUnsafe(tagsOf(taggedNode).a, tagsOf(taggedNode).b - 1)))
+      assert.isTrue(Equal.equals(Slice.empty, taggedNode.sliceUnsafe(2, 2)))
     })
 
     it("round-trips JSON", () => {
-      const d = doc(blockquote(p("fo<a>o"), p("b", em("a"), "r<b>")))
-      const slice = d.sliceUnsafe(tagsOf(d).a, tagsOf(d).b)
+      const taggedNode = doc(blockquote(p("fo<a>o"), p("b", em("a"), "r<b>")))
+      const slice = taggedNode.sliceUnsafe(tagsOf(taggedNode).a, tagsOf(taggedNode).b)
       const json = slice.toJSON()
       assert.deepStrictEqual(
         { openStart: json.openStart, openEnd: json.openEnd },
@@ -114,7 +114,7 @@ describe("Node", () => {
           openEnd: 1
         }
       )
-      ist(Slice.fromJSONUnsafe(schema, json), slice, (x, y) => x.eq(y))
+      ist(Slice.fromJSONUnsafe(schema, json), slice, (left, right) => left.eq(right))
       assert.deepStrictEqual(Slice.empty.toJSON(), { content: [] })
 
       assert.isTrue(Slice.fromJSONUnsafe(schema, null).eq(Slice.empty))

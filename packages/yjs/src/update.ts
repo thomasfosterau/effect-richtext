@@ -1,9 +1,9 @@
 // Ported from y-prosemirror's `updateYFragment` (MIT, Kevin Jahns): write a
 // changed document into the shared one by changing as little as possible, so
 // that concurrent changes to the rest survive.
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { simpleDiff } from "lib0/diff"
 import { equalityDeep } from "lib0/function"
 import type { Node } from "@thomasfosterau/effect-richtext/Model"
@@ -42,8 +42,8 @@ const updateCharacters = (texts: ReadonlyArray<Y.XmlText>, target: string): void
   const { index, remove, insert } = simpleDiff(texts.map((text) => plainText(text)).join(""), target)
   let offset = 0
   let inserted = false
-  texts.forEach((text, i) => {
-    const length = lengths[i]
+  texts.forEach((text, position) => {
+    const length = lengths[position]
     const from = Math.min(Math.max(index - offset, 0), length)
     const to = Math.min(Math.max(index + remove - offset, 0), length)
     if (to > from) text.delete(from, to - from)
@@ -70,9 +70,9 @@ const plainText = (text: Y.XmlText): string =>
 // Marks the schema doesn't have belong to clients with a newer one: leave them.
 const updateFormats = (texts: ReadonlyArray<Y.XmlText>, nodes: ReadonlyArray<Node<any>>): void => {
   const [first] = nodes
-  const cleared = Rec.fromEntries(
+  const cleared = Record.fromEntries(
     texts
-      .flatMap((text) => deltaOf(text).flatMap((run) => Rec.keys(run.attributes ?? {})))
+      .flatMap((text) => deltaOf(text).flatMap((run) => Record.keys(run.attributes ?? {})))
       .filter((key) => first.type.schema.marks[markName(key)])
       .map((key) => [key, null] as const)
   )
@@ -82,7 +82,7 @@ const updateFormats = (texts: ReadonlyArray<Y.XmlText>, nodes: ReadonlyArray<Nod
   }))
   texts.forEach((text) => {
     const delta: Array<{ retain: number; attributes: Record<string, unknown> }> = []
-    for (let left = text.length; left > 0 && Arr.isArrayNonEmpty(pending);) {
+    for (let left = text.length; left > 0 && Array.isArrayNonEmpty(pending);) {
       const run = pending[0]
       const retain = Math.min(left, run.left)
       delta.push({ retain, attributes: run.attributes })
@@ -106,10 +106,10 @@ const updateTexts = (texts: ReadonlyArray<Y.XmlText>, nodes: ReadonlyArray<Node<
 const updateEntries = (element: Element, node: Node<any>): void => {
   const shared = element.getAttributes()
   const entries = elementEntries(node)
-  Rec.toEntries(entries).forEach(([key, value]) => {
+  Record.toEntries(entries).forEach(([key, value]) => {
     if (!Object.hasOwn(shared, key) || !equalityDeep(shared[key], value)) element.setAttribute(key, value)
   })
-  Rec.keys(shared).forEach((key) => {
+  Record.keys(shared).forEach((key) => {
     if (!Object.hasOwn(entries, key)) element.removeAttribute(key)
   })
 }
@@ -145,9 +145,9 @@ const matchEnds = (
 const likeness = (shared: SharedChild, node: NodeChild, mapping: Mapping): number => {
   if (!(shared instanceof Y.XmlElement) || isRun(node)) return 0
   let known = 0
-  const { left, right } = matchEnds(sharedChildren(shared), nodeChildren(node), (a, b) => {
-    if (!isRun(a) && !isRun(b) && mapping.get(a) === b) known = 1
-    return equalChild(a, b, mapping)
+  const { left, right } = matchEnds(sharedChildren(shared), nodeChildren(node), (sharedChild, nodeChild) => {
+    if (!isRun(sharedChild) && !isRun(nodeChild) && mapping.get(sharedChild) === nodeChild) known = 1
+    return equalChild(sharedChild, nodeChild, mapping)
   })
   return known * 1_000_000 + left + right
 }
@@ -174,7 +174,7 @@ const updateChild = (shared: SharedChild, child: NodeChild, mapping: Mapping): v
 export const updateContent = (fragment: Y.XmlFragment, node: Node<any>, mapping: Mapping): void => {
   const shared = sharedChildren(fragment)
   const nodes = nodeChildren(node)
-  let { left, right } = matchEnds(shared, nodes, (a, b) => settle(a, b, mapping))
+  let { left, right } = matchEnds(shared, nodes, (sharedChild, nodeChild) => settle(sharedChild, nodeChild, mapping))
   // The index, among the fragment's items, of the first child not yet settled.
   let index = widthOf(shared.slice(0, left))
   while (left + right < shared.length && left + right < nodes.length) {
@@ -203,10 +203,10 @@ export const updateContent = (fragment: Y.XmlFragment, node: Node<any>, mapping:
   }
   const removed = shared.slice(left, shared.length - right)
   const [only] = shared
-  if (shared.length === 1 && Arr.isReadonlyArrayEmpty(nodes) && isRun(only)) {
+  if (shared.length === 1 && Array.isReadonlyArrayEmpty(nodes) && isRun(only)) {
     // Keep emptied texts, since others may be typing in them.
     only.forEach((text) => text.delete(0, text.length))
-  } else if (Arr.isReadonlyArrayNonEmpty(removed)) fragment.delete(index, widthOf(removed))
+  } else if (Array.isReadonlyArrayNonEmpty(removed)) fragment.delete(index, widthOf(removed))
   if (left + right < nodes.length) {
     fragment.insert(index, createChildren(nodes.slice(left, nodes.length - right), mapping))
   }

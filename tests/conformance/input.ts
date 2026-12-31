@@ -11,14 +11,16 @@ export const mod: KeyboardEventInit = /Mac|iP(hone|[oa]d)/.test(navigator.platfo
 export const typeText = (view: EditorView, text: string): void =>
   Array.from(text).forEach((ch) => {
     const { from, to } = view.state.selection
-    const handled = view.someProp("handleTextInput", (f) => f(view, from, to, ch, () => view.state.tr.insertText(ch)))
+    const handled = view.someProp("handleTextInput", (transform) =>
+      transform(view, from, to, ch, () => view.state.tr.insertText(ch))
+    )
     if (!handled) view.dispatch(view.state.tr.insertText(ch, from, to))
   })
 
 /** Press a key, through the view's `handleKeyDown` props (keymaps). */
 export const keydown = (view: EditorView, key: string, init: KeyboardEventInit = {}): void => {
   const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init })
-  view.someProp("handleKeyDown", (f) => f(view, event))
+  view.someProp("handleKeyDown", (transform) => transform(view, event))
 }
 
 /** `value`, failing the test when it is `null` or `undefined`. */

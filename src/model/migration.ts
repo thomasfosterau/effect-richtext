@@ -37,11 +37,11 @@
  *
  * @since 0.5.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
-import * as S from "effect/Schema"
+import * as Record from "effect/Record"
+import * as Schema from "effect/Schema"
 import * as SchemaGetter from "effect/SchemaGetter"
 import { SchemaDefinitionError } from "./errors.ts"
 import { NodeJSONSchema } from "./json.ts"
@@ -70,10 +70,10 @@ export type Rewrite = (node: NodeJSON) => NodeJSON
 export interface Step {
   /** The version this step migrates to. */
   readonly version: number
-  readonly schema: S.Codec<NodeJSON, NodeJSON>
+  readonly schema: Schema.Codec<NodeJSON, NodeJSON>
 }
 
-const isRewrite = (value: Rewrite | S.Codec<NodeJSON, NodeJSON>): value is Rewrite => !S.isSchema(value)
+const isRewrite = (value: Rewrite | Schema.Codec<NodeJSON, NodeJSON>): value is Rewrite => !Schema.isSchema(value)
 
 /**
  * The step to `version`, from an Effect Schema transformation of the
@@ -84,22 +84,22 @@ const isRewrite = (value: Rewrite | S.Codec<NodeJSON, NodeJSON>): value is Rewri
  * @since 0.5.0
  * @category constructors
  */
-export const step = (version: number, ...parts: ReadonlyArray<Rewrite | S.Codec<NodeJSON, NodeJSON>>): Step => {
+export const step = (version: number, ...parts: ReadonlyArray<Rewrite | Schema.Codec<NodeJSON, NodeJSON>>): Step => {
   if (!Number.isSafeInteger(version) || version < 1) {
     throw new SchemaDefinitionError({
       message: `A migration step's version must be a positive integer, got ${version}`
     })
   }
   const schemas = parts.map((part) => (isRewrite(part) ? rewriteSchema(part) : part))
-  const schema = Arr.reduce(schemas, NodeJSONSchema, (acc, next) => acc.pipe(S.decodeTo(next)))
+  const schema = Array.reduce(schemas, NodeJSONSchema, (acc, next) => acc.pipe(Schema.decodeTo(next)))
   return { version, schema }
 }
 
 const forbidden = SchemaGetter.forbidden<NodeJSON, NodeJSON>(() => "Documents are encoded at the current version only")
 
-function rewriteSchema(rewrite: Rewrite): S.Codec<NodeJSON, NodeJSON> {
+function rewriteSchema(rewrite: Rewrite): Schema.Codec<NodeJSON, NodeJSON> {
   return NodeJSONSchema.pipe(
-    S.decodeTo(NodeJSONSchema, {
+    Schema.decodeTo(NodeJSONSchema, {
       decode: SchemaGetter.transform((json: NodeJSON) => rewriteTree(json, rewrite)),
       encode: forbidden
     })
@@ -142,12 +142,12 @@ export const renameMark = (from: string, to: string): Rewrite =>
  * @category rewrites
  */
 export const mapMarks =
-  (f: (mark: MarkJSON) => MarkJSON): Rewrite =>
+  (transform: (mark: MarkJSON) => MarkJSON): Rewrite =>
   (node) =>
-    node.marks ? { ...node, marks: node.marks.map(f) } : node
+    node.marks ? { ...node, marks: node.marks.map(transform) } : node
 
 /**
- * A rewrite that maps the attributes of nodes of type `type`. `f`
+ * A rewrite that maps the attributes of nodes of type `type`. `transform`
  * gets the stored attributes (an empty object when there are none) and
  * returns the new ones; an empty result drops the `attrs` key.
  *
@@ -155,12 +155,12 @@ export const mapMarks =
  * @category rewrites
  */
 export const mapAttrs =
-  (type: string, f: (attrs: AttrsJSON) => AttrsJSON): Rewrite =>
+  (type: string, transform: (attrs: AttrsJSON) => AttrsJSON): Rewrite =>
   (node) => {
     if (node.type !== type) return node
     const { attrs: _old, ...rest } = node
-    const attrs = f(node.attrs ?? {})
-    return Rec.isEmptyRecord(attrs) ? rest : { ...rest, attrs }
+    const attrs = transform(node.attrs ?? {})
+    return Record.isEmptyRecord(attrs) ? rest : { ...rest, attrs }
   }
 
 /**
@@ -197,13 +197,13 @@ export interface Versioned<A> {
    * Decodes `{ version, doc }` at any version from `oldest` to
    * `version`, and encodes at the current version.
    */
-  readonly codec: S.Codec<A, VersionedJSON>
+  readonly codec: Schema.Codec<A, VersionedJSON>
   /**
    * The codec for documents stored at `version`, for stores that keep
    * the version beside the document. Only the current version's codec
    * encodes.
    */
-  readonly at: (version: number) => Option.Option<S.Codec<A, NodeJSON>>
+  readonly at: (version: number) => Option.Option<Schema.Codec<A, NodeJSON>>
 }
 
 /**
@@ -225,28 +225,30 @@ export interface Versioned<A> {
 export const versioned = <A>(options: {
   readonly version: number
   readonly steps: ReadonlyArray<Step>
-  readonly document: S.Codec<A, NodeJSON>
+  readonly document: Schema.Codec<A, NodeJSON>
 }): Versioned<A> => {
   const { document, steps, version } = options
   const oldest = version - steps.length
-  steps.forEach((s, i) => {
-    if (s.version !== oldest + i + 1) {
+  steps.forEach((state, index) => {
+    if (state.version !== oldest + index + 1) {
       throw new SchemaDefinitionError({
-        message: `Migration steps must be consecutive and end at version ${version}: expected a step to ${oldest + i + 1}, got one to ${s.version}`
+        message: `Migration steps must be consecutive and end at version ${version}: expected a step to ${oldest + index + 1}, got one to ${state.version}`
       })
     }
   })
   if (oldest < 0) throw new SchemaDefinitionError({ message: `More migration steps than versions up to ${version}` })
   // The codec for each readable version, oldest first.
-  const codecs = Arr.makeBy(steps.length + 1, (i) =>
-    Arr.reduceRight(steps.slice(i), document, (acc: S.Codec<A, NodeJSON>, s) => s.schema.pipe(S.decodeTo(acc)))
+  const codecs = Array.makeBy(steps.length + 1, (index) =>
+    Array.reduceRight(steps.slice(index), document, (acc: Schema.Codec<A, NodeJSON>, state) =>
+      state.schema.pipe(Schema.decodeTo(acc))
+    )
   )
-  const at = (v: number): Option.Option<S.Codec<A, NodeJSON>> =>
-    Predicate.isNumber(v) && Number.isInteger(v) ? Arr.get(codecs, v - oldest) : Option.none()
-  const members = codecs.map((codec, i) => S.Struct({ version: S.Literal(oldest + i), doc: codec }))
-  const envelope = members.length > 1 ? S.Union(members) : members[0]
+  const at = (value: number): Option.Option<Schema.Codec<A, NodeJSON>> =>
+    Predicate.isNumber(value) && Number.isInteger(value) ? Array.get(codecs, value - oldest) : Option.none()
+  const members = codecs.map((codec, index) => Schema.Struct({ version: Schema.Literal(oldest + index), doc: codec }))
+  const envelope = members.length > 1 ? Schema.Union(members) : members[0]
   const codec = envelope.pipe(
-    S.decodeTo(S.toType(document), {
+    Schema.decodeTo(Schema.toType(document), {
       decode: SchemaGetter.transform((stored: { readonly doc: A }) => stored.doc),
       encode: SchemaGetter.transform((doc: A) => ({ version, doc }))
     })

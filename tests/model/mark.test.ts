@@ -215,7 +215,7 @@ describe("Mark", () => {
   describe("JSON", () => {
     it("round-trips marks", () => {
       ;[em_, link("http://foo"), link("http://foo", "title")].forEach((mark) =>
-        ist(schema.markFromJSONUnsafe(mark.toJSON()), mark, (a, b) => a.eq(b))
+        ist(schema.markFromJSONUnsafe(mark.toJSON()), mark, (firstMark, secondMark) => firstMark.eq(secondMark))
       )
     })
 
@@ -229,15 +229,15 @@ describe("Mark", () => {
     )
 
     it("encodes attributes with their schemas", () => {
-      const s = DocSchema.makeUnsafe({
+      const docSchema = DocSchema.makeUnsafe({
         nodes: { doc: { content: Content.zeroOrMore("text") }, text: {} },
         marks: { at: { attrs: { when: Schema.DateFromMillis } } }
       })
       const date = DateTime.toDateUtc(DateTime.makeUnsafe(0))
-      const mark = s.marks.at.createUnsafe({ when: date })
+      const mark = docSchema.marks.at.createUnsafe({ when: date })
       const json = mark.toJSON()
       assert.deepStrictEqual(json, { type: "at", attrs: { when: 0 } })
-      const back = s.markFromJSONUnsafe(json)
+      const back = docSchema.markFromJSONUnsafe(json)
       assert.instanceOf(back.attrs.when, Date)
       assert.strictEqual(back.attrs.when.getTime(), 0)
     })

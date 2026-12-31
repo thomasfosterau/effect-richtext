@@ -41,7 +41,7 @@
  * @since 0.10.0
  */
 import * as TextAnchor from "@thomasfosterau/effect-ext/TextAnchor"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Match from "effect/Match"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
@@ -210,8 +210,8 @@ const blockAround = (
 ): Option.Option<IdentifiedBlock> => {
   const $from = doc.resolveUnsafe(from)
   const shared = $from.sharedDepth(to)
-  const depths = shared < 1 ? [] : Arr.reverse(Arr.range(1, shared))
-  return Arr.findFirst(depths, (depth) => {
+  const depths = shared < 1 ? [] : Array.reverse(Array.range(1, shared))
+  return Array.findFirst(depths, (depth) => {
     const node = $from.node(depth)
     return Option.map(idOf(node, attribute), (id) => ({ id, model: textModel(node, $from.start(depth)) }))
   })
@@ -413,16 +413,18 @@ const anchorTargets = (
   attribute: string
 ): Found =>
   Option.match(
-    Arr.findFirst(targets, (first) =>
+    Array.findFirst(targets, (first) =>
       Option.map(blockModel(doc, first.id, attribute), (model) => ({ id: first.id, model }))
     ),
     {
       onNone: () => notFound,
       onSome: ({ id, model }) => {
-        const refinements = Arr.flatMap(targets, (target) => (target.id === id ? Option.toArray(target.refinedBy) : []))
-        return Arr.isReadonlyArrayNonEmpty(refinements)
+        const refinements = Array.flatMap(targets, (target) =>
+          target.id === id ? Option.toArray(target.refinedBy) : []
+        )
+        return Array.isReadonlyArrayNonEmpty(refinements)
           ? anchorIn(model, refinements, options)
-          : Option.match(Option.all([Arr.head(model.segments), Arr.last(model.segments)]), {
+          : Option.match(Option.all([Array.head(model.segments), Array.last(model.segments)]), {
               onNone: () => notFound,
               onSome: ([first, last]) =>
                 Result.succeed({ from: first.pos, to: last.pos + last.end - last.start, method: "position", score: 1 })
@@ -461,15 +463,18 @@ const anchorStructure = (
   options: AnchorOptions,
   attribute: string
 ): Found => {
-  const targets = Arr.flatMap(selectors, (selector) => Option.toArray(blockTarget(selector, attribute)))
-  const ranges = Arr.filter(selectors, (s): s is TextAnchor.RangeSelector => s.type === "RangeSelector")
+  const targets = Array.flatMap(selectors, (selector) => Option.toArray(blockTarget(selector, attribute)))
+  const ranges = Array.filter(
+    selectors,
+    (selector): selector is TextAnchor.RangeSelector => selector.type === "RangeSelector"
+  )
   const results: ReadonlyArray<Found> = [
-    ...(Arr.isReadonlyArrayNonEmpty(targets) ? [anchorTargets(doc, targets, options, attribute)] : []),
-    ...Arr.map(ranges, (range) => anchorRange(doc, range, options, attribute))
+    ...(Array.isReadonlyArrayNonEmpty(targets) ? [anchorTargets(doc, targets, options, attribute)] : []),
+    ...Array.map(ranges, (range) => anchorRange(doc, range, options, attribute))
   ]
   return Option.getOrElse(
-    Option.orElse(Arr.findFirst(results, Result.isSuccess), () =>
-      Arr.findFirst(results, (result) => Result.isFailure(result) && result.failure.reason === "NotFound")
+    Option.orElse(Array.findFirst(results, Result.isSuccess), () =>
+      Array.findFirst(results, (result) => Result.isFailure(result) && result.failure.reason === "NotFound")
     ),
     () => noTextSelector
   )
@@ -518,7 +523,7 @@ export const anchor = (
   selectors: TextAnchor.Selector | ReadonlyArray<TextAnchor.Selector>,
   options: AnchorOptions = {}
 ): Found => {
-  const all = Arr.ensure(selectors)
+  const all = Array.ensure(selectors)
   const structural = anchorStructure(doc, all, options, options.attribute ?? defaultAttribute)
   if (Result.isSuccess(structural) && structural.success.method !== "fuzzy") return structural
   const textual = anchorIn(textModel(doc, 0), all, options)
@@ -561,8 +566,8 @@ export const anchor = (
  */
 export const mapRange = (range: DocRange, mapping: Mappable): Option.Option<DocRange> =>
   mapping instanceof Mapping
-    ? Arr.reduce(mapping.maps.slice(mapping.from, mapping.to), Option.some(range), (current, map) =>
-        Option.flatMap(current, (r) => mapStep(r, map))
+    ? Array.reduce(mapping.maps.slice(mapping.from, mapping.to), Option.some(range), (current, map) =>
+        Option.flatMap(current, (docRange) => mapStep(docRange, map))
       )
     : mapStep(range, mapping)
 
@@ -639,7 +644,7 @@ export const highlightsKey: PluginKey<HighlightsState> = new PluginKey<Highlight
 const decorationsOf = (doc: Node<any, any>, list: ReadonlyArray<Highlight>, className: string): DecorationSet =>
   DecorationSet.create(
     doc,
-    Arr.map(list, (highlight) =>
+    Array.map(list, (highlight) =>
       Decoration.inline(highlight.from, highlight.to, {
         class: className,
         "data-annotation": highlight.id,
@@ -657,30 +662,33 @@ const applyAction = (list: ReadonlyArray<Highlight>, action: HighlightsAction): 
   Match.valueTags(action, {
     Set: ({ highlights: next }) => next,
     Add: ({ highlights: added }) => {
-      const ids = Arr.map(added, (highlight) => highlight.id)
-      return [...Arr.filter(list, (highlight) => !Arr.contains(ids, highlight.id)), ...added]
+      const ids = Array.map(added, (highlight) => highlight.id)
+      return [...Array.filter(list, (highlight) => !Array.contains(ids, highlight.id)), ...added]
     },
-    Remove: ({ ids }) => Arr.filter(list, (highlight) => !Arr.contains(ids, highlight.id))
+    Remove: ({ ids }) => Array.filter(list, (highlight) => !Array.contains(ids, highlight.id))
   })
 
 const step = (tr: Transaction<any>, current: HighlightsState, className: string): HighlightsState => {
   const action = tr.getMeta<HighlightsAction>(highlightsKey)
   if (!tr.docChanged && Option.isNone(action)) return current
   const mapped = tr.docChanged
-    ? Arr.map(current.highlights, (highlight) =>
+    ? Array.map(current.highlights, (highlight) =>
         Option.map(mapRange(highlight, tr.mapping), (range) => ({ ...highlight, ...range }))
       )
-    : Arr.map(current.highlights, Option.some)
-  const removedNow = Arr.flatMap(Arr.zip(current.highlights, mapped), ([highlight, range]) =>
+    : Array.map(current.highlights, Option.some)
+  const removedNow = Array.flatMap(Array.zip(current.highlights, mapped), ([highlight, range]) =>
     Option.isNone(range) ? [highlight.id] : []
   )
-  const kept = Arr.getSomes(mapped)
-  const next = Option.match(action, { onNone: () => kept, onSome: (a) => applyAction(kept, a) })
-  const valid = Arr.filter(next, inDoc(tr.doc))
-  const present = Arr.map(valid, (highlight) => highlight.id)
+  const kept = Array.getSomes(mapped)
+  const next = Option.match(action, {
+    onNone: () => kept,
+    onSome: (highlightsAction) => applyAction(kept, highlightsAction)
+  })
+  const valid = Array.filter(next, inDoc(tr.doc))
+  const present = Array.map(valid, (highlight) => highlight.id)
   return {
     highlights: valid,
-    removed: Arr.dedupe([...Arr.filter(current.removed, (id) => !Arr.contains(present, id)), ...removedNow]),
+    removed: Array.dedupe([...Array.filter(current.removed, (id) => !Array.contains(present, id)), ...removedNow]),
     decorations: decorationsOf(tr.doc, valid, className)
   }
 }
@@ -730,7 +738,7 @@ export const highlights = (options: HighlightsOptions = {}): Plugin<HighlightsSt
     key: highlightsKey,
     state: {
       init: (_config, state) => {
-        const valid = Arr.filter(options.highlights ?? [], inDoc(state.doc))
+        const valid = Array.filter(options.highlights ?? [], inDoc(state.doc))
         return { highlights: valid, removed: [], decorations: decorationsOf(state.doc, valid, className) }
       },
       apply: (tr, current) => step(tr, current, className)
@@ -780,7 +788,10 @@ export const removeHighlights = <T extends Transaction<any>>(tr: T, ids: Readonl
  * @category getters
  */
 export const getHighlights = (state: EditorState<any, any, any>): ReadonlyArray<Highlight> =>
-  Option.match(highlightsKey.getState(state), { onNone: () => [], onSome: (s) => s.highlights })
+  Option.match(highlightsKey.getState(state), {
+    onNone: () => [],
+    onSome: (highlightsState) => highlightsState.highlights
+  })
 
 /**
  * The ids of the highlights whose text edits removed in `state`, until
@@ -790,7 +801,10 @@ export const getHighlights = (state: EditorState<any, any, any>): ReadonlyArray<
  * @category getters
  */
 export const removedHighlights = (state: EditorState<any, any, any>): ReadonlyArray<string> =>
-  Option.match(highlightsKey.getState(state), { onNone: () => [], onSome: (s) => s.removed })
+  Option.match(highlightsKey.getState(state), {
+    onNone: () => [],
+    onSome: (highlightsState) => highlightsState.removed
+  })
 
 /**
  * What `anchorHighlights` found: the highlights it could place, and the ids
@@ -840,7 +854,7 @@ export const anchorHighlights = (
   }>,
   options: AnchorOptions = {}
 ): AnchoredHighlights => {
-  const [found, orphans] = Arr.partition(annotations, (annotation) =>
+  const [found, orphans] = Array.partition(annotations, (annotation) =>
     Result.match(anchor(doc, annotation.selectors, options), {
       onFailure: () => Result.fail(annotation.id),
       onSuccess: ({ from, to }) =>

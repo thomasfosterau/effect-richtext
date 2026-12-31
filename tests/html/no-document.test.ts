@@ -11,10 +11,10 @@ vi.stubGlobal("document", undefined)
 
 describe("without a global document", () => {
   it("falls back to the built-in DOM", () => {
-    const d = doc(p("a ", em("b")))
-    const html = Html.toHTML(d)
+    const taggedNode = doc(p("a ", em("b")))
+    const html = Html.toHTML(taggedNode)
     ist(html, "<p>a <em>b</em></p>")
-    ist(Html.fromHTMLUnsafe(schema, html), d, eq)
+    ist(Html.fromHTMLUnsafe(schema, html), taggedNode, eq)
   })
 
   it.layer(Html.HtmlEnvironment.layerGlobal)("layerGlobal", (withGlobal) => {

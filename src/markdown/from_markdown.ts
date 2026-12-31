@@ -5,11 +5,11 @@
  */
 // Ported from prosemirror-markdown (MIT, Marijn Haverbeke and others)
 import * as Ast from "@thomasfosterau/effect-document/Markdown"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import type * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as Result from "effect/Result"
 import { attempt } from "../internal/attempt.ts"
 import { showJson } from "../internal/json.ts"
@@ -42,9 +42,9 @@ export type MarkdownNode = Ast.Node
 
 type NodeOf<K extends MarkdownNode["type"]> = Extract<MarkdownNode, { readonly type: K }>
 
-const maybeMerge = (a: Node<any, any>, b: Node<any, any>): Option.Option<Node<any, any>> =>
-  a.isTextNode() && b.isTextNode() && Mark.sameSet(a.marks, b.marks)
-    ? Option.some(a.withText(a.text + b.text))
+const maybeMerge = (left: Node<any, any>, right: Node<any, any>): Option.Option<Node<any, any>> =>
+  left.isTextNode() && right.isTextNode() && Mark.sameSet(left.marks, right.marks)
+    ? Option.some(left.withText(left.text + right.text))
     : Option.none()
 
 /**
@@ -242,7 +242,7 @@ const specHandler = <Sc extends AnySchema>(schema: Sc, spec: ParseSpec<Sc, any>)
     return (state, node, parent) => state.addNode(type, attrs(node, parent))
   }
   if (spec.mark) {
-    const found = Rec.get(schema.marks, spec.mark)
+    const found = Record.get(schema.marks, spec.mark)
     if (Option.isNone(found)) throw new MarkdownError({ message: "Unknown mark type: " + spec.mark })
     // SAFETY: a mark type of `schema`, which is `Sc`.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
@@ -264,15 +264,15 @@ const specHandler = <Sc extends AnySchema>(schema: Sc, spec: ParseSpec<Sc, any>)
 const makeHandlers = <Sc extends AnySchema>(schema: Sc, { softBreak, ...rules }: ParseRules<Sc>) => {
   const breakLine = softBreak ? specHandler(schema, softBreak) : (state: MarkdownParseState<any>) => state.addText(" ")
   const text: MarkdownHandler<Ast.Text> = (state, node, parent) =>
-    node.value.split("\n").forEach((line, i) => {
-      if (i > 0) breakLine(state, node, parent)
+    node.value.split("\n").forEach((line, index) => {
+      if (index > 0) breakLine(state, node, parent)
       state.addText(line)
     })
   const given: Readonly<Record<string, ParseSpec<Sc, any> | MarkdownHandler<any>>> = rules
   return {
     text,
     definition: () => {},
-    ...Rec.map(given, (rule) => (Predicate.isFunction(rule) ? rule : specHandler(schema, rule)))
+    ...Record.map(given, (rule) => (Predicate.isFunction(rule) ? rule : specHandler(schema, rule)))
   }
 }
 
@@ -321,7 +321,7 @@ export class MarkdownParser<Sc extends AnySchema = AnySchema> {
   parse(text: string): Effect.Effect<Node<Sc>, MarkdownError | ModelError> {
     return attempt(
       () => this.parseUnsafe(text),
-      (u): u is MarkdownError | ModelError => isMarkdownError(u) || isModelError(u)
+      (input): input is MarkdownError | ModelError => isMarkdownError(input) || isModelError(input)
     )
   }
 
@@ -405,7 +405,7 @@ export interface MarkdownParserOptions {
 const isTight = (list: Ast.List): boolean =>
   !list.spread &&
   !list.children.some((item) => item.spread) &&
-  Option.exists(Arr.head(list.children.flatMap((item) => item.children)), (block) => block.type === "paragraph")
+  Option.exists(Array.head(list.children.flatMap((item) => item.children)), (block) => block.type === "paragraph")
 
 // A URL as CommonMark's HTML has it, for an `href` or `src`: what URLs may
 // not hold is percent-encoded, and escapes already there are kept.
@@ -454,7 +454,7 @@ export const defaultMarkdownParser: MarkdownParser<typeof markdownSchema> = new 
   heading: { block: "heading", getAttrs: ({ depth }) => ({ level: depth }) },
   code: {
     block: "code_block",
-    getAttrs: ({ lang, meta }) => ({ params: Arr.getSomes([lang, meta]).join(" ") })
+    getAttrs: ({ lang, meta }) => ({ params: Array.getSomes([lang, meta]).join(" ") })
   },
   thematicBreak: { node: "horizontal_rule" },
   image: {

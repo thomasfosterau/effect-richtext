@@ -1,5 +1,5 @@
 import { Document } from "@thomasfosterau/effect-document/schema"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import type { AnySchema, DocFromJSONOptions, Node } from "../Model.ts"
 import { treeCodec } from "../model/tree_codec.ts"
 import { fromPandoc, type FromPandocHandlers } from "./from_pandoc.ts"
@@ -46,10 +46,13 @@ export interface PandocOptions<Sc extends AnySchema = AnySchema> extends DocFrom
  * @since 0.13.0
  * @category schemas
  */
-export const codec = <Sc extends AnySchema>(schema: Sc, options: PandocOptions<Sc> = {}): S.Codec<Node<Sc>, Document> =>
+export const codec = <Sc extends AnySchema>(
+  schema: Sc,
+  options: PandocOptions<Sc> = {}
+): Schema.Codec<Node<Sc>, Document> =>
   treeCodec(
     schema,
-    S.toType(Document),
+    Schema.toType(Document),
     options,
     (document, walk) => fromPandoc(schema, document, options.fromPandoc ?? {}, walk),
     (doc, walk) => toPandoc(doc, options.toPandoc ?? {}, walk)

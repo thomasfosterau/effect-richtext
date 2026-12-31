@@ -91,7 +91,7 @@ describe("splitListItemKeepMarks", () => {
 
   it("keeps the marks active at the cursor", () => {
     const state = run(mkState(doc(ul(li(p(em("foo<a>"), "bar"))))), split)
-    ist(state.doc, doc(ul(li(p(em("foo"))), li(p("bar")))), (a, b) => a.eq(b))
+    ist(state.doc, doc(ul(li(p(em("foo"))), li(p("bar")))), (node, taggedNode) => node.eq(taggedNode))
     ist(getSome(state.storedMarks).length, 1)
   })
 
@@ -196,33 +196,65 @@ describe("mixed lists", () => {
       task: { content: Content.parse("paragraph block*") }
     }
   })
-  const m = builders(mixed, { p: { nodeType: "paragraph" } })
+  const buildersResult = builders(mixed, { p: { nodeType: "paragraph" } })
   const items = [mixed.nodes.item, mixed.nodes.task]
 
   it("wraps the first paragraph of an item when lists may start with lists", () =>
     apply(
-      m.doc(m.list(m.item(m.p("a")), m.item(m.p("<a>b")), m.item(m.p("c<b>")))),
+      buildersResult.doc(
+        buildersResult.list(
+          buildersResult.item(buildersResult.p("a")),
+          buildersResult.item(buildersResult.p("<a>b")),
+          buildersResult.item(buildersResult.p("c<b>"))
+        )
+      ),
       wrapInList(mixed.nodes.list),
-      m.doc(m.list(m.item(m.p("a")), m.list(m.item(m.p("b")), m.item(m.p("c")))))
+      buildersResult.doc(
+        buildersResult.list(
+          buildersResult.item(buildersResult.p("a")),
+          buildersResult.list(buildersResult.item(buildersResult.p("b")), buildersResult.item(buildersResult.p("c")))
+        )
+      )
     ))
 
   it("sinks an item of another kind", () =>
     apply(
-      m.doc(m.list(m.item(m.p("a")), m.task(m.p("<a>b")))),
+      buildersResult.doc(
+        buildersResult.list(buildersResult.item(buildersResult.p("a")), buildersResult.task(buildersResult.p("<a>b")))
+      ),
       sinkListItem(items),
-      m.doc(m.list(m.item(m.p("a"), m.list(m.task(m.p("b"))))))
+      buildersResult.doc(
+        buildersResult.list(
+          buildersResult.item(buildersResult.p("a"), buildersResult.list(buildersResult.task(buildersResult.p("b"))))
+        )
+      )
     ))
 
   it("lifts an item of another kind", () =>
     apply(
-      m.doc(m.list(m.item(m.p("a"), m.list(m.task(m.p("<a>b")))))),
+      buildersResult.doc(
+        buildersResult.list(
+          buildersResult.item(buildersResult.p("a"), buildersResult.list(buildersResult.task(buildersResult.p("<a>b"))))
+        )
+      ),
       liftListItem(items),
-      m.doc(m.list(m.item(m.p("a")), m.task(m.p("b"))))
+      buildersResult.doc(
+        buildersResult.list(buildersResult.item(buildersResult.p("a")), buildersResult.task(buildersResult.p("b")))
+      )
     ))
 
   it("splits an item into two of its own kind", () =>
-    apply(m.doc(m.list(m.task(m.p("a<a>b")))), splitListItem(items), m.doc(m.list(m.task(m.p("a")), m.task(m.p("b"))))))
+    apply(
+      buildersResult.doc(buildersResult.list(buildersResult.task(buildersResult.p("a<a>b")))),
+      splitListItem(items),
+      buildersResult.doc(
+        buildersResult.list(buildersResult.task(buildersResult.p("a")), buildersResult.task(buildersResult.p("b")))
+      )
+    ))
 
   it("ignores item types that weren't given", () =>
-    apply(m.doc(m.list(m.task(m.p("a<a>b")))), splitListItem(mixed.nodes.item)))
+    apply(
+      buildersResult.doc(buildersResult.list(buildersResult.task(buildersResult.p("a<a>b")))),
+      splitListItem(mixed.nodes.item)
+    ))
 })

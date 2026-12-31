@@ -29,7 +29,7 @@ describe("tableEditing's selection normalization", () => {
   it("turns a selected cell into a cell selection", () => {
     const sel = instanceOf(
       CellSelection,
-      select((d) => NodeSelection.createUnsafe(d, 7))
+      select((taggedNode) => NodeSelection.createUnsafe(taggedNode, 7))
     )
     ist(sel.$anchorCell.pos, 7)
     ist(sel.$headCell.pos, 7)
@@ -38,7 +38,7 @@ describe("tableEditing's selection normalization", () => {
   it("turns a selected row into a row selection", () => {
     const sel = instanceOf(
       CellSelection,
-      select((d) => NodeSelection.createUnsafe(d, 13))
+      select((taggedNode) => NodeSelection.createUnsafe(taggedNode, 13))
     )
     ist(sel.isRowSelection(), true)
     ist(sel.ranges.length, 2)
@@ -47,22 +47,22 @@ describe("tableEditing's selection normalization", () => {
   it("turns a selected table into a selection of all its cells", () => {
     const sel = instanceOf(
       CellSelection,
-      select((d) => NodeSelection.createUnsafe(d, 0))
+      select((taggedNode) => NodeSelection.createUnsafe(taggedNode, 0))
     )
     ist(sel.ranges.length, 4)
   })
 
   it("keeps a selected table with allowTableNodeSelection", () =>
-    ist(select((d) => NodeSelection.createUnsafe(d, 0), true) instanceof NodeSelection, true))
+    ist(select((taggedNode) => NodeSelection.createUnsafe(taggedNode, 0), true) instanceof NodeSelection, true))
 
   it("collapses a text selection across a cell boundary", () => {
-    const sel = select((d) => TextSelection.createUnsafe(d, 5, 9))
+    const sel = select((taggedNode) => TextSelection.createUnsafe(taggedNode, 5, 9))
     ist(sel.from, 5)
     ist(sel.empty, true)
   })
 
   it("narrows a text selection that ends at the start of another cell", () => {
-    const sel = select((d) => TextSelection.createUnsafe(d, 4, 16))
+    const sel = select((taggedNode) => TextSelection.createUnsafe(taggedNode, 4, 16))
     ist(sel.from, 4)
     ist(sel.to, 5)
   })

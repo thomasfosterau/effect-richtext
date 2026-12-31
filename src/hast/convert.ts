@@ -1,7 +1,7 @@
 import type * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { render, resolveDocument } from "../html/render.ts"
 import { attempt } from "../internal/attempt.ts"
 import {
@@ -63,7 +63,7 @@ const fromElement = (element: Element): HastElement => {
   return {
     type: "element",
     tagName: element.localName,
-    properties: Rec.fromEntries(Array.from(element.attributes, ({ name, value }) => toProperty(name, value, isSvg))),
+    properties: Record.fromEntries(Array.from(element.attributes, ({ name, value }) => toProperty(name, value, isSvg))),
     children: fromChildren(element)
   }
 }
@@ -107,13 +107,13 @@ const childNamespace = (tagName: string, namespace: string): string => {
   return tagName === "math" ? MATHML_NS : namespace
 }
 
-const isParent = (u: unknown): u is { readonly children: ReadonlyArray<unknown> } =>
-  Predicate.hasProperty(u, "children") && Array.isArray(u.children)
+const isParent = (input: unknown): input is { readonly children: ReadonlyArray<unknown> } =>
+  Predicate.hasProperty(input, "children") && Array.isArray(input.children)
 
-const isHastElement = (u: unknown): u is HastElement =>
-  Predicate.hasProperty(u, "tagName") && Predicate.isString(u.tagName)
+const isHastElement = (input: unknown): input is HastElement =>
+  Predicate.hasProperty(input, "tagName") && Predicate.isString(input.tagName)
 
-const isPropertyValue = (u: unknown): u is PropertyValue => !Predicate.isObject(u)
+const isPropertyValue = (input: unknown): input is PropertyValue => !Predicate.isObject(input)
 
 // Names from data can be ones the DOM refuses; an HTML parser never would.
 const isName = (name: string): boolean => /^[^\s"'<>/=\0]+$/.test(name)
@@ -123,7 +123,7 @@ const appendElement = (parent: Element, node: HastElement, namespace: string): v
   // The names an HTML parser reads as tags; anything else is no element.
   if (!/^[a-z][^\s/>\0]*$/i.test(node.tagName)) return
   const element = parent.ownerDocument.createElementNS(own, node.tagName)
-  Rec.toEntries(node.properties ?? {}).forEach(([name, value]) => {
+  Record.toEntries(node.properties ?? {}).forEach(([name, value]) => {
     if (!isPropertyValue(value)) return
     Option.map(toAttribute(name, value, own === SVG_NS), ([attribute, text]) => {
       if (isName(attribute)) element.setAttribute(attribute, text)

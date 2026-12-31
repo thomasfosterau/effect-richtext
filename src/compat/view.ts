@@ -12,7 +12,7 @@
  */
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as V from "../View.ts"
 import { DecorationGroup as CoreDecorationGroup } from "../view/decoration.ts"
 import { adopt, CORE, guard, link, registerWrapper, unwrap, unwrapArray, wrap, wrapArray } from "./internal/core.ts"
@@ -65,7 +65,8 @@ export type DecorationAttrs = {
 }
 
 // Core decoration attributes leave out unset attributes rather than holding `undefined`.
-const attrsToCore = (attrs: DecorationAttrs): V.DecorationAttrs => Rec.getSomes(Rec.map(attrs, Option.fromUndefinedOr))
+const attrsToCore = (attrs: DecorationAttrs): V.DecorationAttrs =>
+  Record.getSomes(Record.map(attrs, Option.fromUndefinedOr))
 
 const widgetConstructors = new WeakMap<object, V.WidgetConstructor>()
 
@@ -236,8 +237,8 @@ export class DecorationSet implements DecorationSource {
   }
 
   /** @internal */
-  forEachSet(f: (set: DecorationSet) => void): void {
-    this[CORE].forEachSet((set) => f(wrap(set)))
+  forEachSet(transform: (set: DecorationSet) => void): void {
+    this[CORE].forEachSet((set) => transform(wrap(set)))
   }
 
   /** The empty set of decorations. */
@@ -277,8 +278,8 @@ class DecorationGroup implements DecorationSource {
   eq(other: DecorationSource): boolean {
     return this[CORE].eq(unwrap(other))
   }
-  forEachSet(f: (set: DecorationSet) => void): void {
-    this[CORE].forEachSet((set) => f(wrap(set)))
+  forEachSet(transform: (set: DecorationSet) => void): void {
+    this[CORE].forEachSet((set) => transform(wrap(set)))
   }
   locals(node: Node): ReadonlyArray<Decoration> {
     return wrapArray(this[CORE].locals(node[CORE]))
@@ -573,25 +574,25 @@ export class EditorView {
   someProp<PropName extends keyof EditorProps>(propName: PropName): NonNullable<EditorProps[PropName]> | undefined
   someProp<PropName extends keyof EditorProps, Result>(
     propName: PropName,
-    f?: (value: NonNullable<EditorProps[PropName]>) => Result
+    transform?: (value: NonNullable<EditorProps[PropName]>) => Result
   ): Result | undefined {
     const prop = this._props && this._props[propName]
     let value
     // SAFETY: without `f`, the overloads return the prop value itself as `Result`.
-    const apply = (p: NonNullable<EditorProps[PropName]>): Result => (f ? f(p) : (p as Result))
+    const apply = (part: NonNullable<EditorProps[PropName]>): Result => (transform ? transform(part) : (part as Result))
     if (prop != null && (value = apply(prop))) return value
     const direct = this._props.plugins || []
     // Prop lookups run many times per keystroke, so these stay plain loops.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < direct.length; i++) {
-      const pluginProp = direct[i].props[propName]
+    for (let index = 0; index < direct.length; index++) {
+      const pluginProp = direct[index].props[propName]
       if (pluginProp != null && (value = apply(pluginProp))) return value
     }
     const plugins = this.state.plugins
     if (plugins) {
       // oxlint-disable-next-line effect/imperative-loops
-      for (let i = 0; i < plugins.length; i++) {
-        const pluginProp = plugins[i].props[propName]
+      for (let index = 0; index < plugins.length; index++) {
+        const pluginProp = plugins[index].props[propName]
         if (pluginProp != null && (value = apply(pluginProp))) return value
       }
     }

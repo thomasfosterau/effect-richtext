@@ -110,7 +110,7 @@ describe("Selection", () => {
     state.deleteSelection()
     ist(
       present(state.state.storedMarks)
-        .map((x) => x.type.name)
+        .map((mark) => mark.type.name)
         .join(),
       "em"
     )
@@ -196,21 +196,27 @@ describe("Selection", () => {
 
 describe("TextSelection.between", () => {
   it("uses arguments when possible", () => {
-    const d = doc(p("f<a>o<b>o"))
-    const s = TextSelection.between(d.resolve(tagsOf(d).b), d.resolve(tagsOf(d).a))
-    ist(s.anchor, tagsOf(d).b)
-    ist(s.head, tagsOf(d).a)
+    const docResult = doc(p("f<a>o<b>o"))
+    const selection = TextSelection.between(
+      docResult.resolve(tagsOf(docResult).b),
+      docResult.resolve(tagsOf(docResult).a)
+    )
+    ist(selection.anchor, tagsOf(docResult).b)
+    ist(selection.head, tagsOf(docResult).a)
   })
 
   it("will adjust when necessary", () => {
-    const d = doc("<a>", p("foo"))
-    const s = TextSelection.between(d.resolve(tagsOf(d).a), d.resolve(tagsOf(d).a))
-    ist(s.anchor, 1)
+    const docResult = doc("<a>", p("foo"))
+    const selection = TextSelection.between(
+      docResult.resolve(tagsOf(docResult).a),
+      docResult.resolve(tagsOf(docResult).a)
+    )
+    ist(selection.anchor, 1)
   })
 
   it("uses bias when adjusting", () => {
-    const d = doc(p("foo"), "<a>", p("bar")),
-      pos = d.resolve(tagsOf(d).a)
+    const docResult = doc(p("foo"), "<a>", p("bar")),
+      pos = docResult.resolve(tagsOf(docResult).a)
     const sUp = TextSelection.between(pos, pos, -1)
     ist(sUp.anchor, 4)
     const sDown = TextSelection.between(pos, pos, 1)
@@ -218,18 +224,24 @@ describe("TextSelection.between", () => {
   })
 
   it("will fall back to a node selection", () => {
-    const d = doc(hr, "<a>")
-    const s = TextSelection.between(d.resolve(tagsOf(d).a), d.resolve(tagsOf(d).a))
-    ist(instanceOf(NodeSelection, s).node, d.firstChild)
+    const docResult = doc(hr, "<a>")
+    const selection = TextSelection.between(
+      docResult.resolve(tagsOf(docResult).a),
+      docResult.resolve(tagsOf(docResult).a)
+    )
+    ist(instanceOf(NodeSelection, selection).node, docResult.firstChild)
   })
 
   it("will collapse towards the other argument", () => {
-    const d = doc("<a>", p("foo"), "<b>")
-    let s = TextSelection.between(d.resolve(tagsOf(d).a), d.resolve(tagsOf(d).b))
-    ist(s.anchor, 1)
-    ist(s.head, 4)
-    s = TextSelection.between(d.resolve(tagsOf(d).b), d.resolve(tagsOf(d).a))
-    ist(s.anchor, 4)
-    ist(s.head, 1)
+    const docResult = doc("<a>", p("foo"), "<b>")
+    let selection = TextSelection.between(
+      docResult.resolve(tagsOf(docResult).a),
+      docResult.resolve(tagsOf(docResult).b)
+    )
+    ist(selection.anchor, 1)
+    ist(selection.head, 4)
+    selection = TextSelection.between(docResult.resolve(tagsOf(docResult).b), docResult.resolve(tagsOf(docResult).a))
+    ist(selection.anchor, 4)
+    ist(selection.head, 1)
   })
 })

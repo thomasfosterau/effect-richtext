@@ -6,7 +6,7 @@
 import type * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { attempt } from "../internal/attempt.ts"
 import { type AnySchema, Mark, type MarkType, type Node, type Slice } from "../Model.ts"
 import { isTransformOrModelError, type ReplaceFailure, type Step, Transform } from "../Transform.ts"
@@ -125,7 +125,7 @@ export class Transaction<Sc extends AnySchema = AnySchema> extends Transform<Sc>
   setSelection(selection: Selection<Sc>): Effect.Effect<this, SelectionError> {
     return attempt(
       () => this.setSelectionUnsafe(selection),
-      (u): u is SelectionError => u instanceof SelectionError
+      (input): input is SelectionError => input instanceof SelectionError
     )
   }
 
@@ -292,7 +292,7 @@ export class Transaction<Sc extends AnySchema = AnySchema> extends Transform<Sc>
    * can thus safely be extended.
    */
   get isGeneric(): boolean {
-    return Rec.isEmptyRecord(this.meta)
+    return Record.isEmptyRecord(this.meta)
   }
 
   /**
@@ -301,7 +301,7 @@ export class Transaction<Sc extends AnySchema = AnySchema> extends Transform<Sc>
    * @internal
    */
   copyMetaInto(target: Transaction<Sc>): void {
-    Rec.toEntries(this.meta).forEach(([key, value]) => target.setMeta(key, value))
+    Record.toEntries(this.meta).forEach(([key, value]) => target.setMeta(key, value))
   }
 
   /**

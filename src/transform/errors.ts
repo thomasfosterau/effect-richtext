@@ -46,8 +46,8 @@ export type TransformFailure = TransformError | StepError
  * @since 0.1.0
  * @category guards
  */
-export const isTransformFailure = (u: unknown): u is TransformFailure =>
-  u instanceof TransformError || u instanceof StepError
+export const isTransformFailure = (input: unknown): input is TransformFailure =>
+  input instanceof TransformError || input instanceof StepError
 
 /**
  * Errors that can be produced by transform operations: the transform
@@ -59,5 +59,5 @@ export const isTransformFailure = (u: unknown): u is TransformFailure =>
 export type TransformOrModelError = TransformFailure | ModelError
 
 /** @internal */
-export const isTransformOrModelError = (u: unknown): u is TransformOrModelError =>
-  isTransformFailure(u) || isModelError(u)
+export const isTransformOrModelError = (input: unknown): input is TransformOrModelError =>
+  isTransformFailure(input) || isModelError(input)

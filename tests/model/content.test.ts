@@ -1,5 +1,5 @@
 // Ported from prosemirror-model/test/test-content.ts (MIT, Marijn Haverbeke and others)
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import { assert, describe, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
@@ -26,13 +26,15 @@ function get(expr: string): ContentMatch {
   return compile(Content.parse(expr))
 }
 
-function matchTypes(m: ContentMatch, types: string): Option.Option<ContentMatch> {
-  const ts = types ? types.split(" ").map((t) => present(schema.nodes[t], "no node type " + t)) : []
-  return Arr.reduce(ts, Option.some(m), (cur, t) => Option.flatMap(cur, (c) => c.matchType(t)))
+function matchTypes(contentMatch: ContentMatch, types: string): Option.Option<ContentMatch> {
+  const ts = types ? types.split(" ").map((part) => present(schema.nodes[part], "no node type " + part)) : []
+  return Array.reduce(ts, Option.some(contentMatch), (cur, nodeType) =>
+    Option.flatMap(cur, (current) => current.matchType(nodeType))
+  )
 }
 
 function match(expr: string, types: string): boolean {
-  return Option.exists(matchTypes(get(expr), types), (m) => m.validEnd)
+  return Option.exists(matchTypes(get(expr), types), (contentMatch) => contentMatch.validEnd)
 }
 
 function valid(expr: string, types: string) {
@@ -50,17 +52,17 @@ function fill(expr: string, before: Node, after: Node, result?: Node) {
 
 function fill3(expr: string, before: Node, mid: Node, after: Node, left?: Node, right?: Node) {
   const content = get(expr)
-  const a = Option.getOrNull(getSome(content.matchFragment(before.content)).fillBefore(mid.content))
-  const b =
-    a &&
+  const orNull = Option.getOrNull(getSome(content.matchFragment(before.content)).fillBefore(mid.content))
+  const fragment =
+    orNull &&
     Option.getOrNull(
-      getSome(content.matchFragment(before.content.append(a).append(mid.content))).fillBefore(after.content, true)
+      getSome(content.matchFragment(before.content.append(orNull).append(mid.content))).fillBefore(after.content, true)
     )
   if (left) {
-    ist(a, left.content, eq)
-    ist(b, present(right).content, eq)
+    ist(orNull, left.content, eq)
+    ist(fragment, present(right).content, eq)
   } else {
-    ist(!b)
+    ist(!fragment)
   }
 }
 
@@ -237,11 +239,11 @@ describe("Content combinators", () => {
       const fromString = get(source),
         fromCombinators = compile(expr)
       samples.forEach((sample) => {
-        const a = matchTypes(fromString, sample),
-          b = matchTypes(fromCombinators, sample)
-        assert.strictEqual(Option.isNone(a), Option.isNone(b), `matchability of "${sample}"`)
-        if (Option.isSome(a) && Option.isSome(b))
-          assert.strictEqual(a.value.validEnd, b.value.validEnd, `validEnd of "${sample}"`)
+        const firstOption = matchTypes(fromString, sample),
+          secondOption = matchTypes(fromCombinators, sample)
+        assert.strictEqual(Option.isNone(firstOption), Option.isNone(secondOption), `matchability of "${sample}"`)
+        if (Option.isSome(firstOption) && Option.isSome(secondOption))
+          assert.strictEqual(firstOption.value.validEnd, secondOption.value.validEnd, `validEnd of "${sample}"`)
       })
       assert.strictEqual(fromString.toString(), fromCombinators.toString())
     })

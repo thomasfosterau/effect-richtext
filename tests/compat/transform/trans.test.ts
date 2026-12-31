@@ -517,9 +517,9 @@ describe("Transform", () => {
       typeInSetBlockType(doc(p("hello<a> ", em("world"))), doc(h1("hello<a> ", em("world"))), "heading", { level: 1 }))
 
     it("works after another step", () => {
-      const d = doc(p("f<x>oob<y>ar"), p("baz<a>"))
-      const tr = new Transform(d).delete(tag(d, "x"), tag(d, "y")),
-        pos = tr.mapping.map(tag(d, "a"))
+      const docResult = doc(p("f<x>oob<y>ar"), p("baz<a>"))
+      const tr = new Transform(docResult).delete(tag(docResult, "x"), tag(docResult, "y")),
+        pos = tr.mapping.map(tag(docResult, "a"))
       tr.setBlockType(pos, pos, schema.nodes.heading, { level: 1 })
       testTransform(tr, doc(p("f<x><y>ar"), h1("baz<a>")))
     })
@@ -816,20 +816,20 @@ describe("Transform", () => {
     })
 
     it("doesn't fail when moving text would solve an unsatisfied content constraint", () => {
-      const s = new Schema({
+      const state = new Schema({
         nodes: schema.spec.nodes.append({
           title: { content: "text*" },
           doc: { content: "title? block*" }
         })
       })
-      const tr = new Transform(s.node("doc", null, s.node("title", null, s.text("hi"))))
+      const tr = new Transform(state.node("doc", null, state.node("title", null, state.text("hi"))))
       tr.replace(
         1,
         1,
-        s
+        state
           .node("bullet_list", null, [
-            s.node("list_item", null, s.node("paragraph", null, s.text("one"))),
-            s.node("list_item", null, s.node("paragraph", null, s.text("two")))
+            state.node("list_item", null, state.node("paragraph", null, state.text("one"))),
+            state.node("list_item", null, state.node("paragraph", null, state.text("two")))
           ])
           .slice(2, 12)
       )
@@ -837,38 +837,41 @@ describe("Transform", () => {
     })
 
     it("doesn't fail when pasting a half-open slice with a title and a code block into an empty title", () => {
-      const s = new Schema({
+      const state = new Schema({
         nodes: schema.spec.nodes.append({
           title: { content: "text*" },
           doc: { content: "title? block*" }
         })
       })
-      const tr = new Transform(s.node("doc", null, [s.node("title", null, [])]))
+      const tr = new Transform(state.node("doc", null, [state.node("title", null, [])]))
       tr.replace(
         1,
         1,
-        s
-          .node("doc", null, [s.node("title", null, s.text("title")), s.node("code_block", null, s.text("two"))])
+        state
+          .node("doc", null, [
+            state.node("title", null, state.text("title")),
+            state.node("code_block", null, state.text("two"))
+          ])
           .slice(1)
       )
       ist(tr.steps.length, 0, ">")
     })
 
     it("doesn't fail when pasting a half-open slice with a heading and a code block into an empty title", () => {
-      const s = new Schema({
+      const state = new Schema({
         nodes: schema.spec.nodes.append({
           title: { content: "text*" },
           doc: { content: "title? block*" }
         })
       })
-      const tr = new Transform(s.node("doc", null, [s.node("title")]))
+      const tr = new Transform(state.node("doc", null, [state.node("title")]))
       tr.replace(
         1,
         1,
-        s
+        state
           .node("doc", null, [
-            s.node("heading", { level: 1 }, [s.text("heading")]),
-            s.node("code_block", null, [s.text("code")])
+            state.node("heading", { level: 1 }, [state.text("heading")]),
+            state.node("code_block", null, [state.text("code")])
           ])
           .slice(1)
       )
@@ -876,7 +879,7 @@ describe("Transform", () => {
     })
 
     it("can handle replacing in nodes with fixed content", () => {
-      const s = new Schema({
+      const state = new Schema({
         nodes: {
           doc: { content: "block+" },
           a: { content: "inline*" },
@@ -886,8 +889,11 @@ describe("Transform", () => {
         }
       })
 
-      const doc = s.node("doc", null, [
-        s.node("block", null, [s.node("a", null, [s.text("aa")]), s.node("b", null, [s.text("bb")])])
+      const doc = state.node("doc", null, [
+        state.node("block", null, [
+          state.node("a", null, [state.text("aa")]),
+          state.node("b", null, [state.text("bb")])
+        ])
       ])
       const from = 3,
         to = doc.content.size
@@ -895,7 +901,7 @@ describe("Transform", () => {
     })
 
     it("keeps isolating nodes together", () => {
-      const s = new Schema({
+      const state = new Schema({
         nodes: schema.spec.nodes.append({
           iso: {
             group: "block",
@@ -904,20 +910,20 @@ describe("Transform", () => {
           }
         })
       })
-      const doc = s.node("doc", null, [s.node("paragraph", null, [s.text("one")])])
-      const iso = Fragment.from(s.node("iso", null, [s.node("paragraph", null, s.text("two"))]))
+      const doc = state.node("doc", null, [state.node("paragraph", null, [state.text("one")])])
+      const iso = Fragment.from(state.node("iso", null, [state.node("paragraph", null, state.text("two"))]))
       ist(
         new Transform(doc).replace(2, 3, new Slice(iso, 2, 0)).doc,
-        s.node("doc", null, [
-          s.node("paragraph", null, [s.text("o")]),
-          s.node("iso", null, [s.node("paragraph", null, s.text("two"))]),
-          s.node("paragraph", null, [s.text("e")])
+        state.node("doc", null, [
+          state.node("paragraph", null, [state.text("o")]),
+          state.node("iso", null, [state.node("paragraph", null, state.text("two"))]),
+          state.node("paragraph", null, [state.text("e")])
         ]),
         eq
       )
       ist(
         new Transform(doc).replace(2, 3, new Slice(iso, 2, 2)).doc,
-        s.node("doc", null, [s.node("paragraph", null, [s.text("otwoe")])]),
+        state.node("doc", null, [state.node("paragraph", null, [state.text("otwoe")])]),
         eq
       )
     })
@@ -961,11 +967,20 @@ describe("Transform", () => {
         definingAsContext: false,
         attrs: { color: { default: "black" } }
       }
-      const s = new Schema({
+      const state = new Schema({
         nodes: schema.spec.nodes.update("blockquote", spec),
         marks: schema.spec.marks
       })
-      const { b1, b2, b3, b4, b5, b6, p, doc } = builders(s, {
+      const {
+        b1,
+        b2,
+        b3,
+        b4,
+        b5,
+        b6,
+        p: predicate,
+        doc
+      } = builders(state, {
         b1: { nodeType: "blockquote", color: "#100" },
         b2: { nodeType: "blockquote", color: "#200" },
         b3: { nodeType: "blockquote", color: "#300" },
@@ -976,15 +991,15 @@ describe("Transform", () => {
         doc: { nodeType: "doc" }
       })
 
-      const source = doc(b1(p("<a>b1")), b2(p("b2<b>")))
+      const source = doc(b1(predicate("<a>b1")), b2(predicate("b2<b>")))
 
-      const before1 = [b3(p("b3")), b4(p("<a>"))]
-      const before2 = [b5(p("b5"), ...before1)]
-      const before3 = [b6(p("b6"), ...before2)]
+      const before1 = [b3(predicate("b3")), b4(predicate("<a>"))]
+      const before2 = [b5(predicate("b5"), ...before1)]
+      const before3 = [b6(predicate("b6"), ...before2)]
 
-      const expect1 = [b3(p("b3")), b1(p("b1")), b2(p("b2"))]
-      const expect2 = [b5(p("b5"), ...expect1)]
-      const expect3 = [b6(p("b6"), ...expect2)]
+      const expect1 = [b3(predicate("b3")), b1(predicate("b1")), b2(predicate("b2"))]
+      const expect2 = [b5(predicate("b5"), ...expect1)]
+      const expect3 = [b6(predicate("b6"), ...expect2)]
 
       replInReplacerange(doc(...before1), source, doc(...expect1))
       replInReplacerange(doc(...before2), source, doc(...expect2))
@@ -1105,16 +1120,16 @@ describe("Transform", () => {
       rm(doc(p("<a>", em(a(img())))), schema.mark("em"), doc(p("<a>", a(img())))))
 
     it("can remove multiple instances of a mark type", () => {
-      const s = new Schema({
+      const state = new Schema({
         nodes: { doc: { content: "p+", marks: "comment" }, p: { content: "text*" }, text: {} },
         marks: { comment: { excludes: "", attrs: { id: {} } } }
       })
-      const doc = s.node("doc", null, [
-        s.node("p", null, [s.text("abc")], [s.mark("comment", { id: 1 }), s.mark("comment", { id: 2 })])
+      const doc = state.node("doc", null, [
+        state.node("p", null, [state.text("abc")], [state.mark("comment", { id: 1 }), state.mark("comment", { id: 2 })])
       ])
       testTransform(
-        new Transform(doc).removeNodeMark(0, s.marks.comment),
-        s.node("doc", null, [s.node("p", null, [s.text("abc")])])
+        new Transform(doc).removeNodeMark(0, state.marks.comment),
+        state.node("doc", null, [state.node("p", null, [state.text("abc")])])
       )
     })
   })

@@ -49,11 +49,11 @@ import type { EditorStreams } from "./streams.ts"
  */
 export const selectAtom = <Sc extends AnySchema, R, E, A>(
   source: EditorStreams<Sc, R, E>,
-  f: (state: EditorState<Sc, R, E>) => A,
+  transform: (state: EditorState<Sc, R, E>) => A,
   eq?: (self: A, that: A) => boolean
 ): Atom.Atom<A> =>
-  Atom.map(Atom.make(source.select(f, eq)), (result) =>
-    AsyncResult.isSuccess(result) ? result.value : f(source.state.getUnsafe())
+  Atom.map(Atom.make(source.select(transform, eq)), (result) =>
+    AsyncResult.isSuccess(result) ? result.value : transform(source.state.getUnsafe())
   )
 
 /**
@@ -65,4 +65,4 @@ export const selectAtom = <Sc extends AnySchema, R, E, A>(
  */
 export const editorStateAtom = <Sc extends AnySchema, R, E>(
   source: EditorStreams<Sc, R, E>
-): Atom.Atom<EditorState<Sc, R, E>> => selectAtom(source, identity, (a, b) => a === b)
+): Atom.Atom<EditorState<Sc, R, E>> => selectAtom(source, identity, (left, right) => left === right)

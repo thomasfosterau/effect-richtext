@@ -15,10 +15,14 @@ const range = ([fromA, toA, fromB = fromA, toB = toA]: Range, author = 0): Chang
   inserted: [{ length: toB - fromB, data: author }]
 })
 
-const testMerge = (a: ReadonlyArray<Range>, b: ReadonlyArray<Range>, expected: ReadonlyArray<Range>) => {
+const testMerge = (
+  firstRanges: ReadonlyArray<Range>,
+  secondRanges: ReadonlyArray<Range>,
+  expected: ReadonlyArray<Range>
+) => {
   const merged = mergeChanges(
-    a.map((item) => range(item)),
-    b.map((item) => range(item)),
+    firstRanges.map((item) => range(item)),
+    secondRanges.map((item) => range(item)),
     (author) => Option.some(author)
   )
   assert.deepStrictEqual<unknown>(

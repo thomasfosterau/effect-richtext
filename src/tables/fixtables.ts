@@ -1,7 +1,7 @@
 // Ported from prosemirror-tables (MIT, Marijn Haverbeke and others).
 // Normalizes tables, so that no cells overlap and each row has the
 // same width, from the problems `TableMap` reports.
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import type { AnySchema, Node } from "../Model.ts"
 import { type EditorState, PluginKey, type Transaction } from "../State.ts"
@@ -22,23 +22,23 @@ function changedDescendants(
   old: Node<any>,
   cur: Node<any>,
   offset: number,
-  f: (node: Node<any>, pos: number) => void
+  transform: (node: Node<any>, pos: number) => void
 ): void {
   const oldSize = old.childCount
   const curSize = cur.childCount
-  outer: for (let i = 0, j = 0; i < curSize; i++) {
-    const child = cur.childUnsafe(i)
-    for (let scan = j, e = Math.min(oldSize, i + 3); scan < e; scan++) {
+  outer: for (let index = 0, innerIndex = 0; index < curSize; index++) {
+    const child = cur.childUnsafe(index)
+    for (let scan = innerIndex, exponent = Math.min(oldSize, index + 3); scan < exponent; scan++) {
       if (old.childUnsafe(scan) === child) {
-        j = scan + 1
+        innerIndex = scan + 1
         offset += child.nodeSize
         continue outer
       }
     }
-    f(child, offset)
-    if (j < oldSize && old.childUnsafe(j).sameMarkup(child))
-      changedDescendants(old.childUnsafe(j), child, offset + 1, f)
-    else child.nodesBetween(0, child.content.size, f, offset + 1)
+    transform(child, offset)
+    if (innerIndex < oldSize && old.childUnsafe(innerIndex).sameMarkup(child))
+      changedDescendants(old.childUnsafe(innerIndex), child, offset + 1, transform)
+    else child.nodesBetween(0, child.content.size, transform, offset + 1)
     offset += child.nodeSize
   }
 }
@@ -78,24 +78,24 @@ export const fixTable = <Sc extends AnySchema>(
   tr: Option.Option<Transaction<Sc>>
 ): Option.Option<Transaction<Sc>> => {
   const map = TableMap.get(table)
-  if (!Arr.isReadonlyArrayNonEmpty(map.problems)) return tr
-  const t = Option.getOrElse(tr, () => state.tr)
+  if (!Array.isReadonlyArrayNonEmpty(map.problems)) return tr
+  const orElse = Option.getOrElse(tr, () => state.tr)
 
   // Track which rows we must add cells to, so that we can adjust that
   // when fixing collisions.
-  const mustAdd: Array<number> = Array.from({ length: map.height }, () => 0)
+  const mustAdd: Array<number> = globalThis.Array.from({ length: map.height }, () => 0)
   const updateCell = (pos: number, update: (attrs: CellAttrs) => CellAttrs) =>
     Option.map(table.nodeAt(pos), (cell) =>
-      t.setNodeMarkupUnsafe(t.mapping.map(tablePos + 1 + pos), undefined, update(cellAttrs(cell)))
+      orElse.setNodeMarkupUnsafe(orElse.mapping.map(tablePos + 1 + pos), undefined, update(cellAttrs(cell)))
     )
   for (const prob of map.problems) {
     if (prob.type === "collision") {
       const cell = table.nodeAt(prob.pos)
       if (Option.isNone(cell)) continue
       const attrs = cellAttrs(cell.value)
-      for (let j = 0; j < attrs.rowspan; j++) mustAdd[prob.row + j] += prob.n
-      t.setNodeMarkupUnsafe(
-        t.mapping.map(tablePos + 1 + prob.pos),
+      for (let innerIndex = 0; innerIndex < attrs.rowspan; innerIndex++) mustAdd[prob.row + innerIndex] += prob.n
+      orElse.setNodeMarkupUnsafe(
+        orElse.mapping.map(tablePos + 1 + prob.pos),
         undefined,
         removeColSpan(attrs, attrs.colspan - prob.n, prob.n)
       )
@@ -106,35 +106,36 @@ export const fixTable = <Sc extends AnySchema>(
     } else if (prob.type === "colwidth mismatch") {
       updateCell(prob.pos, (attrs) => ({ ...attrs, colwidth: prob.colwidth }))
     } else {
-      const pos = t.mapping.map(tablePos)
-      t.deleteUnsafe(pos, pos + table.nodeSize)
+      const pos = orElse.mapping.map(tablePos)
+      orElse.deleteUnsafe(pos, pos + table.nodeSize)
     }
   }
   let first: number | undefined
   let last: number | undefined
-  mustAdd.forEach((add, i) => {
+  mustAdd.forEach((add, index) => {
     if (add) {
-      first ??= i
-      last = i
+      first ??= index
+      last = index
     }
   })
   // Add the necessary cells, using a heuristic for whether to add the
   // cells at the start or end of the rows (if it looks like a 'bite'
   // was taken out of the table, add cells at the start of the row
   // after the bite. Otherwise add them at the end).
-  for (let i = 0, pos = tablePos + 1; i < map.height; i++) {
-    const row = table.childUnsafe(i)
+  for (let index = 0, pos = tablePos + 1; index < map.height; index++) {
+    const row = table.childUnsafe(index)
     const end = pos + row.nodeSize
-    const add = mustAdd[i]
+    const add = mustAdd[index]
     if (add > 0) {
       const role = Option.getOrElse(Option.flatMap(row.firstChild, roleOf), () => "cell" as const)
       const type = tableNodeTypes(state.schema)[role]
       const nodes: Array<Node<any>> = []
-      for (let j = 0; j < add; j++) Option.map(type.createAndFillOption(), (node) => nodes.push(node))
-      const side = (i === 0 || first === i - 1) && last === i ? pos + 1 : end - 1
-      t.insertUnsafe(t.mapping.map(side), nodes)
+      for (let innerIndex = 0; innerIndex < add; innerIndex++)
+        Option.map(type.createAndFillOption(), (node) => nodes.push(node))
+      const side = (index === 0 || first === index - 1) && last === index ? pos + 1 : end - 1
+      orElse.insertUnsafe(orElse.mapping.map(side), nodes)
     }
     pos = end
   }
-  return Option.some(t.setMeta(fixTablesKey, { fixTables: true }))
+  return Option.some(orElse.setMeta(fixTablesKey, { fixTables: true }))
 }

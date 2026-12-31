@@ -540,9 +540,9 @@ describe("Transform", () => {
       typeInSetBlockType(doc(p("hello<a> ", em("world"))), doc(h1("hello<a> ", em("world"))), "heading", { level: 1 }))
 
     it("works after another step", () => {
-      const d = doc(p("f<x>oob<y>ar"), p("baz<a>"))
-      const tr = new Transform(d).deleteUnsafe(tag(d, "x"), tag(d, "y")),
-        pos = tr.mapping.map(tag(d, "a"))
+      const taggedNode = doc(p("f<x>oob<y>ar"), p("baz<a>"))
+      const tr = new Transform(taggedNode).deleteUnsafe(tag(taggedNode, "x"), tag(taggedNode, "y")),
+        pos = tr.mapping.map(tag(taggedNode, "a"))
       tr.setBlockTypeUnsafe(pos, pos, schema.nodes.heading, { level: 1 })
       testTransform(tr, doc(p("f<x><y>ar"), h1("baz<a>")))
     })
@@ -859,21 +859,31 @@ describe("Transform", () => {
     })
 
     it("doesn't fail when moving text would solve an unsatisfied content constraint", () => {
-      const s = DocSchema.makeUnsafe({
+      const docSchema = DocSchema.makeUnsafe({
         nodes: {
           ...schema.spec.nodes,
           title: { content: Content.parse("text*") },
           doc: { content: Content.parse("title? block*") }
         }
       })
-      const tr = new Transform(s.nodeUnsafe("doc", undefined, s.nodeUnsafe("title", undefined, s.textUnsafe("hi"))))
+      const tr = new Transform(
+        docSchema.nodeUnsafe("doc", undefined, docSchema.nodeUnsafe("title", undefined, docSchema.textUnsafe("hi")))
+      )
       tr.replaceUnsafe(
         1,
         1,
-        s
+        docSchema
           .nodeUnsafe("bullet_list", undefined, [
-            s.nodeUnsafe("list_item", undefined, s.nodeUnsafe("paragraph", undefined, s.textUnsafe("one"))),
-            s.nodeUnsafe("list_item", undefined, s.nodeUnsafe("paragraph", undefined, s.textUnsafe("two")))
+            docSchema.nodeUnsafe(
+              "list_item",
+              undefined,
+              docSchema.nodeUnsafe("paragraph", undefined, docSchema.textUnsafe("one"))
+            ),
+            docSchema.nodeUnsafe(
+              "list_item",
+              undefined,
+              docSchema.nodeUnsafe("paragraph", undefined, docSchema.textUnsafe("two"))
+            )
           ])
           .sliceUnsafe(2, 12)
       )
@@ -881,21 +891,21 @@ describe("Transform", () => {
     })
 
     it("doesn't fail when pasting a half-open slice with a title and a code block into an empty title", () => {
-      const s = DocSchema.makeUnsafe({
+      const docSchema = DocSchema.makeUnsafe({
         nodes: {
           ...schema.spec.nodes,
           title: { content: Content.parse("text*") },
           doc: { content: Content.parse("title? block*") }
         }
       })
-      const tr = new Transform(s.nodeUnsafe("doc", undefined, [s.nodeUnsafe("title", undefined, [])]))
+      const tr = new Transform(docSchema.nodeUnsafe("doc", undefined, [docSchema.nodeUnsafe("title", undefined, [])]))
       tr.replaceUnsafe(
         1,
         1,
-        s
+        docSchema
           .nodeUnsafe("doc", undefined, [
-            s.nodeUnsafe("title", undefined, s.textUnsafe("title")),
-            s.nodeUnsafe("code_block", undefined, s.textUnsafe("two"))
+            docSchema.nodeUnsafe("title", undefined, docSchema.textUnsafe("title")),
+            docSchema.nodeUnsafe("code_block", undefined, docSchema.textUnsafe("two"))
           ])
           .sliceUnsafe(1)
       )
@@ -903,21 +913,21 @@ describe("Transform", () => {
     })
 
     it("doesn't fail when pasting a half-open slice with a heading and a code block into an empty title", () => {
-      const s = DocSchema.makeUnsafe({
+      const docSchema = DocSchema.makeUnsafe({
         nodes: {
           ...schema.spec.nodes,
           title: { content: Content.parse("text*") },
           doc: { content: Content.parse("title? block*") }
         }
       })
-      const tr = new Transform(s.nodeUnsafe("doc", undefined, [s.nodeUnsafe("title")]))
+      const tr = new Transform(docSchema.nodeUnsafe("doc", undefined, [docSchema.nodeUnsafe("title")]))
       tr.replaceUnsafe(
         1,
         1,
-        s
+        docSchema
           .nodeUnsafe("doc", undefined, [
-            s.nodeUnsafe("heading", { level: 1 }, [s.textUnsafe("heading")]),
-            s.nodeUnsafe("code_block", undefined, [s.textUnsafe("code")])
+            docSchema.nodeUnsafe("heading", { level: 1 }, [docSchema.textUnsafe("heading")]),
+            docSchema.nodeUnsafe("code_block", undefined, [docSchema.textUnsafe("code")])
           ])
           .sliceUnsafe(1)
       )
@@ -925,7 +935,7 @@ describe("Transform", () => {
     })
 
     it("can handle replacing in nodes with fixed content", () => {
-      const s = DocSchema.makeUnsafe({
+      const docSchema = DocSchema.makeUnsafe({
         nodes: {
           doc: { content: Content.parse("block+") },
           a: { content: Content.parse("inline*") },
@@ -935,10 +945,10 @@ describe("Transform", () => {
         }
       })
 
-      const doc = s.nodeUnsafe("doc", undefined, [
-        s.nodeUnsafe("block", undefined, [
-          s.nodeUnsafe("a", undefined, [s.textUnsafe("aa")]),
-          s.nodeUnsafe("b", undefined, [s.textUnsafe("bb")])
+      const doc = docSchema.nodeUnsafe("doc", undefined, [
+        docSchema.nodeUnsafe("block", undefined, [
+          docSchema.nodeUnsafe("a", undefined, [docSchema.textUnsafe("aa")]),
+          docSchema.nodeUnsafe("b", undefined, [docSchema.textUnsafe("bb")])
         ])
       ])
       const from = 3,
@@ -947,7 +957,7 @@ describe("Transform", () => {
     })
 
     it("keeps isolating nodes together", () => {
-      const s = DocSchema.makeUnsafe({
+      const docSchema = DocSchema.makeUnsafe({
         nodes: {
           ...schema.spec.nodes,
           iso: {
@@ -957,22 +967,30 @@ describe("Transform", () => {
           }
         }
       })
-      const doc = s.nodeUnsafe("doc", undefined, [s.nodeUnsafe("paragraph", undefined, [s.textUnsafe("one")])])
+      const doc = docSchema.nodeUnsafe("doc", undefined, [
+        docSchema.nodeUnsafe("paragraph", undefined, [docSchema.textUnsafe("one")])
+      ])
       const iso = Fragment.from(
-        s.nodeUnsafe("iso", undefined, [s.nodeUnsafe("paragraph", undefined, s.textUnsafe("two"))])
+        docSchema.nodeUnsafe("iso", undefined, [
+          docSchema.nodeUnsafe("paragraph", undefined, docSchema.textUnsafe("two"))
+        ])
       )
       ist(
         new Transform(doc).replaceUnsafe(2, 3, new Slice(iso, 2, 0)).doc,
-        s.nodeUnsafe("doc", undefined, [
-          s.nodeUnsafe("paragraph", undefined, [s.textUnsafe("o")]),
-          s.nodeUnsafe("iso", undefined, [s.nodeUnsafe("paragraph", undefined, s.textUnsafe("two"))]),
-          s.nodeUnsafe("paragraph", undefined, [s.textUnsafe("e")])
+        docSchema.nodeUnsafe("doc", undefined, [
+          docSchema.nodeUnsafe("paragraph", undefined, [docSchema.textUnsafe("o")]),
+          docSchema.nodeUnsafe("iso", undefined, [
+            docSchema.nodeUnsafe("paragraph", undefined, docSchema.textUnsafe("two"))
+          ]),
+          docSchema.nodeUnsafe("paragraph", undefined, [docSchema.textUnsafe("e")])
         ]),
         eq
       )
       ist(
         new Transform(doc).replaceUnsafe(2, 3, new Slice(iso, 2, 2)).doc,
-        s.nodeUnsafe("doc", undefined, [s.nodeUnsafe("paragraph", undefined, [s.textUnsafe("otwoe")])]),
+        docSchema.nodeUnsafe("doc", undefined, [
+          docSchema.nodeUnsafe("paragraph", undefined, [docSchema.textUnsafe("otwoe")])
+        ]),
         eq
       )
     })
@@ -1026,11 +1044,20 @@ describe("Transform", () => {
         definingAsContext: false,
         attrs: { color: { default: "black" } }
       }
-      const s = DocSchema.makeUnsafe({
+      const docSchema = DocSchema.makeUnsafe({
         nodes: { ...schema.spec.nodes, blockquote: spec },
         marks: schema.spec.marks
       })
-      const { b1, b2, b3, b4, b5, b6, p, doc } = builders(s, {
+      const {
+        b1,
+        b2,
+        b3,
+        b4,
+        b5,
+        b6,
+        p: nodeBuilder,
+        doc
+      } = builders(docSchema, {
         b1: { nodeType: "blockquote", color: "#100" },
         b2: { nodeType: "blockquote", color: "#200" },
         b3: { nodeType: "blockquote", color: "#300" },
@@ -1041,15 +1068,15 @@ describe("Transform", () => {
         doc: { nodeType: "doc" }
       })
 
-      const source = doc(b1(p("<a>b1")), b2(p("b2<b>")))
+      const source = doc(b1(nodeBuilder("<a>b1")), b2(nodeBuilder("b2<b>")))
 
-      const before1 = [b3(p("b3")), b4(p("<a>"))]
-      const before2 = [b5(p("b5"), ...before1)]
-      const before3 = [b6(p("b6"), ...before2)]
+      const before1 = [b3(nodeBuilder("b3")), b4(nodeBuilder("<a>"))]
+      const before2 = [b5(nodeBuilder("b5"), ...before1)]
+      const before3 = [b6(nodeBuilder("b6"), ...before2)]
 
-      const expect1 = [b3(p("b3")), b1(p("b1")), b2(p("b2"))]
-      const expect2 = [b5(p("b5"), ...expect1)]
-      const expect3 = [b6(p("b6"), ...expect2)]
+      const expect1 = [b3(nodeBuilder("b3")), b1(nodeBuilder("b1")), b2(nodeBuilder("b2"))]
+      const expect2 = [b5(nodeBuilder("b5"), ...expect1)]
+      const expect3 = [b6(nodeBuilder("b6"), ...expect2)]
 
       replInReplacerange(doc(...before1), source, doc(...expect1))
       replInReplacerange(doc(...before2), source, doc(...expect2))
@@ -1170,7 +1197,7 @@ describe("Transform", () => {
       rm(doc(p("<a>", em(a(img())))), schema.markUnsafe("em"), doc(p("<a>", a(img())))))
 
     it("can remove multiple instances of a mark type", () => {
-      const s = DocSchema.makeUnsafe({
+      const docSchema = DocSchema.makeUnsafe({
         nodes: {
           doc: { content: Content.parse("p+"), marks: "comment" },
           p: { content: Content.parse("text*") },
@@ -1178,17 +1205,17 @@ describe("Transform", () => {
         },
         marks: { comment: { excludes: "", attrs: { id: {} } } }
       })
-      const doc = s.nodeUnsafe("doc", undefined, [
-        s.nodeUnsafe(
+      const doc = docSchema.nodeUnsafe("doc", undefined, [
+        docSchema.nodeUnsafe(
           "p",
           undefined,
-          [s.textUnsafe("abc")],
-          [s.markUnsafe("comment", { id: 1 }), s.markUnsafe("comment", { id: 2 })]
+          [docSchema.textUnsafe("abc")],
+          [docSchema.markUnsafe("comment", { id: 1 }), docSchema.markUnsafe("comment", { id: 2 })]
         )
       ])
       testTransform(
-        new Transform(doc).removeNodeMarkUnsafe(0, s.marks.comment),
-        s.nodeUnsafe("doc", undefined, [s.nodeUnsafe("p", undefined, [s.textUnsafe("abc")])])
+        new Transform(doc).removeNodeMarkUnsafe(0, docSchema.marks.comment),
+        docSchema.nodeUnsafe("doc", undefined, [docSchema.nodeUnsafe("p", undefined, [docSchema.textUnsafe("abc")])])
       )
     })
   })
@@ -1239,10 +1266,10 @@ describe("Transform", () => {
   describe("Effect API", () => {
     it.effect("chains fallible methods as effects", () =>
       Effect.gen(function* () {
-        const d = doc(p("hello<a> world"))
-        const tr = new Transform(d)
-        const result = yield* tr.insert(tag(d, "a"), schema.textUnsafe(",")).pipe(
-          Effect.flatMap((tr) => tr.split(tr.mapping.map(tag(d, "a")))),
+        const taggedNode = doc(p("hello<a> world"))
+        const tr = new Transform(taggedNode)
+        const result = yield* tr.insert(tag(taggedNode, "a"), schema.textUnsafe(",")).pipe(
+          Effect.flatMap((tr) => tr.split(tr.mapping.map(tag(taggedNode, "a")))),
           Effect.flatMap((tr) => tr.setBlockType(1, 1, schema.nodes.heading, { level: 2 }))
         )
         ist(result, tr)
@@ -1270,15 +1297,15 @@ describe("Transform", () => {
 
     it.effect("fails with tagged errors", () =>
       Effect.gen(function* () {
-        const d = doc(blockquote("<a>", p("x")))
-        const splitErr = yield* Effect.flip(new Transform(d).split(tag(d, "a")))
+        const taggedNode = doc(blockquote("<a>", p("x")))
+        const splitErr = yield* Effect.flip(new Transform(taggedNode).split(tag(taggedNode, "a")))
         assert.strictEqual(splitErr._tag, "StepError")
-        const typeErr = yield* Effect.flip(new Transform(d).setBlockType(1, 1, schema.nodes.blockquote))
+        const typeErr = yield* Effect.flip(new Transform(taggedNode).setBlockType(1, 1, schema.nodes.blockquote))
         assert.strictEqual(typeErr._tag, "TransformError")
-        const markErr = yield* Effect.flip(new Transform(d).removeNodeMark(100, schema.marks.em))
+        const markErr = yield* Effect.flip(new Transform(taggedNode).removeNodeMark(100, schema.marks.em))
         assert.strictEqual(markErr._tag, "TransformError")
         const posErr = yield* Effect.flip(
-          new Transform(d).replaceRange(
+          new Transform(taggedNode).replaceRange(
             0,
             100,
             Slice.empty.content.size ? Slice.empty : new Slice(Fragment.from(p("y")), 0, 0)

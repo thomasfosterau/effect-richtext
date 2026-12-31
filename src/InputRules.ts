@@ -17,7 +17,7 @@
  * @since 0.1.0
  */
 // Ported from prosemirror-inputrules (MIT, Marijn Haverbeke and others)
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
@@ -324,7 +324,7 @@ interface RunContext {
 }
 
 const hasCodeMark = (marks: ReadonlyArray<{ readonly type: { readonly spec: { readonly code?: unknown } } }>) =>
-  marks.some((m) => m.type.spec.code)
+  marks.some((mark) => mark.type.spec.code)
 
 function run(
   view: EditorView<any, any, any>,
@@ -438,7 +438,7 @@ export type InputRuleCommand = <Sc extends AnySchema>(
  */
 export const undoInputRule: InputRuleCommand = (state, dispatch) =>
   Effect.suspend(() => {
-    const found = Arr.findFirst(state.plugins, (plugin) =>
+    const found = Array.findFirst(state.plugins, (plugin) =>
       plugin.spec.isInputRules
         ? // SAFETY: an input-rules plugin's state is its undoable rule, if any.
           Option.flatten(plugin.getState(state) as Option.Option<InputRulesState>)
@@ -449,7 +449,9 @@ export const undoInputRule: InputRuleCommand = (state, dispatch) =>
     const undoable = found.value
     const tr = state.tr,
       toUndo = undoable.transform
-    Arr.reverse(toUndo.steps.map((step, i) => step.invert(toUndo.docs[i]))).forEach((step) => tr.stepUnsafe(step))
+    Array.reverse(toUndo.steps.map((step, index) => step.invert(toUndo.docs[index]))).forEach((step) =>
+      tr.stepUnsafe(step)
+    )
     if (undoable.text) {
       const marks = tr.doc.resolveUnsafe(undoable.from).marks()
       tr.replaceWithUnsafe(undoable.from, undoable.to, state.schema.textUnsafe(undoable.text, marks))
@@ -506,7 +508,7 @@ export const wrappingInputRule = <Sc extends AnySchema, N extends NodeNames<Sc>>
     const attrs = getAttrs === undefined ? undefined : resolveAttrs(getAttrs, match)
     const tr = state.tr.deleteUnsafe(start, end)
     const range = tr.doc.resolveUnsafe(start).blockRange()
-    const wrapping = Option.flatMap(range, (r) => findWrapping(r, nodeType, attrs))
+    const wrapping = Option.flatMap(range, (nodeRange) => findWrapping(nodeRange, nodeType, attrs))
     if (Option.isNone(range) || Option.isNone(wrapping)) return Option.none()
     tr.wrapUnsafe(range.value, wrapping.value)
     const before = tr.doc.resolveUnsafe(start - 1).nodeBefore

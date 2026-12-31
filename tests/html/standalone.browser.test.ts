@@ -15,8 +15,8 @@ const both = (html: string): [HTMLElement, HTMLElement] => {
   return [mine, browser]
 }
 
-const thrownName = (f: () => void): string =>
-  Result.match(Result.try(f), {
+const thrownName = (transform: () => void): string =>
+  Result.match(Result.try(transform), {
     onSuccess: () => "no error",
     onFailure: (error) => (Predicate.hasProperty(error, "name") ? String(error.name) : "unnamed")
   })
@@ -94,11 +94,11 @@ describe("makeDocument", () => {
   })
 
   it("rejects the element and attribute names the browser rejects", () => {
-    ;[document, standalone].forEach((d) => {
-      const el = d.createElement("span")
+    ;[document, standalone].forEach((document) => {
+      const el = document.createElement("span")
       ;["", "img src=x", "a>b", "a/b", "a b"].forEach((name) => {
         assert.strictEqual(
-          thrownName(() => d.createElement(name)),
+          thrownName(() => document.createElement(name)),
           "InvalidCharacterError",
           name
         )
@@ -129,15 +129,15 @@ describe("makeDocument", () => {
       }
     })
     const serializer = DOMSerializer.fromSchema(loose)
-    const render = (d: Document, attrs: Record<string, string>) => () =>
+    const render = (document: Document, attrs: Record<string, string>) => () =>
       Html.toHTML(loose.nodeUnsafe("doc", {}, [loose.nodeUnsafe("element", attrs, [loose.textUnsafe("hi")])]), {
-        document: d,
+        document,
         serializer
       })
-    ;[document, Html.makeDocument()].forEach((d) => {
-      assert.strictEqual(render(d, {})(), '<p title="x">hi</p>')
-      assert.throws(render(d, { tag: "img src=x onerror=alert(1)" }), DOMSpecError)
-      assert.throws(render(d, { attr: "onmouseover=alert(1)" }), DOMSpecError)
+    ;[document, Html.makeDocument()].forEach((document) => {
+      assert.strictEqual(render(document, {})(), '<p title="x">hi</p>')
+      assert.throws(render(document, { tag: "img src=x onerror=alert(1)" }), DOMSpecError)
+      assert.throws(render(document, { attr: "onmouseover=alert(1)" }), DOMSpecError)
     })
   })
 })

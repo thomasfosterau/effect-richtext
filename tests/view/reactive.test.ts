@@ -23,8 +23,8 @@ import { collect, settle } from "../reactive/helpers.ts"
 import ist from "../utils/ist.ts"
 import { selFor, workspace } from "./helpers.ts"
 
-const stateFor = (d: ReturnType<typeof doc>, plugins?: ReadonlyArray<Plugin<any, any, any>>) =>
-  EditorState.createUnsafe({ doc: d, selection: selFor(d), ...(plugins && { plugins }) })
+const stateFor = (taggedNode: ReturnType<typeof doc>, plugins?: ReadonlyArray<Plugin<any, any, any>>) =>
+  EditorState.createUnsafe({ doc: taggedNode, selection: selFor(taggedNode), ...(plugins && { plugins }) })
 
 const keyDown = (view: EditorView<any, any, any>, key: string, keyCode: number) => {
   const event = new KeyboardEvent("keydown", { key, keyCode, bubbles: true, cancelable: true })

@@ -1,4 +1,4 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as HashMap from "effect/HashMap"
@@ -285,7 +285,7 @@ const embedEntries = (content: Fragment<any, any>): ReadonlyArray<readonly [stri
   content.descendants((node) => {
     Option.map(embedKey(node), (key) => found.push([key, node]))
   })
-  return Arr.dedupeWith(found, (a, b) => a[0] === b[0])
+  return Array.dedupeWith(found, (left, right) => left[0] === right[0])
 }
 
 const failed = (error: EmbedError): Resolution => ({ _tag: "Failed", error })
@@ -328,6 +328,7 @@ const transclude = (ref: TransclusionRef, context: Context): Effect.Effect<Resol
     const resolved = yield* resolver.transclusion(ref)
     const content = yield* selectContent(ref, resolved.doc)
     const embeds = yield* resolveFragment(content, { ...context, path: [...context.path, ref.docId] })
+
     return { _tag: "Transcluded", ref, title: resolved.title, content, embeds } satisfies Resolution
   }).pipe(Effect.catchTags(recoverTransclusion))
 }
@@ -395,7 +396,7 @@ const visit = (
         const resolved = yield* resolver.transclusion(ref)
         const content = yield* selectContent(ref, resolved.doc)
         yield* Effect.forEach(
-          Arr.getSomes(Arr.map(embedEntries(content), ([, node]) => transclusionRef(node))),
+          Array.getSomes(Array.map(embedEntries(content), ([, node]) => transclusionRef(node))),
           (inner) => visit(inner, [...path, ref.docId]),
           { concurrency: 1, discard: true }
         )

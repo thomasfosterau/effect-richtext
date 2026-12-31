@@ -5,11 +5,11 @@ import type { Node } from "@thomasfosterau/effect-richtext/Model"
 import { setupTestingEditor } from "./setup.ts"
 
 describe("dedentList", () => {
-  const t = setupTestingEditor()
-  const markdown = t.markdown
+  const testingEditor = setupTestingEditor()
+  const markdown = testingEditor.markdown
 
   it("can dedent a list node to outer list", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1
@@ -21,7 +21,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - - <a>B1
@@ -35,7 +35,7 @@ describe("dedentList", () => {
   })
 
   it("can dedent a paragraph node to outer list", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1
@@ -53,7 +53,7 @@ describe("dedentList", () => {
   })
 
   it("can unwrap a list node", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1<a>
@@ -67,7 +67,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1<a>
@@ -80,7 +80,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1
@@ -95,7 +95,7 @@ describe("dedentList", () => {
   })
 
   it("can unwrap multiple list nodes", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1<a>
@@ -108,7 +108,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1
@@ -129,7 +129,7 @@ describe("dedentList", () => {
   })
 
   it("can keep siblings after the lifted items at the same position", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1
@@ -159,7 +159,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1
@@ -181,7 +181,7 @@ describe("dedentList", () => {
   })
 
   it("can only dedent selected part when the selection across multiple depth of a nested lists", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1
@@ -204,7 +204,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1
@@ -231,7 +231,7 @@ describe("dedentList", () => {
   })
 
   it("can wrap unselected paragraphs with a list node if necessary", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1
@@ -264,7 +264,7 @@ describe("dedentList", () => {
   })
 
   it("can keep the indentation of sub list", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1
@@ -279,7 +279,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1<a>
@@ -294,7 +294,7 @@ describe("dedentList", () => {
   })
 
   it("do nothing when not inside a list", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         Hello<a>
@@ -310,7 +310,7 @@ describe("dedentList", () => {
   })
 
   it("can dedent a nested list item", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - - B1<a>
@@ -329,7 +329,7 @@ describe("dedentList", () => {
   })
 
   it("can dedent a blockquote inside a list", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - > A1
@@ -345,47 +345,47 @@ describe("dedentList", () => {
   })
 
   it("can accept custom positions", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ from: 13, to: 17 }),
-      t.doc(
+      testingEditor.doc(
         /*0*/
-        t.bulletList(/*1*/ t.p("A1") /*5*/),
+        testingEditor.bulletList(/*1*/ testingEditor.p("A1") /*5*/),
         /*6*/
-        t.bulletList(/*7*/ t.p("A2<a>") /*11*/),
+        testingEditor.bulletList(/*7*/ testingEditor.p("A2<a>") /*11*/),
         /*12*/
-        t.bulletList(/*13*/ t.p("A3") /*17*/)
+        testingEditor.bulletList(/*13*/ testingEditor.p("A3") /*17*/)
         /*18*/
       ),
-      t.doc(
+      testingEditor.doc(
         //
-        t.bulletList(t.p("A1")),
-        t.bulletList(t.p("A2")),
-        t.p("A3")
+        testingEditor.bulletList(testingEditor.p("A1")),
+        testingEditor.bulletList(testingEditor.p("A2")),
+        testingEditor.p("A3")
       )
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ from: 10, to: 14 }),
-      t.doc(
+      testingEditor.doc(
         /*0*/
-        t.bulletList(/*1*/ t.p("A1") /*5*/),
+        testingEditor.bulletList(/*1*/ testingEditor.p("A1") /*5*/),
         /*6*/
-        t.bulletList(/*7*/ t.p("A2<a>") /*11*/),
+        testingEditor.bulletList(/*7*/ testingEditor.p("A2<a>") /*11*/),
         /*12*/
-        t.bulletList(/*13*/ t.p("A3") /*17*/)
+        testingEditor.bulletList(/*13*/ testingEditor.p("A3") /*17*/)
         /*18*/
       ),
-      t.doc(
+      testingEditor.doc(
         //
-        t.bulletList(t.p("A1")),
-        t.p("A2"),
-        t.p("A3")
+        testingEditor.bulletList(testingEditor.p("A1")),
+        testingEditor.p("A2"),
+        testingEditor.p("A3")
       )
     )
   })
 
   it("can handle some complex nested lists", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1
@@ -411,7 +411,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A1
@@ -460,8 +460,8 @@ describe("dedentList", () => {
   })
 
   const countSteps = (doc: Node<any>, expected: Node<any>) => {
-    t.add(doc)
-    const [applied, [tr]] = t.capture(createDedentListCommand())
+    testingEditor.add(doc)
+    const [applied, [tr]] = testingEditor.capture(createDedentListCommand())
     expect(applied).toBe(true)
     expect(tr.doc.toJSON()).toEqual(expected.toJSON())
     return tr.steps.length
@@ -527,7 +527,7 @@ describe("dedentList", () => {
   })
 
   it("can keep the depth of trailing siblings with a hidden wrapper by default", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A
@@ -543,7 +543,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A
@@ -564,7 +564,7 @@ describe("dedentList", () => {
   })
 
   it("can move trailing siblings up together in strict mode", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ strict: true }),
       markdown`
         - A
@@ -580,7 +580,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ strict: true }),
       markdown`
         - A
@@ -599,7 +599,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ strict: true }),
       markdown`
         - A
@@ -617,7 +617,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ strict: true }),
       markdown`
         - A
@@ -635,7 +635,7 @@ describe("dedentList", () => {
   })
 
   it("can unwrap a list node and move its children up in strict mode", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ strict: true }),
       markdown`
         - A<a>
@@ -648,7 +648,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ strict: true }),
       markdown`
         - A<a>
@@ -679,8 +679,8 @@ describe("dedentList", () => {
         - B2
           - C
     `
-    t.applyCommand(createDedentListCommand(), before1, after1)
-    t.applyCommand(createDedentListCommand({ strict: true }), before1, after1)
+    testingEditor.applyCommand(createDedentListCommand(), before1, after1)
+    testingEditor.applyCommand(createDedentListCommand({ strict: true }), before1, after1)
 
     const before2 = markdown`
       - A
@@ -694,12 +694,12 @@ describe("dedentList", () => {
         - C
       - D<b>
     `
-    t.applyCommand(createDedentListCommand(), before2, after2)
-    t.applyCommand(createDedentListCommand({ strict: true }), before2, after2)
+    testingEditor.applyCommand(createDedentListCommand(), before2, after2)
+    testingEditor.applyCommand(createDedentListCommand({ strict: true }), before2, after2)
   })
 
   it("can dedent a blockquote inside a list in strict mode", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A
@@ -718,7 +718,7 @@ describe("dedentList", () => {
     )
 
     // Pins a side effect, not a desired behavior: the trailing list leaves the blockquote.
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ strict: true }),
       markdown`
         - A
@@ -735,7 +735,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       markdown`
         - A
@@ -758,7 +758,7 @@ describe("dedentList", () => {
     )
 
     // Pins a side effect, not a desired behavior: the trailing list leaves the blockquote.
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ strict: true }),
       markdown`
         - A
@@ -781,7 +781,7 @@ describe("dedentList", () => {
   })
 
   it("can keep attributes in strict mode", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ strict: true }),
       markdown`
         1. A
@@ -797,7 +797,7 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ strict: true }),
       markdown`
         - [ ] A
@@ -813,37 +813,65 @@ describe("dedentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ strict: true }),
-      t.doc(
-        t.bulletList(
-          t.p("A"),
-          t.bulletList(t.p("B<a>"), t.collapsedToggleList(t.p("C"), t.bulletList(t.p("F")))),
-          t.collapsedToggleList(t.p("D"), t.bulletList(t.p("G")))
+      testingEditor.doc(
+        testingEditor.bulletList(
+          testingEditor.p("A"),
+          testingEditor.bulletList(
+            testingEditor.p("B<a>"),
+            testingEditor.collapsedToggleList(testingEditor.p("C"), testingEditor.bulletList(testingEditor.p("F")))
+          ),
+          testingEditor.collapsedToggleList(testingEditor.p("D"), testingEditor.bulletList(testingEditor.p("G")))
         )
       ),
-      t.doc(
-        t.bulletList(t.p("A")),
-        t.bulletList(
-          t.p("B<a>"),
-          t.collapsedToggleList(t.p("C"), t.bulletList(t.p("F"))),
-          t.collapsedToggleList(t.p("D"), t.bulletList(t.p("G")))
+      testingEditor.doc(
+        testingEditor.bulletList(testingEditor.p("A")),
+        testingEditor.bulletList(
+          testingEditor.p("B<a>"),
+          testingEditor.collapsedToggleList(testingEditor.p("C"), testingEditor.bulletList(testingEditor.p("F"))),
+          testingEditor.collapsedToggleList(testingEditor.p("D"), testingEditor.bulletList(testingEditor.p("G")))
         )
       )
     )
   })
 
   it("should not change Enter in an empty nested list node", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       enterCommand,
-      t.doc(t.bulletList(t.p("A"), t.bulletList(t.p("<a>")), t.bulletList(t.p("D")))),
-      t.doc(t.bulletList(t.p("A"), t.p("<a>"), t.bulletList(t.p("D"))))
+      testingEditor.doc(
+        testingEditor.bulletList(
+          testingEditor.p("A"),
+          testingEditor.bulletList(testingEditor.p("<a>")),
+          testingEditor.bulletList(testingEditor.p("D"))
+        )
+      ),
+      testingEditor.doc(
+        testingEditor.bulletList(
+          testingEditor.p("A"),
+          testingEditor.p("<a>"),
+          testingEditor.bulletList(testingEditor.p("D"))
+        )
+      )
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       enterCommand,
-      t.doc(t.bulletList(t.p("A"), t.bulletList(t.p("<a>"), t.bulletList(t.p("C"))), t.bulletList(t.p("D")))),
-      t.doc(t.bulletList(t.p("A"), t.p("<a>"), t.bulletList(t.p("C")), t.bulletList(t.p("D"))))
+      testingEditor.doc(
+        testingEditor.bulletList(
+          testingEditor.p("A"),
+          testingEditor.bulletList(testingEditor.p("<a>"), testingEditor.bulletList(testingEditor.p("C"))),
+          testingEditor.bulletList(testingEditor.p("D"))
+        )
+      ),
+      testingEditor.doc(
+        testingEditor.bulletList(
+          testingEditor.p("A"),
+          testingEditor.p("<a>"),
+          testingEditor.bulletList(testingEditor.p("C")),
+          testingEditor.bulletList(testingEditor.p("D"))
+        )
+      )
     )
   })
 
@@ -857,7 +885,7 @@ describe("dedentList", () => {
       - A2<b>
         - B2
     `
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       before1,
       markdown`
@@ -870,7 +898,7 @@ describe("dedentList", () => {
         - - B2
       `
     )
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ strict: true }),
       before1,
       markdown`
@@ -892,7 +920,7 @@ describe("dedentList", () => {
         - B3
       - A4
     `
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand(),
       before2,
       markdown`
@@ -908,7 +936,7 @@ describe("dedentList", () => {
         - A4
       `
     )
-    t.applyCommand(
+    testingEditor.applyCommand(
       createDedentListCommand({ strict: true }),
       before2,
       markdown`

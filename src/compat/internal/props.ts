@@ -16,7 +16,7 @@
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { DecorationSet } from "../../view/decoration.ts"
 import { runSync, unwrap, unwrapArray, wrap, wrapArray } from "./core.ts"
 
@@ -37,21 +37,27 @@ const cached = <B>(cache: PropsCache | undefined, key: Parameters<PropsCache["ge
 }
 
 /** Wrap a ProseMirror-style function so that it can be called with core values. @internal */
-export const toCoreFunction = (f: (...args: Array<any>) => any, self: unknown): ((...args: Array<any>) => any) =>
+export const toCoreFunction = (
+  transform: (...args: Array<any>) => any,
+  self: unknown
+): ((...args: Array<any>) => any) =>
   function (this: unknown, ...args: Array<any>) {
-    return unwrapResult(f.apply(self, wrapArgs(args)))
+    return unwrapResult(transform.apply(self, wrapArgs(args)))
   }
 
 // The compat facade runs core hooks synchronously and without a context,
 // so any Effect a core hook returns here is one that requires nothing.
-const isRequirementFree = (u: unknown): u is Effect.Effect<unknown, unknown> => Effect.isEffect(u)
+const isRequirementFree = (input: unknown): input is Effect.Effect<unknown, unknown> => Effect.isEffect(input)
 
 /** Wrap a core function so that it can be called with facades. @internal */
-export const fromCoreFunction = (f: (...args: Array<any>) => any, self: unknown): ((...args: Array<any>) => any) =>
+export const fromCoreFunction = (
+  transform: (...args: Array<any>) => any,
+  self: unknown
+): ((...args: Array<any>) => any) =>
   function (this: unknown, ...args: Array<any>) {
-    let result = f.apply(
+    let result = transform.apply(
       self,
-      args.map((a) => (Array.isArray(a) ? unwrapArray(a) : unwrap(a)))
+      args.map((arg) => (Array.isArray(arg) ? unwrapArray(arg) : unwrap(arg)))
     )
     if (isRequirementFree(result)) result = runSync(result)
     // Core props return `Option` where ProseMirror's return `null`.
@@ -64,8 +70,12 @@ export const fromCoreFunction = (f: (...args: Array<any>) => any, self: unknown)
 const isOptionProp = (name: string): boolean => name === "createSelectionBetween" || name === "clipboardTextParser"
 
 // Adapt a ProseMirror-style prop function to a core prop named `name`.
-const propToCore = (name: string, f: (...args: Array<any>) => any, self: unknown): ((...args: Array<any>) => any) => {
-  const core = toCoreFunction(f, self)
+const propToCore = (
+  name: string,
+  transform: (...args: Array<any>) => any,
+  self: unknown
+): ((...args: Array<any>) => any) => {
+  const core = toCoreFunction(transform, self)
   if (isOptionProp(name)) return (...args) => Option.fromNullishOr(core(...args))
   // The core `decorations` prop always returns a source.
   if (name === "decorations") return (...args) => core(...args) ?? DecorationSet.empty
@@ -157,7 +167,7 @@ export const propsToCore = (
 /** Translate core props into ProseMirror-style props. @internal */
 export const propsFromCore = (props: Record<string, any>, self: unknown): any => {
   const target: Record<string, any> = {}
-  Rec.toEntries(props).forEach(([name, value]) => {
+  Record.toEntries(props).forEach(([name, value]) => {
     if (name === "handleDOMEvents" && value) target[name] = propsFromCore(value, self)
     else if (name === "nodeViews" || name === "markViews") target[name] = value
     else if (name === "plugins" && Array.isArray(value)) target[name] = wrapArray(value)

@@ -6,9 +6,9 @@
  * @since 0.11.0
  */
 import type * as Ast from "@thomasfosterau/effect-document/Markdown"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as Result from "effect/Result"
 import { type AnySchema, type Attrs, type Node, type NodeType, Role } from "../Model.ts"
 import { MarkdownError } from "./errors.ts"
@@ -61,13 +61,13 @@ export interface GfmParserOptions extends Omit<MarkdownParserOptions, "extension
 
 // The first node type of a schema that plays a role.
 const nodeTypeFor = (schema: AnySchema, role: Role.Any): Option.Option<NodeType<any, any>> =>
-  Arr.head(Role.typesOf(schema, role).nodes)
+  Array.head(Role.typesOf(schema, role).nodes)
 
 // A type's attributes for a role's view, through its binding's `set`.
 const attrsFor = <R extends Role.Any>(type: NodeType<any, any>, role: R, view: Role.ViewOf<R>): Attrs =>
   Option.getOrElse(
     Option.map(
-      Option.flatMap(Rec.get(type.roles, role.id), (played) => played.set),
+      Option.flatMap(Record.get(type.roles, role.id), (played) => played.set),
       (set) => set(view)
     ),
     (): Attrs => view
@@ -79,7 +79,7 @@ const cellAttrs = (
   align: Option.Option<string>
 ): Attrs => {
   const attrs = attrsFor(type, role, { colspan: 1, rowspan: 1, colwidth: Option.none() })
-  return Rec.has(type.attrs, "align") && Option.isSome(align) ? { ...attrs, align: align.value } : attrs
+  return Record.has(type.attrs, "align") && Option.isSome(align) ? { ...attrs, align: align.value } : attrs
 }
 
 // GFM cells hold inline content; a schema's cells hold blocks, so each
@@ -103,7 +103,7 @@ const tableRules = (schema: AnySchema): Option.Option<ParseRules> =>
           table.align.forEach((align, column) => {
             state.openNode(type, cellAttrs(type, role, align))
             state.openNode(paragraph)
-            Option.map(Arr.get(row.children, column), (cell) => state.parseContent(cell))
+            Option.map(Array.get(row.children, column), (cell) => state.parseContent(cell))
             state.closeNode()
             state.closeNode()
           })
@@ -115,7 +115,7 @@ const tableRules = (schema: AnySchema): Option.Option<ParseRules> =>
   )
 
 const strikethroughRules = (schema: AnySchema): Option.Option<ParseRules> =>
-  Option.map(Arr.head(Role.typesOf(schema, Role.strikethrough).marks), (type) => ({ delete: { mark: type.name } }))
+  Option.map(Array.head(Role.typesOf(schema, Role.strikethrough).marks), (type) => ({ delete: { mark: type.name } }))
 
 const taskRules = (schema: AnySchema): Option.Option<ParseRules> =>
   Option.map(nodeTypeFor(schema, Role.taskItem), (type) => ({
@@ -152,11 +152,11 @@ const footnoteRules = (schema: AnySchema): Option.Option<ParseRules> =>
 const isEscapedLiteral = (state: MarkdownParseState<any>, { children, span }: Ast.Link): boolean => {
   // A table's cells escape every `|`.
   const source = state.source.slice(span.start, span.end).replace(/\\\|/g, "|")
-  return !/^[[<]/.test(source) && Arr.every(children, (child) => child.type === "text" && child.value !== source)
+  return !/^[[<]/.test(source) && Array.every(children, (child) => child.type === "text" && child.value !== source)
 }
 
 const linkRules = (schema: AnySchema): Option.Option<ParseRules> =>
-  Option.map(Rec.get(schema.marks, "link"), (type) => ({
+  Option.map(Record.get(schema.marks, "link"), (type) => ({
     link: (state, link) => {
       if (isEscapedLiteral(state, link)) {
         state.parseContent(link)
@@ -226,10 +226,10 @@ export function gfmParser(schema: AnySchema = gfmSchema, options: GfmParserOptio
     taskListItems: Option.isSome(tasks) || rules?.listItem !== undefined
   }
   const base: ParseRules = defaultMarkdownParser.rules
-  const found = Arr.getSomes([linkRules(schema), tables, strikethrough, tasks, footnotes])
+  const found = Array.getSomes([linkRules(schema), tables, strikethrough, tasks, footnotes])
   return new MarkdownParser(
     schema,
-    { ...Arr.reduce(found, base, (all, more) => ({ ...all, ...more })), ...rules },
+    { ...Array.reduce(found, base, (all, more) => ({ ...all, ...more })), ...rules },
     { ...rest, extensions }
   )
 }
@@ -276,7 +276,7 @@ const cellText = (state: MarkdownSerializerState<any>, cell: Node<any, any>): Re
 const delimiter = (align: Option.Option<unknown>): string =>
   Option.match(Option.filter(align, isColumnAlignment), {
     onNone: () => "---",
-    onSome: (a) => (a === "left" ? ":--" : a === "right" ? "--:" : ":-:")
+    onSome: (left) => (left === "left" ? ":--" : left === "right" ? "--:" : ":-:")
   })
 
 const writeTable = (
@@ -289,7 +289,7 @@ const writeTable = (
   let failure: Option.Option<string> = Option.none()
   table.forEach((row, _offset, rowIndex) =>
     rows.push(
-      Arr.map(Arr.fromIterable(row.children), (cell, column) => {
+      Array.map(Array.fromIterable(row.children), (cell, column) => {
         if (rowIndex === 0) aligns[column] = Option.fromNullishOr(cell.attrs.align)
         const text = cellText(state, cell)
         if (Result.isSuccess(text)) return text.success
@@ -304,14 +304,15 @@ const writeTable = (
     return
   }
   const width = Math.max(1, ...rows.map((row) => row.length))
-  const line = (cells: ReadonlyArray<string>) => "| " + Arr.makeBy(width, (i) => cells[i] ?? "").join(" | ") + " |"
+  const line = (cells: ReadonlyArray<string>) =>
+    "| " + Array.makeBy(width, (index) => cells[index] ?? "").join(" | ") + " |"
   const lines = [
     line(rows[0] ?? []),
-    line(Arr.makeBy(width, (i) => delimiter(aligns[i] ?? Option.none()))),
+    line(Array.makeBy(width, (index) => delimiter(aligns[index] ?? Option.none()))),
     ...rows.slice(1).map(line)
   ]
-  lines.forEach((text, i) => {
-    if (i > 0) state.ensureNewLine()
+  lines.forEach((text, index) => {
+    if (index > 0) state.ensureNewLine()
     state.write(text)
   })
   state.closeBlock(table)

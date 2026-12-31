@@ -1,6 +1,6 @@
 // Editors of one shared document, each with its own `Y.Doc`, joined by an
 // in-memory relay that can hold updates back.
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import type { AnySchema, Node } from "@thomasfosterau/effect-richtext/Model"
@@ -30,14 +30,14 @@ const run = (view: EditorView<any>, command: Command): boolean =>
 
 export const makeEditors = Effect.fn("makeEditors")(function* (count: number, options: Options = {}) {
   let held = false
-  const queues = Arr.makeBy(count, () => new Array<() => void>())
+  const queues = Array.makeBy(count, () => new globalThis.Array<() => void>())
   const relay = (index: number, deliver: () => void) => {
     if (held) queues[index].push(deliver)
     else deliver()
   }
   const start = Option.map(Option.fromUndefinedOr(options.doc), (doc) => Y.encodeStateAsUpdate(Yjs.toYDoc(doc)))
   const documents = yield* Effect.forEach(
-    Arr.range(0, count - 1),
+    Array.range(0, count - 1),
     (index) =>
       Effect.tap(Yjs.makeDocument(), ({ doc }) =>
         Effect.sync(() => {
@@ -50,7 +50,7 @@ export const makeEditors = Effect.fn("makeEditors")(function* (count: number, op
   documents.forEach(({ awareness, doc }, from) => {
     awareness.clientID = doc.clientID
     awareness.setLocalState({})
-    const others = Arr.filter(Arr.range(0, count - 1), (index) => index !== from)
+    const others = Array.filter(Array.range(0, count - 1), (index) => index !== from)
     doc.on("update", (update: Uint8Array, origin: unknown) => {
       if (origin !== "relay") others.forEach((to) => relay(to, () => Y.applyUpdate(documents[to].doc, update, "relay")))
     })
@@ -73,6 +73,7 @@ export const makeEditors = Effect.fn("makeEditors")(function* (count: number, op
             plugins: options.plugins?.(shared) ?? [Yjs.sync(fragment), Yjs.undo({ captureTimeout: 0 })]
           })
         })
+
         const peer: Peer = {
           shared,
           fragment,
@@ -88,12 +89,13 @@ export const makeEditors = Effect.fn("makeEditors")(function* (count: number, op
       }),
     { concurrency: 1 }
   )
+
   return {
     peers,
-    /** Keep updates back while `f` runs, so that what it does is concurrent. */
-    offline: (f: () => void) => {
+    /** Keep updates back while `transform` runs, so that what it does is concurrent. */
+    offline: (transform: () => void) => {
       held = true
-      f()
+      transform()
       held = false
       queues.forEach((queue) => queue.splice(0).forEach((deliver) => deliver()))
     }

@@ -31,13 +31,13 @@
  *
  * @since 0.9.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as MutableHashMap from "effect/MutableHashMap"
 import * as MutableHashSet from "effect/MutableHashSet"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
-import * as S from "effect/Schema"
+import * as Record from "effect/Record"
+import * as Schema from "effect/Schema"
 import type { NodeSerializer } from "./Markdown.ts"
 import type {
   Attrs,
@@ -104,7 +104,7 @@ const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
  * @category constructors
  */
 export const generate = (): string =>
-  Arr.map(Arr.fromIterable(globalThis.crypto.getRandomValues(new Uint8Array(10))), (byte) =>
+  Array.map(Array.fromIterable(globalThis.crypto.getRandomValues(new Uint8Array(10))), (byte) =>
     alphabet.charAt(byte % alphabet.length)
   ).join("")
 
@@ -117,7 +117,15 @@ const idPattern = /^[A-Za-z0-9_-]+$/
  * @since 0.9.0
  * @category schemas
  */
-export const BlockIdString = S.String.check(S.isPattern(idPattern))
+export const BlockIdString = Schema.String.check(Schema.isPattern(idPattern))
+
+/**
+ * A block id: text that `BlockIdString` accepts.
+ *
+ * @since 0.9.0
+ * @category models
+ */
+export type BlockIdString = typeof BlockIdString.Type
 
 const attributeOf = (options: { readonly attribute?: string }): string => options.attribute ?? defaultAttribute
 const freshOf = (options: BlockIdOptions): (() => string) => options.generate ?? generate
@@ -133,14 +141,14 @@ const isBlockSpec = (spec: NodeSpec): boolean =>
 // object (not a child spec, a hole or a DOM node).
 const specAttrs = (spec: ReadonlyArray<unknown>): Option.Option<Attrs> => {
   const second = spec[1]
-  return Predicate.isObject(second) && !Array.isArray(second) && !Predicate.hasProperty(second, "nodeType")
+  return Predicate.isObject(second) && !globalThis.Array.isArray(second) && !Predicate.hasProperty(second, "nodeType")
     ? Option.some(second)
     : Option.none()
 }
 
 // Put the id on the outermost element of a render spec.
 const addIdToSpec = (spec: DOMOutputSpec, id: string, attribute: string): DOMOutputSpec => {
-  if (!Array.isArray(spec)) return spec
+  if (!globalThis.Array.isArray(spec)) return spec
   const [tag, ...rest] = spec
   const name = domAttribute(attribute)
   return Option.match(specAttrs(spec), {
@@ -174,7 +182,7 @@ const addIdToNodeSpec = (spec: NodeSpec, attribute: string): NodeSpec => {
   const { toDOM, parseDOM } = spec
   const withAttrs: NodeSpec = {
     ...spec,
-    attrs: { ...spec.attrs, [attribute]: { schema: S.NullOr(BlockIdString), default: null } }
+    attrs: { ...spec.attrs, [attribute]: { schema: Schema.NullOr(BlockIdString), default: null } }
   }
   const rendered: NodeSpec =
     toDOM === undefined
@@ -189,7 +197,7 @@ const addIdToNodeSpec = (spec: NodeSpec, attribute: string): NodeSpec => {
         }
   return parseDOM === undefined
     ? rendered
-    : { ...rendered, parseDOM: Arr.map(parseDOM, (rule) => withIdRule(rule, attribute)) }
+    : { ...rendered, parseDOM: Array.map(parseDOM, (rule) => withIdRule(rule, attribute)) }
 }
 
 /**
@@ -215,10 +223,10 @@ export function withBlockIds<
 export function withBlockIds(spec: SchemaSpec, options: WithBlockIdsOptions = {}): SchemaSpec {
   const attribute = attributeOf(options)
   const specs = spec.nodes
-  const chosen = options.types ?? Rec.keys(Rec.filter<string, NodeSpec>(specs, isBlockSpec))
+  const chosen = options.types ?? Record.keys(Record.filter<string, NodeSpec>(specs, isBlockSpec))
   return {
     ...spec,
-    nodes: Rec.map<string, NodeSpec, NodeSpec>(specs, (nodeSpec, name) =>
+    nodes: Record.map<string, NodeSpec, NodeSpec>(specs, (nodeSpec, name) =>
       chosen.includes(name) ? addIdToNodeSpec(nodeSpec, attribute) : nodeSpec
     )
   }
@@ -231,7 +239,7 @@ export function withBlockIds(spec: SchemaSpec, options: WithBlockIdsOptions = {}
  * @category Schema
  */
 export interface BlockIdAttributeSpec {
-  readonly schema: S.NullOr<typeof BlockIdString>
+  readonly schema: Schema.NullOr<typeof BlockIdString>
   readonly default: null
 }
 
@@ -278,7 +286,7 @@ export type WithBlockIds<
  * @category predicates
  */
 export const hasBlockId = (node: Node<any, any>, attribute: string = defaultAttribute): boolean =>
-  Rec.has(node.type.attrs, attribute)
+  Record.has(node.type.attrs, attribute)
 
 /**
  * A block found by its id, with its position in the document.
@@ -328,7 +336,7 @@ const blocksOf = (doc: Node<any, any>, attribute: string): ReadonlyArray<Identif
  * @category getters
  */
 export const ids = (doc: Node<any, any>, options: BlockIdOptions = {}): ReadonlyArray<string> =>
-  Arr.getSomes(Arr.map(blocksOf(doc, attributeOf(options)), (block) => block.id))
+  Array.getSomes(Array.map(blocksOf(doc, attributeOf(options)), (block) => block.id))
 
 // The positions of each id's blocks, in document order.
 const positionsById = (
@@ -353,9 +361,9 @@ const positionsById = (
  * @category getters
  */
 export const duplicates = (doc: Node<any, any>, options: BlockIdOptions = {}): ReadonlyArray<string> =>
-  Arr.map(
-    Arr.filter(
-      Arr.fromIterable(positionsById(blocksOf(doc, attributeOf(options)))),
+  Array.map(
+    Array.filter(
+      Array.fromIterable(positionsById(blocksOf(doc, attributeOf(options)))),
       ([, positions]) => positions.length > 1
     ),
     ([id]) => id
@@ -450,12 +458,12 @@ export const migrate =
  * @category schemas
  */
 export const UniqueBlockIds = <D extends Node<any, any>, I>(
-  codec: S.Codec<D, I>,
+  codec: Schema.Codec<D, I>,
   options: BlockIdOptions = {}
-): S.Codec<D, I> =>
+): Schema.Codec<D, I> =>
   codec.check(
-    S.makeFilter((doc: D) =>
-      Arr.match(duplicates(doc, options), {
+    Schema.makeFilter((doc: D) =>
+      Array.match(duplicates(doc, options), {
         onEmpty: () => true,
         onNonEmpty: (repeated) => `Duplicate block ids: ${repeated.join(", ")}`
       })
@@ -480,14 +488,14 @@ const ownerPositions = (
   const owners = MutableHashMap.empty<string, number>()
   blocksOf(oldDoc, attribute).forEach(({ id, pos }) =>
     Option.map(id, (value) => {
-      const mapped = Arr.reduce(transactions, Option.some(pos), (at, tr) =>
-        Option.flatMap(at, (p) => {
-          const result = tr.mapping.mapResult(p, 1)
+      const mapped = Array.reduce(transactions, Option.some(pos), (at, tr) =>
+        Option.flatMap(at, (position) => {
+          const result = tr.mapping.mapResult(position, 1)
           return result.deletedAfter ? Option.none() : Option.some(result.pos)
         })
       )
-      Option.map(mapped, (p) => {
-        if (!MutableHashMap.has(owners, value)) MutableHashMap.set(owners, value, p)
+      Option.map(mapped, (position) => {
+        if (!MutableHashMap.has(owners, value)) MutableHashMap.set(owners, value, position)
       })
     })
   )
@@ -508,13 +516,13 @@ const fixIds = (
   const blocks = blocksOf(state.doc, attribute)
   const positions = positionsById(blocks)
   const repeated = (id: string): ReadonlyArray<number> => Option.getOrElse(MutableHashMap.get(positions, id), () => [])
-  const broken = Arr.filter(blocks, ({ id }) => Option.isNone(id) || repeated(id.value).length > 1)
-  if (Arr.isReadonlyArrayEmpty(broken)) return Option.none()
+  const broken = Array.filter(blocks, ({ id }) => Option.isNone(id) || repeated(id.value).length > 1)
+  if (Array.isReadonlyArrayEmpty(broken)) return Option.none()
   const owners = ownerPositions(oldDoc, transactions, attribute)
   const keeper = (id: string): number => {
     const at = repeated(id)
     return Option.getOrElse(
-      Option.flatMap(MutableHashMap.get(owners, id), (owner) => Arr.findFirst(at, (pos) => pos === owner)),
+      Option.flatMap(MutableHashMap.get(owners, id), (owner) => Array.findFirst(at, (pos) => pos === owner)),
       () => at[0]
     )
   }
@@ -593,7 +601,7 @@ export const markdownNodes = (
   options: BlockIdOptions = {}
 ): { readonly [node: string]: NodeSerializer<any> } => {
   const attribute = attributeOf(options)
-  return Rec.map({ ...nodes }, (serialize): NodeSerializer<any> => (state, node, parent, index) => {
+  return Record.map({ ...nodes }, (serialize): NodeSerializer<any> => (state, node, parent, index) => {
     serialize(state, node, parent, index)
     if (!node.isTextblock || node.type.spec.code === true) return
     // The block is closed but its separator not yet written, so the

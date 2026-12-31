@@ -1,4 +1,4 @@
-import * as Str from "effect/String"
+import * as String from "effect/String"
 
 // Characters no element or attribute name may contain: ASCII whitespace,
 // NUL, and the characters that end or delimit a name in HTML markup.
@@ -12,7 +12,7 @@ const forbiddenNameCharacter = /[\t\n\f\r "'/<=>\0]/
  *
  * @internal
  */
-export const isValidName = (name: string): boolean => Str.isNonEmpty(name) && !forbiddenNameCharacter.test(name)
+export const isValidName = (name: string): boolean => String.isNonEmpty(name) && !forbiddenNameCharacter.test(name)
 
 /**
  * Whether `name` is a valid qualified name for `createElementNS` /

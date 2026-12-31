@@ -1,6 +1,6 @@
 // Ported from prosemirror-changeset/test/test-changes.ts (MIT, Marijn Haverbeke and others)
 import { assert, describe, it } from "@effect/vitest"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Changeset from "@thomasfosterau/effect-richtext/Changeset"
 import type { Node } from "@thomasfosterau/effect-richtext/Model"
 import { blockquote, doc, h1, p, schema } from "@thomasfosterau/effect-richtext/TestBuilder"
@@ -13,7 +13,7 @@ type Spans = ReadonlyArray<ReadonlyArray<number>>
 
 type Expected = readonly [fromA: number, toA: number, fromB: number, toB: number, deleted?: Spans, inserted?: Spans]
 
-const t = (text: string) => schema.textUnsafe(text)
+const thunk = (text: string) => schema.textUnsafe(text)
 
 const spans = (list: ReadonlyArray<Changeset.Span<number>>) => list.map(({ data, length }) => [length, data])
 
@@ -27,11 +27,11 @@ const testChanges =
     authors?: ReadonlyArray<number> | true
   ) =>
   () => {
-    const { set } = Arr.ensure(build).reduce(
-      ({ current, set }, step, i) => {
+    const { set } = Array.ensure(build).reduce(
+      ({ current, set }, step, index) => {
         const tr = new Transform(current)
         step(tr)
-        const author = authors === undefined ? 0 : authors === true ? i : authors[i]
+        const author = authors === undefined ? 0 : authors === true ? index : authors[index]
         return { current: tr.doc, set: set.addSteps(tr.doc, tr.mapping.maps, author) }
       },
       { current: start, set: Changeset.make<number>(start) }
@@ -47,7 +47,7 @@ const testChanges =
 describe("Changeset", () => {
   it(
     "finds a single insertion",
-    testChanges(doc(p("hello")), (tr) => tr.insertUnsafe(3, t("XY")), [[3, 3, 3, 5]])
+    testChanges(doc(p("hello")), (tr) => tr.insertUnsafe(3, thunk("XY")), [[3, 3, 3, 5]])
   )
 
   it(
@@ -57,51 +57,53 @@ describe("Changeset", () => {
 
   it(
     "identifies a replacement",
-    testChanges(doc(p("hello")), (tr) => tr.replaceWithUnsafe(3, 5, t("juj")), [[3, 5, 3, 6]])
+    testChanges(doc(p("hello")), (tr) => tr.replaceWithUnsafe(3, 5, thunk("juj")), [[3, 5, 3, 6]])
   )
 
   it(
     "merges adjacent canceling edits",
-    testChanges(doc(p("hello")), (tr) => tr.deleteUnsafe(3, 5).insertUnsafe(3, t("ll")), [])
+    testChanges(doc(p("hello")), (tr) => tr.deleteUnsafe(3, 5).insertUnsafe(3, thunk("ll")), [])
   )
 
   it(
     "doesn't crash when cancelling edits are followed by others",
-    testChanges(doc(p("hello")), (tr) => tr.deleteUnsafe(2, 3).insertUnsafe(2, t("e")).deleteUnsafe(5, 6), [
+    testChanges(doc(p("hello")), (tr) => tr.deleteUnsafe(2, 3).insertUnsafe(2, thunk("e")).deleteUnsafe(5, 6), [
       [5, 6, 5, 5]
     ])
   )
 
   it(
     "stops handling an inserted span after collapsing it",
-    testChanges(doc(p("abcba")), (tr) => tr.insertUnsafe(2, t("b")).insertUnsafe(6, t("b")).deleteUnsafe(3, 6), [
-      [3, 4, 3, 3]
-    ])
+    testChanges(
+      doc(p("abcba")),
+      (tr) => tr.insertUnsafe(2, thunk("b")).insertUnsafe(6, thunk("b")).deleteUnsafe(3, 6),
+      [[3, 4, 3, 3]]
+    )
   )
 
   it(
     "partially merges insert at start",
-    testChanges(doc(p("helLo")), (tr) => tr.deleteUnsafe(3, 5).insertUnsafe(3, t("l")), [[4, 5, 4, 4]])
+    testChanges(doc(p("helLo")), (tr) => tr.deleteUnsafe(3, 5).insertUnsafe(3, thunk("l")), [[4, 5, 4, 4]])
   )
 
   it(
     "partially merges insert at end",
-    testChanges(doc(p("helLo")), (tr) => tr.deleteUnsafe(3, 5).insertUnsafe(3, t("L")), [[3, 4, 3, 3]])
+    testChanges(doc(p("helLo")), (tr) => tr.deleteUnsafe(3, 5).insertUnsafe(3, thunk("L")), [[3, 4, 3, 3]])
   )
 
   it(
     "partially merges delete at start",
-    testChanges(doc(p("abc")), (tr) => tr.insertUnsafe(3, t("xyz")).deleteUnsafe(3, 4), [[3, 3, 3, 5]])
+    testChanges(doc(p("abc")), (tr) => tr.insertUnsafe(3, thunk("xyz")).deleteUnsafe(3, 4), [[3, 3, 3, 5]])
   )
 
   it(
     "partially merges delete at end",
-    testChanges(doc(p("abc")), (tr) => tr.insertUnsafe(3, t("xyz")).deleteUnsafe(5, 6), [[3, 3, 3, 5]])
+    testChanges(doc(p("abc")), (tr) => tr.insertUnsafe(3, thunk("xyz")).deleteUnsafe(5, 6), [[3, 3, 3, 5]])
   )
 
   it(
     "finds multiple insertions",
-    testChanges(doc(p("abc")), (tr) => tr.insertUnsafe(1, t("x")).insertUnsafe(5, t("y")), [
+    testChanges(doc(p("abc")), (tr) => tr.insertUnsafe(1, thunk("x")).insertUnsafe(5, thunk("y")), [
       [1, 1, 1, 2],
       [4, 4, 5, 6]
     ])
@@ -117,7 +119,7 @@ describe("Changeset", () => {
 
   it(
     "identifies a deletion between insertions",
-    testChanges(doc(p("zyz")), (tr) => tr.insertUnsafe(2, t("A")).insertUnsafe(4, t("B")).deleteUnsafe(3, 4), [
+    testChanges(doc(p("zyz")), (tr) => tr.insertUnsafe(2, thunk("A")).insertUnsafe(4, thunk("B")).deleteUnsafe(3, 4), [
       [2, 3, 2, 4]
     ])
   )
@@ -136,7 +138,7 @@ describe("Changeset", () => {
 
   it(
     "merges delete/insert from different addStep calls",
-    testChanges(doc(p("hello")), [(tr) => tr.deleteUnsafe(3, 5), (tr) => tr.insertUnsafe(3, t("ll"))], [])
+    testChanges(doc(p("hello")), [(tr) => tr.deleteUnsafe(3, 5), (tr) => tr.insertUnsafe(3, thunk("ll"))], [])
   )
 
   it(
@@ -145,8 +147,8 @@ describe("Changeset", () => {
       doc(p("bar")),
       [
         (tr) => tr.deleteUnsafe(2, 3), // br
-        (tr) => tr.insertUnsafe(2, t("x")), // bxr
-        (tr) => tr.insertUnsafe(2, t("a")) // baxr
+        (tr) => tr.insertUnsafe(2, thunk("x")), // bxr
+        (tr) => tr.insertUnsafe(2, thunk("a")) // baxr
       ],
       [[3, 3, 3, 4]]
     )
@@ -158,8 +160,8 @@ describe("Changeset", () => {
       doc(p("bar")),
       [
         (tr) => tr.deleteUnsafe(2, 3), // br
-        (tr) => tr.insertUnsafe(2, t("x")), // bxr
-        (tr) => tr.insertUnsafe(2, t("x")) // bxxr
+        (tr) => tr.insertUnsafe(2, thunk("x")), // bxr
+        (tr) => tr.insertUnsafe(2, thunk("x")) // bxxr
       ],
       [[2, 3, 2, 4]]
     )
@@ -167,24 +169,28 @@ describe("Changeset", () => {
 
   it(
     "partially merges delete/insert from different addStep calls",
-    testChanges(doc(p("heljo")), [(tr) => tr.deleteUnsafe(3, 5), (tr) => tr.insertUnsafe(3, t("ll"))], [[4, 5, 4, 5]])
+    testChanges(
+      doc(p("heljo")),
+      [(tr) => tr.deleteUnsafe(3, 5), (tr) => tr.insertUnsafe(3, thunk("ll"))],
+      [[4, 5, 4, 5]]
+    )
   )
 
   it(
     "merges insert/delete from different addStep calls",
-    testChanges(doc(p("ok")), [(tr) => tr.insertUnsafe(2, t("--")), (tr) => tr.deleteUnsafe(2, 4)], [])
+    testChanges(doc(p("ok")), [(tr) => tr.insertUnsafe(2, thunk("--")), (tr) => tr.deleteUnsafe(2, 4)], [])
   )
 
   it(
     "partially merges insert/delete from different addStep calls",
-    testChanges(doc(p("ok")), [(tr) => tr.insertUnsafe(2, t("--")), (tr) => tr.deleteUnsafe(2, 3)], [[2, 2, 2, 3]])
+    testChanges(doc(p("ok")), [(tr) => tr.insertUnsafe(2, thunk("--")), (tr) => tr.deleteUnsafe(2, 3)], [[2, 2, 2, 3]])
   )
 
   it(
     "maps deletions forward",
     testChanges(
       doc(p("foobar")),
-      [(tr) => tr.deleteUnsafe(5, 6), (tr) => tr.insertUnsafe(1, t("OKAY"))],
+      [(tr) => tr.deleteUnsafe(5, 6), (tr) => tr.insertUnsafe(1, thunk("OKAY"))],
       [
         [1, 1, 1, 5],
         [5, 6, 9, 9]
@@ -196,7 +202,7 @@ describe("Changeset", () => {
     "can incrementally undo then redo",
     testChanges(
       doc(p("bar")),
-      [(tr) => tr.deleteUnsafe(2, 3), (tr) => tr.insertUnsafe(2, t("a")), (tr) => tr.deleteUnsafe(2, 3)],
+      [(tr) => tr.deleteUnsafe(2, 3), (tr) => tr.insertUnsafe(2, thunk("a")), (tr) => tr.deleteUnsafe(2, 3)],
       [[2, 3, 2, 2]]
     )
   )
@@ -206,8 +212,8 @@ describe("Changeset", () => {
     testChanges(
       doc(p("12345678901234")),
       [
-        (tr) => tr.deleteUnsafe(9, 12).insertUnsafe(6, t("xyz")).replaceWithUnsafe(2, 3, t("uv")),
-        (tr) => tr.deleteUnsafe(14, 15).insertUnsafe(13, t("90")).deleteUnsafe(8, 9)
+        (tr) => tr.deleteUnsafe(9, 12).insertUnsafe(6, thunk("xyz")).replaceWithUnsafe(2, 3, thunk("uv")),
+        (tr) => tr.deleteUnsafe(14, 15).insertUnsafe(13, thunk("90")).deleteUnsafe(8, 9)
       ],
       [
         [2, 3, 2, 4],
@@ -220,7 +226,7 @@ describe("Changeset", () => {
 
   it(
     "computes a proper diff of the changes",
-    testChanges(doc(p("abcd"), p("efgh")), (tr) => tr.deleteUnsafe(2, 10).insertUnsafe(2, t("cdef")), [
+    testChanges(doc(p("abcd"), p("efgh")), (tr) => tr.deleteUnsafe(2, 10).insertUnsafe(2, thunk("cdef")), [
       [2, 3, 2, 2],
       [5, 7, 4, 4],
       [9, 10, 6, 6]
@@ -233,9 +239,9 @@ describe("Changeset", () => {
       doc(p("one two three")),
       [
         (tr) => tr.deleteUnsafe(1, 14),
-        (tr) => tr.insertUnsafe(1, t("two")),
-        (tr) => tr.insertUnsafe(4, t(" ")),
-        (tr) => tr.insertUnsafe(5, t("three"))
+        (tr) => tr.insertUnsafe(1, thunk("two")),
+        (tr) => tr.insertUnsafe(4, thunk(" ")),
+        (tr) => tr.insertUnsafe(5, thunk("three"))
       ],
       [[1, 5, 1, 1]]
     )
@@ -286,9 +292,9 @@ describe("Changeset", () => {
       doc(p("12345")),
       [
         (tr) => tr.deleteUnsafe(4, 5),
-        (tr) => tr.replaceWithUnsafe(2, 2, t("a")),
+        (tr) => tr.replaceWithUnsafe(2, 2, thunk("a")),
         (tr) => tr.deleteUnsafe(1, 6),
-        (tr) => tr.replaceWithUnsafe(1, 1, t("1a235"))
+        (tr) => tr.replaceWithUnsafe(1, 1, thunk("1a235"))
       ],
       [
         [2, 2, 2, 3, [], [[1, 1]]],
@@ -304,9 +310,9 @@ describe("Changeset", () => {
       doc(p("jTKqvPrzApX")),
       [
         (tr) => tr.deleteUnsafe(8, 11),
-        (tr) => tr.replaceWithUnsafe(1, 1, t("MPu")),
+        (tr) => tr.replaceWithUnsafe(1, 1, thunk("MPu")),
         (tr) => tr.deleteUnsafe(2, 12),
-        (tr) => tr.replaceWithUnsafe(2, 2, t("PujTKqvPrX"))
+        (tr) => tr.replaceWithUnsafe(2, 2, thunk("PujTKqvPrX"))
       ],
       [
         [1, 1, 1, 4, [], [[3, 2]]],
@@ -322,8 +328,8 @@ describe("Changeset", () => {
       doc(p("hzwiKqBPzn")),
       [
         (tr) => tr.deleteUnsafe(3, 7),
-        (tr) => tr.replaceWithUnsafe(5, 5, t("LH")),
-        (tr) => tr.replaceWithUnsafe(6, 6, t("uE")),
+        (tr) => tr.replaceWithUnsafe(5, 5, thunk("LH")),
+        (tr) => tr.replaceWithUnsafe(6, 6, thunk("uE")),
         (tr) => tr.deleteUnsafe(1, 6),
         (tr) => tr.deleteUnsafe(3, 6)
       ],
@@ -352,12 +358,12 @@ describe("Changeset", () => {
       doc(p("eAMISWgauf")),
       [
         (tr) => tr.deleteUnsafe(5, 10),
-        (tr) => tr.replaceWithUnsafe(5, 5, t("KkM")),
-        (tr) => tr.replaceWithUnsafe(3, 3, t("UDO")),
+        (tr) => tr.replaceWithUnsafe(5, 5, thunk("KkM")),
+        (tr) => tr.replaceWithUnsafe(3, 3, thunk("UDO")),
         (tr) => tr.deleteUnsafe(1, 12),
-        (tr) => tr.replaceWithUnsafe(1, 1, t("eAUDOMIKkMf")),
+        (tr) => tr.replaceWithUnsafe(1, 1, thunk("eAUDOMIKkMf")),
         (tr) => tr.deleteUnsafe(5, 8),
-        (tr) => tr.replaceWithUnsafe(3, 3, t("qX"))
+        (tr) => tr.replaceWithUnsafe(3, 3, thunk("qX"))
       ],
       [
         [
@@ -382,14 +388,14 @@ describe("Changeset", () => {
       doc(p("hfxjahnOuH")),
       [
         (tr) => tr.deleteUnsafe(1, 5),
-        (tr) => tr.replaceWithUnsafe(3, 3, t("X")),
+        (tr) => tr.replaceWithUnsafe(3, 3, thunk("X")),
         (tr) => tr.deleteUnsafe(1, 8),
-        (tr) => tr.replaceWithUnsafe(1, 1, t("ahXnOuH")),
+        (tr) => tr.replaceWithUnsafe(1, 1, thunk("ahXnOuH")),
         (tr) => tr.deleteUnsafe(2, 4),
-        (tr) => tr.replaceWithUnsafe(2, 2, t("tn")),
+        (tr) => tr.replaceWithUnsafe(2, 2, thunk("tn")),
         (tr) => tr.deleteUnsafe(5, 7),
         (tr) => tr.deleteUnsafe(1, 6),
-        (tr) => tr.replaceWithUnsafe(1, 1, t("atnnH")),
+        (tr) => tr.replaceWithUnsafe(1, 1, thunk("atnnH")),
         (tr) => tr.deleteUnsafe(2, 6)
       ],
       [
@@ -418,7 +424,7 @@ describe("Changeset", () => {
     testChanges(
       doc(p()),
       [
-        (tr) => tr.replaceWithUnsafe(1, 1, t("ab")),
+        (tr) => tr.replaceWithUnsafe(1, 1, thunk("ab")),
         (tr) => tr.wrapUnsafe(getSome(tr.doc.resolveUnsafe(1).blockRange()), [{ type: schema.nodes.blockquote }])
       ],
       [

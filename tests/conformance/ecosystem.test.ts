@@ -40,15 +40,15 @@ const views: Array<EditorView> = []
 const view = (state: EditorState) => {
   const place = document.createElement("div")
   document.body.append(place)
-  const v = new EditorView(place, { state })
-  views.push(v)
-  return v
+  const editorView = new EditorView(place, { state })
+  views.push(editorView)
+  return editorView
 }
 
 afterEach(() => {
-  views.splice(0).forEach((v) => {
-    v.destroy()
-    v.dom.parentElement?.remove()
+  views.splice(0).forEach((editorView) => {
+    editorView.destroy()
+    editorView.dom.parentElement?.remove()
   })
 })
 
@@ -74,10 +74,10 @@ describe("prosemirror-history", () => {
   })
 
   it("undoes in a view", () => {
-    const v = view(stateWith(doc(p("a")), [history()], 2))
-    v.dispatch(v.state.tr.insertText("b"))
-    undo(v.state, v.dispatch)
-    expect(v.state.doc.textContent).toBe("a")
+    const editorView = view(stateWith(doc(p("a")), [history()], 2))
+    editorView.dispatch(editorView.state.tr.insertText("b"))
+    undo(editorView.state, editorView.dispatch)
+    expect(editorView.state.doc.textContent).toBe("a")
   })
 })
 
@@ -86,28 +86,30 @@ describe("prosemirror-inputrules", () => {
     rules: [
       ...smartQuotes,
       wrappingInputRule(/^\s*>\s$/, defined(schema.nodes.blockquote)),
-      textblockTypeInputRule(/^(#{1,3})\s$/, defined(schema.nodes.heading), (m) => ({ level: defined(m[1]).length })),
+      textblockTypeInputRule(/^(#{1,3})\s$/, defined(schema.nodes.heading), (match) => ({
+        level: defined(match[1]).length
+      })),
       new InputRule(/--$/, "—")
     ]
   })
 
   it("wraps, retypes and replaces text", () => {
-    const v = view(stateWith(doc(p()), [rules]))
-    typeText(v, "> ")
-    expect(v.state.doc.firstChild?.type.name).toBe("blockquote")
-    const w = view(stateWith(doc(p()), [rules]))
-    typeText(w, '## x -- "q"')
-    expect(w.state.doc.firstChild?.type.name).toBe("heading")
-    expect(w.state.doc.firstChild?.attrs.level).toBe(2)
-    expect(w.state.doc.textContent).toBe("x — “q”")
+    const firstEditorView = view(stateWith(doc(p()), [rules]))
+    typeText(firstEditorView, "> ")
+    expect(firstEditorView.state.doc.firstChild?.type.name).toBe("blockquote")
+    const secondEditorView = view(stateWith(doc(p()), [rules]))
+    typeText(secondEditorView, '## x -- "q"')
+    expect(secondEditorView.state.doc.firstChild?.type.name).toBe("heading")
+    expect(secondEditorView.state.doc.firstChild?.attrs.level).toBe(2)
+    expect(secondEditorView.state.doc.textContent).toBe("x — “q”")
   })
 
   it("undoes an input rule", () => {
-    const v = view(stateWith(doc(p()), [rules]))
-    typeText(v, "a--")
-    expect(v.state.doc.textContent).toBe("a—")
-    expect(undoInputRule(v.state, v.dispatch)).toBe(true)
-    expect(v.state.doc.textContent).toBe("a--")
+    const editorView = view(stateWith(doc(p()), [rules]))
+    typeText(editorView, "a--")
+    expect(editorView.state.doc.textContent).toBe("a—")
+    expect(undoInputRule(editorView.state, editorView.dispatch)).toBe(true)
+    expect(editorView.state.doc.textContent).toBe("a--")
   })
 })
 
@@ -127,14 +129,14 @@ describe("prosemirror-tables", () => {
     marks: basicSchema.spec.marks
   })
   const type = (name: string) => defined(tableSchema.nodes[name])
-  const c = (text: string) =>
+  const callback = (text: string) =>
     type("table_cell").create(null, type("paragraph").create(null, text ? tableSchema.text(text) : null))
   const table = (...rows: Array<Array<string>>) =>
     type("doc").create(
       null,
       type("table").create(
         null,
-        rows.map((cells) => type("table_row").create(null, cells.map(c)))
+        rows.map((cells) => type("table_row").create(null, cells.map(callback)))
       )
     )
   it("adds and deletes rows and columns", () => {
@@ -167,9 +169,9 @@ describe("prosemirror-tables", () => {
   })
 
   it("renders cell selections in a view", () => {
-    const v = view(EditorState.create({ doc: table(["a", "b"]), plugins: [tableEditing()] }))
-    v.dispatch(v.state.tr.setSelection(firstTwoCells(v.state)))
-    expect(v.dom.querySelectorAll(".selectedCell").length).toBe(2)
+    const editorView = view(EditorState.create({ doc: table(["a", "b"]), plugins: [tableEditing()] }))
+    editorView.dispatch(editorView.state.tr.setSelection(firstTwoCells(editorView.state)))
+    expect(editorView.dom.querySelectorAll(".selectedCell").length).toBe(2)
   })
 })
 
@@ -182,15 +184,15 @@ describe("prosemirror-gapcursor", () => {
     const next = state.apply(state.tr.setSelection(sel))
     expect(next.selection).toBeInstanceOf(GapCursor)
     expect(Selection.fromJSON(next.doc, next.selection.toJSON())).toBeInstanceOf(GapCursor)
-    const v = view(next)
-    expect(v.dom.querySelector(".ProseMirror-gapcursor")).not.toBe(null)
+    const editorView = view(next)
+    expect(editorView.dom.querySelector(".ProseMirror-gapcursor")).not.toBe(null)
   })
 })
 
 describe("prosemirror-dropcursor", () => {
   it("mounts and unmounts with a view", () => {
-    const v = view(EditorState.create({ doc: doc(p("a")), plugins: [dropCursor()] }))
-    expect(v.state.plugins).toHaveLength(1)
+    const editorView = view(EditorState.create({ doc: doc(p("a")), plugins: [dropCursor()] }))
+    expect(editorView.state.plugins).toHaveLength(1)
   })
 })
 
@@ -208,13 +210,13 @@ describe("prosemirror-changeset", () => {
 
 describe("prosemirror-view", () => {
   it("handles pasted HTML", () => {
-    const v = view(stateWith(doc(p("ab")), [keymap(baseKeymap)], 2))
-    pasteHTML(v, "<p>x<strong>y</strong></p>")
-    expect(v.state.doc.textContent).toBe("axyb")
+    const editorView = view(stateWith(doc(p("ab")), [keymap(baseKeymap)], 2))
+    pasteHTML(editorView, "<p>x<strong>y</strong></p>")
+    expect(editorView.state.doc.textContent).toBe("axyb")
     expect(
-      defined(v.state.doc.firstChild)
+      defined(editorView.state.doc.firstChild)
         .child(1)
-        .marks.map((m) => m.type.name)
+        .marks.map((mark) => mark.type.name)
     ).toEqual(["strong"])
   })
 })

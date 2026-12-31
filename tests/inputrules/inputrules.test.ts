@@ -30,16 +30,16 @@ import { getSome } from "../utils/option.ts"
 
 const nodes = schema.nodes
 
-const stateFor = (d: Node<any>) => {
-  const a = tagsOf(d).a
-  return EditorState.createUnsafe({ doc: d, selection: TextSelection.createUnsafe(d, a) })
+const stateFor = (node: Node<any>) => {
+  const amount = tagsOf(node).a
+  return EditorState.createUnsafe({ doc: node, selection: TextSelection.createUnsafe(node, amount) })
 }
 
 // Apply a rule the way the plugin does: the text before the cursor plus
 // the typed text is matched, and the handler gets the range of the
 // matched text that is already in the document.
-function apply(rule: InputRule<any, any, any>, d: Node<any>, typed: string): Option.Option<Transaction<any>> {
-  const state = stateFor(d)
+function apply(rule: InputRule<any, any, any>, node: Node<any>, typed: string): Option.Option<Transaction<any>> {
+  const state = stateFor(node)
   const { $from, from, to } = state.selection
   const textBefore = $from.parent.textBetween(0, $from.parentOffset, undefined, "￼") + typed
   const match = rule.match.exec(textBefore)
@@ -55,7 +55,7 @@ function apply(rule: InputRule<any, any, any>, d: Node<any>, typed: string): Opt
 
 describe("wrappingInputRule", () => {
   const quote = wrappingInputRule(/^\s*>\s$/, nodes.blockquote)
-  const list = wrappingInputRule(/^(\d+)\.\s$/, nodes.ordered_list, (m) => ({ order: +m[1] }))
+  const list = wrappingInputRule(/^(\d+)\.\s$/, nodes.ordered_list, (match) => ({ order: +match[1] }))
   const bullets = wrappingInputRule(/^\s*([-+*])\s$/, nodes.bullet_list)
 
   it("wraps the textblock", () => {
@@ -96,7 +96,7 @@ describe("wrappingInputRule", () => {
 })
 
 describe("textblockTypeInputRule", () => {
-  const heading = textblockTypeInputRule(/^(#{1,6})\s$/, nodes.heading, (m) => ({ level: m[1].length }))
+  const heading = textblockTypeInputRule(/^(#{1,6})\s$/, nodes.heading, (match) => ({ level: match[1].length }))
   const code = textblockTypeInputRule(/^```$/, nodes.code_block)
 
   it("changes the textblock's type", () => {

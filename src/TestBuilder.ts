@@ -12,7 +12,7 @@
  */
 import type { NoKeys } from "./internal/types.ts"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as Result from "effect/Result"
 import {
   type AnySchema,
@@ -111,7 +111,7 @@ Object.defineProperty(Node.prototype, "tag", {
 
 // Node builders for leaf types (such as `br`) carry a `flat` array too,
 // so they can be passed as children without being called.
-const isFlat = (u: unknown): u is Flat<any> => Predicate.hasProperty(u, "flat") && Array.isArray(u.flat)
+const isFlat = (input: unknown): input is Flat<any> => Predicate.hasProperty(input, "flat") && Array.isArray(input.flat)
 
 interface Flattened<Sc extends AnySchema> {
   readonly nodes: Array<Node<Sc>>
@@ -121,7 +121,7 @@ interface Flattened<Sc extends AnySchema> {
 function flatten<Sc extends AnySchema>(
   schema: Sc,
   children: ReadonlyArray<ChildSpec<Sc>>,
-  f: (node: Node<Sc>) => Node<Sc>
+  transform: (node: Node<Sc>) => Node<Sc>
 ): Flattened<Sc> {
   const result: Array<Node<Sc>> = []
   let pos = 0
@@ -131,8 +131,8 @@ function flatten<Sc extends AnySchema>(
     if (Predicate.isString(child)) {
       // Splitting on the tags alternates text with tag names.
       let out = ""
-      child.split(/<(\w+)>/).forEach((part, k) => {
-        if (k % 2 === 0) {
+      child.split(/<(\w+)>/).forEach((part, index) => {
+        if (index % 2 === 0) {
           out += part
           return
         }
@@ -140,15 +140,15 @@ function flatten<Sc extends AnySchema>(
         tag[part] = pos + out.length
       })
       pos += out.length
-      if (out) result.push(f(schema.textUnsafe(out)))
+      if (out) result.push(transform(schema.textUnsafe(out)))
     } else if (isFlat(child)) {
       const childTag = child.tag ?? noTag
       if (childTag !== noTag) {
         if (tag === noTag) tag = Object.create(null)
-        Rec.toEntries(childTag).forEach(([id, at]) => (tag[id] = at + pos))
+        Record.toEntries(childTag).forEach(([id, at]) => (tag[id] = at + pos))
       }
       child.flat.forEach((flat) => {
-        const node = f(flat)
+        const node = transform(flat)
         pos += node.nodeSize
         result.push(node)
       })
@@ -159,9 +159,9 @@ function flatten<Sc extends AnySchema>(
       const childTag = tagsOf(node0)
       if (childTag !== noTag) {
         if (tag === noTag) tag = Object.create(null)
-        Rec.toEntries(childTag).forEach(([id, at]) => (tag[id] = at + (node0.isText ? 0 : 1) + pos))
+        Record.toEntries(childTag).forEach(([id, at]) => (tag[id] = at + (node0.isText ? 0 : 1) + pos))
       }
-      const node = f(node0)
+      const node = transform(node0)
       pos += node.nodeSize
       result.push(node)
     }
@@ -185,7 +185,7 @@ function block<Sc extends AnySchema, N extends NodeNames<Sc>>(type: NodeType<Sc,
     const myAttrs = takeAttrs(attrs, args)
     // SAFETY: `takeAttrs` removed the attributes, leaving the children.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const { nodes, tag } = flatten(type.schema, args as Array<ChildSpec<Sc>>, (n) => n)
+    const { nodes, tag } = flatten(type.schema, args as Array<ChildSpec<Sc>>, (node) => node)
     return withTag(type.createUnsafe(myAttrs, nodes), tag)
   }
   if (type.isLeaf) {
@@ -199,12 +199,12 @@ function block<Sc extends AnySchema, N extends NodeNames<Sc>>(type: NodeType<Sc,
 
 function mark<Sc extends AnySchema>(type: MarkType<Sc>, attrs: Attrs): MarkBuilder<Sc> {
   return function (...args: Array<any>) {
-    const m = type.createUnsafe(takeAttrs(attrs, args))
+    const createUnsafeResult = type.createUnsafe(takeAttrs(attrs, args))
     // SAFETY: `takeAttrs` removed the attributes, leaving the children.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const { nodes, tag } = flatten(type.schema, args as Array<ChildSpec<Sc>>, (n) => {
-      const newMarks = m.addToSet(n.marks)
-      return newMarks.length > n.marks.length ? n.mark(newMarks) : n
+    const { nodes, tag } = flatten(type.schema, args as Array<ChildSpec<Sc>>, (node) => {
+      const newMarks = createUnsafeResult.addToSet(node.marks)
+      return newMarks.length > node.marks.length ? node.mark(newMarks) : node
     })
     return { flat: nodes, tag }
   }
@@ -253,10 +253,10 @@ export function builders<Sc extends AnySchema, const Extra extends Record<string
 ): Builders<Sc, Extra> {
   const result: Record<string, unknown> = {}
   result.schema = schema
-  Rec.toEntries(schema.nodes).forEach(([name, type]) => (result[name] = block(type, {})))
-  Rec.toEntries(schema.marks).forEach(([name, type]) => (result[name] = mark(type, {})))
+  Record.toEntries(schema.nodes).forEach(([name, type]) => (result[name] = block(type, {})))
+  Record.toEntries(schema.marks).forEach(([name, type]) => (result[name] = mark(type, {})))
   if (names) {
-    Rec.toEntries(names).forEach(([name, spec]) => {
+    Record.toEntries(names).forEach(([name, spec]) => {
       const { nodeType: nodeTypeName, markType: markTypeName, ...value } = spec
       const typeName =
         Predicate.isString(nodeTypeName) && nodeTypeName
@@ -292,7 +292,7 @@ export const schema = DocSchema.makeUnsafe({
  */
 export type TestSchema = typeof schema
 
-const b = builders(schema, {
+const buildersResult = builders(schema, {
   p: { nodeType: "paragraph" },
   pre: { nodeType: "code_block" },
   h1: { nodeType: "heading", level: 1 },
@@ -313,43 +313,49 @@ const b = builders(schema, {
  * @since 0.1.0
  * @category utils
  */
-export function eq<T extends { eq(other: T): boolean }>(x: T, y: T): boolean {
-  return x.eq(y)
+export function eq<T extends { eq(other: T): boolean }>(left: T, right: T): boolean {
+  return left.eq(right)
 }
 
 /** @since 0.1.0 */
-export const doc = b.doc
+export const doc = buildersResult.doc
+const paragraph = buildersResult.p
+export {
+  /** @since 0.1.0 */
+  paragraph as p
+}
 /** @since 0.1.0 */
-export const p = b.p
+export const code_block = buildersResult.code_block
 /** @since 0.1.0 */
-export const code_block = b.code_block
+export const pre = buildersResult.pre
 /** @since 0.1.0 */
-export const pre = b.pre
+export const h1 = buildersResult.h1
 /** @since 0.1.0 */
-export const h1 = b.h1
+export const h2 = buildersResult.h2
 /** @since 0.1.0 */
-export const h2 = b.h2
+export const h3 = buildersResult.h3
 /** @since 0.1.0 */
-export const h3 = b.h3
+export const li = buildersResult.li
 /** @since 0.1.0 */
-export const li = b.li
+export const ul = buildersResult.ul
 /** @since 0.1.0 */
-export const ul = b.ul
+export const ol = buildersResult.ol
 /** @since 0.1.0 */
-export const ol = b.ol
+export const img = buildersResult.img
 /** @since 0.1.0 */
-export const img = b.img
+export const hr = buildersResult.hr
 /** @since 0.1.0 */
-export const hr = b.hr
+export const br = buildersResult.br
 /** @since 0.1.0 */
-export const br = b.br
+export const blockquote = buildersResult.blockquote
+const anchor = buildersResult.a
+export {
+  /** @since 0.1.0 */
+  anchor as a
+}
 /** @since 0.1.0 */
-export const blockquote = b.blockquote
+export const em = buildersResult.em
 /** @since 0.1.0 */
-export const a = b.a
+export const strong = buildersResult.strong
 /** @since 0.1.0 */
-export const em = b.em
-/** @since 0.1.0 */
-export const strong = b.strong
-/** @since 0.1.0 */
-export const code = b.code
+export const code = buildersResult.code

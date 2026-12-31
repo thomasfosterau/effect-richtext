@@ -1,7 +1,7 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as HashMap from "effect/HashMap"
 import * as Option from "effect/Option"
-import * as Str from "effect/String"
+import * as String from "effect/String"
 
 /**
  * A highlighted run of a code block's text: offsets into the text, and
@@ -90,7 +90,7 @@ interface Compiled {
 }
 
 const compile = (grammar: Grammar): ReadonlyArray<Compiled> =>
-  Arr.map(grammar.rules, ([kind, pattern]) => ({
+  Array.map(grammar.rules, ([kind, pattern]) => ({
     className: kind === "plain" ? Option.none() : Option.some(tokenClass(kind)),
     pattern: new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, "") + "y")
   }))
@@ -100,10 +100,10 @@ const matchAt = (
   code: string,
   pos: number
 ): Option.Option<readonly [Compiled, number]> =>
-  Arr.findFirst(rules, (rule) => {
+  Array.findFirst(rules, (rule) => {
     rule.pattern.lastIndex = pos
     const found = rule.pattern.exec(code)
-    return found !== null && Str.isNonEmpty(found[0])
+    return found !== null && String.isNonEmpty(found[0])
   }).pipe(Option.map((rule) => [rule, rule.pattern.lastIndex] as const))
 
 const run = (rules: ReadonlyArray<Compiled>, code: string): ReadonlyArray<Token> => {
@@ -155,9 +155,9 @@ export const tokenize = (grammar: Grammar, code: string): ReadonlyArray<Token> =
  */
 export const regexHighlighter = (grammars: ReadonlyArray<Grammar>): Highlighter => {
   const byName = HashMap.fromIterable(
-    Arr.flatMap(grammars, (grammar) => {
+    Array.flatMap(grammars, (grammar) => {
       const rules = compile(grammar)
-      return Arr.map([grammar.name, ...grammar.aliases], (name) => [name.toLowerCase(), rules] as const)
+      return Array.map([grammar.name, ...grammar.aliases], (name) => [name.toLowerCase(), rules] as const)
     })
   )
   return (code, language) => Option.map(HashMap.get(byName, language.toLowerCase()), (rules) => run(rules, code))

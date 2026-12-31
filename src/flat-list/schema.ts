@@ -1,6 +1,6 @@
 // Ported from prosemirror-flat-list (MIT, ocavue).
 import * as Option from "effect/Option"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import { Content, type DOMOutputSpec, type Node, nodeSpec, type TagParseRule } from "../Model.ts"
 import { findCheckboxInListItem, isHiddenWrapper, parseInteger } from "./utils.ts"
 
@@ -239,10 +239,10 @@ export const createListSpec = () =>
     definingForContent: true,
     definingAsContext: false,
     attrs: {
-      kind: { schema: S.String, default: "bullet" },
-      order: { schema: S.NullOr(S.Finite), default: null },
-      checked: { schema: S.Boolean, default: false },
-      collapsed: { schema: S.Boolean, default: false }
+      kind: { schema: Schema.String, default: "bullet" },
+      order: { schema: Schema.NullOr(Schema.Finite), default: null },
+      checked: { schema: Schema.Boolean, default: false },
+      collapsed: { schema: Schema.Boolean, default: false }
     },
     toDOM: (node: Node<any, any>): DOMOutputSpec => listToDOM({ node }),
     parseDOM: createParseDomRules()

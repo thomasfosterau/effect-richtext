@@ -16,9 +16,9 @@ import {
 // Wrapper object to make writing state tests easier.
 
 function selFor(doc: Node) {
-  const a = tagsOf(doc).a
-  if (a != null) {
-    const $a = doc.resolve(a)
+  const amount = tagsOf(doc).a
+  if (amount != null) {
+    const $a = doc.resolve(amount)
     if ($a.parent.inlineContent) {
       return new TextSelection($a, tagsOf(doc).b != null ? doc.resolve(tagsOf(doc).b) : undefined)
     } else return new NodeSelection($a)

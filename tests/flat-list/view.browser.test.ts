@@ -17,7 +17,7 @@ import { safari } from "../../src/view/browser.ts"
 import { findTextNode, flush, workspace } from "../view/helpers.ts"
 import { expectStateToEqual, schema, selectionFor, setupTestingEditor } from "./setup.ts"
 
-const t = setupTestingEditor()
+const testingEditor = setupTestingEditor()
 
 let current = Option.none<EditorView<any, any, any>>()
 
@@ -48,7 +48,7 @@ const copy = (view: EditorView<any, any, any>): string =>
 
 describe("createListNodeView", () => {
   it("keeps the list DOM when an attribute inside the marker changes", async () => {
-    const view = mount(t.doc(t.uncheckedTaskList(t.p("A1<a>"))))
+    const view = mount(testingEditor.doc(testingEditor.uncheckedTaskList(testingEditor.p("A1<a>"))))
     const list = view.dom.querySelector(".prosemirror-flat-list")
     const checkbox = getSome(Option.fromNullishOr(list?.querySelector<HTMLElement>(".list-marker input")))
 
@@ -59,7 +59,7 @@ describe("createListNodeView", () => {
   })
 
   it("redraws the list when its attributes change", () => {
-    const view = mount(t.doc(t.uncheckedTaskList(t.p("A1<a>"))))
+    const view = mount(testingEditor.doc(testingEditor.uncheckedTaskList(testingEditor.p("A1<a>"))))
     const list = view.dom.querySelector(".prosemirror-flat-list")
 
     view.dispatchUnsafe(view.state.tr.setNodeAttributeUnsafe(0, "checked", true))
@@ -71,27 +71,40 @@ describe("createListNodeView", () => {
 
 describe("createListEventPlugin", () => {
   it("toggles a task when its checkbox is clicked", () => {
-    const view = mount(t.doc(t.uncheckedTaskList(t.p("A1<a>"))))
+    const view = mount(testingEditor.doc(testingEditor.uncheckedTaskList(testingEditor.p("A1<a>"))))
     const checkbox = getSome(Option.fromNullishOr(view.dom.querySelector<HTMLElement>(".list-marker input")))
     checkbox.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }))
-    expect(view.state.doc.toJSON()).toEqual(t.doc(t.checkedTaskList(t.p("A1"))).toJSON())
+    expect(view.state.doc.toJSON()).toEqual(
+      testingEditor.doc(testingEditor.checkedTaskList(testingEditor.p("A1"))).toJSON()
+    )
   })
 
   it("expands and collapses a toggle list when its marker is clicked", () => {
-    const view = mount(t.doc(t.collapsedToggleList(t.p("A1<a>"), t.p("A2"))))
+    const view = mount(
+      testingEditor.doc(testingEditor.collapsedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A2")))
+    )
     const marker = getSome(Option.fromNullishOr(view.dom.querySelector<HTMLElement>(".list-marker")))
     marker.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }))
-    expect(view.state.doc.toJSON()).toEqual(t.doc(t.expandedToggleList(t.p("A1"), t.p("A2"))).toJSON())
+    expect(view.state.doc.toJSON()).toEqual(
+      testingEditor.doc(testingEditor.expandedToggleList(testingEditor.p("A1"), testingEditor.p("A2"))).toJSON()
+    )
   })
 })
 
 describe("Clipboard", () => {
   it("can paste some deeply nested list nodes", () => {
     let view = mount(
-      t.doc(
-        t.bulletList(
-          t.p("A1"),
-          t.bulletList(t.p("B1"), t.bulletList(t.p("C1"), t.bulletList(t.p("<a>D1")), t.bulletList(t.p("D2<b>"))))
+      testingEditor.doc(
+        testingEditor.bulletList(
+          testingEditor.p("A1"),
+          testingEditor.bulletList(
+            testingEditor.p("B1"),
+            testingEditor.bulletList(
+              testingEditor.p("C1"),
+              testingEditor.bulletList(testingEditor.p("<a>D1")),
+              testingEditor.bulletList(testingEditor.p("D2<b>"))
+            )
+          )
         )
       )
     )
@@ -101,17 +114,30 @@ describe("Clipboard", () => {
       `<ul data-pm-slice="2 2 []"><li class="prosemirror-flat-list" data-list-kind="bullet"><p>D1</p></li><li class="prosemirror-flat-list" data-list-kind="bullet"><p>D2</p></li></ul>`
     )
 
-    view = mount(t.doc(t.p("<a>")))
+    view = mount(testingEditor.doc(testingEditor.p("<a>")))
     view.pasteHTML(html)
-    expectStateToEqual(view.state, t.doc(t.bulletList(t.p("D1")), t.bulletList(t.p("D2"))))
+    expectStateToEqual(
+      view.state,
+      testingEditor.doc(
+        testingEditor.bulletList(testingEditor.p("D1")),
+        testingEditor.bulletList(testingEditor.p("D2"))
+      )
+    )
   })
 
   it("can paste the text from a deeply nested list", () => {
     let view = mount(
-      t.doc(
-        t.bulletList(
-          t.p("A1"),
-          t.bulletList(t.p("B1"), t.bulletList(t.p("C1"), t.bulletList(t.p("<a>D1<b>")), t.bulletList(t.p("D2"))))
+      testingEditor.doc(
+        testingEditor.bulletList(
+          testingEditor.p("A1"),
+          testingEditor.bulletList(
+            testingEditor.p("B1"),
+            testingEditor.bulletList(
+              testingEditor.p("C1"),
+              testingEditor.bulletList(testingEditor.p("<a>D1<b>")),
+              testingEditor.bulletList(testingEditor.p("D2"))
+            )
+          )
         )
       )
     )
@@ -119,56 +145,70 @@ describe("Clipboard", () => {
     const html = copy(view)
     expect(html).toBe(`<p data-pm-slice="1 1 []">D1</p>`)
 
-    view = mount(t.doc(t.p("<a>")))
+    view = mount(testingEditor.doc(testingEditor.p("<a>")))
     view.pasteHTML(html)
-    expectStateToEqual(view.state, t.doc(t.p("D1")))
+    expectStateToEqual(view.state, testingEditor.doc(testingEditor.p("D1")))
   })
 
   it("can keep the checkbox state when pasting into a bullet list", () => {
     let view = mount(
-      t.doc(
-        t.bulletList(t.p("Bullet 1")),
-        t.checkedTaskList(t.p("<a>Task 1")),
-        t.uncheckedTaskList(t.p("Task 2<b>")),
-        t.bulletList(t.p("Bullet 2"))
+      testingEditor.doc(
+        testingEditor.bulletList(testingEditor.p("Bullet 1")),
+        testingEditor.checkedTaskList(testingEditor.p("<a>Task 1")),
+        testingEditor.uncheckedTaskList(testingEditor.p("Task 2<b>")),
+        testingEditor.bulletList(testingEditor.p("Bullet 2"))
       )
     )
     const html = copy(view)
 
-    view = mount(t.doc(t.bulletList(t.p("Bullet 1")), t.bulletList(t.p("Bullet 2")), t.bulletList(t.p("<a>"))))
+    view = mount(
+      testingEditor.doc(
+        testingEditor.bulletList(testingEditor.p("Bullet 1")),
+        testingEditor.bulletList(testingEditor.p("Bullet 2")),
+        testingEditor.bulletList(testingEditor.p("<a>"))
+      )
+    )
     view.pasteHTML(html)
     expectStateToEqual(
       view.state,
-      t.doc(
-        t.bulletList(t.p("Bullet 1")),
-        t.bulletList(t.p("Bullet 2")),
-        t.checkedTaskList(t.p("Task 1")),
-        t.uncheckedTaskList(t.p("Task 2"))
+      testingEditor.doc(
+        testingEditor.bulletList(testingEditor.p("Bullet 1")),
+        testingEditor.bulletList(testingEditor.p("Bullet 2")),
+        testingEditor.checkedTaskList(testingEditor.p("Task 1")),
+        testingEditor.uncheckedTaskList(testingEditor.p("Task 2"))
       )
     )
   })
 
   it("can keep the checkbox state when pasting into a sub bullet list", () => {
     let view = mount(
-      t.doc(
-        t.bulletList(t.p("Bullet 1")),
-        t.checkedTaskList(t.p("<a>Task 1")),
-        t.uncheckedTaskList(t.p("Task 2<b>")),
-        t.bulletList(t.p("Bullet 2"))
+      testingEditor.doc(
+        testingEditor.bulletList(testingEditor.p("Bullet 1")),
+        testingEditor.checkedTaskList(testingEditor.p("<a>Task 1")),
+        testingEditor.uncheckedTaskList(testingEditor.p("Task 2<b>")),
+        testingEditor.bulletList(testingEditor.p("Bullet 2"))
       )
     )
     const html = copy(view)
 
-    view = mount(t.doc(t.bulletList(t.p("Bullet 1"), t.bulletList(t.p("Sub Bullet 1")), t.bulletList(t.p("<a>")))))
+    view = mount(
+      testingEditor.doc(
+        testingEditor.bulletList(
+          testingEditor.p("Bullet 1"),
+          testingEditor.bulletList(testingEditor.p("Sub Bullet 1")),
+          testingEditor.bulletList(testingEditor.p("<a>"))
+        )
+      )
+    )
     view.pasteHTML(html)
     expectStateToEqual(
       view.state,
-      t.doc(
-        t.bulletList(
-          t.p("Bullet 1"),
-          t.bulletList(t.p("Sub Bullet 1")),
-          t.checkedTaskList(t.p("Task 1")),
-          t.uncheckedTaskList(t.p("Task 2"))
+      testingEditor.doc(
+        testingEditor.bulletList(
+          testingEditor.p("Bullet 1"),
+          testingEditor.bulletList(testingEditor.p("Sub Bullet 1")),
+          testingEditor.checkedTaskList(testingEditor.p("Task 1")),
+          testingEditor.uncheckedTaskList(testingEditor.p("Task 2"))
         )
       )
     )
@@ -177,7 +217,9 @@ describe("Clipboard", () => {
 
 describe("createListRenderingPlugin", () => {
   it("keeps a selection read from the DOM out of a collapsed list's hidden content", () => {
-    const view = mount(t.doc(t.collapsedToggleList(t.p("A1<a>"), t.p("A2"))))
+    const view = mount(
+      testingEditor.doc(testingEditor.collapsedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A2")))
+    )
     view.focus()
     const hidden = getSome(findTextNode(view.dom, "A2"))
     const range = document.createRange()
@@ -188,7 +230,10 @@ describe("createListRenderingPlugin", () => {
     selection.addRange(range)
     flush(view)
 
-    expectStateToEqual(view.state, t.doc(t.collapsedToggleList(t.p("A1<a>"), t.p("A2"))))
+    expectStateToEqual(
+      view.state,
+      testingEditor.doc(testingEditor.collapsedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A2")))
+    )
   })
 })
 
@@ -201,7 +246,7 @@ const compose = (view: EditorView<any, any, any>, type: "compositionstart" | "co
 
 describe("createSafariInputMethodWorkaroundPlugin", () => {
   it("puts a span at the cursor while a composition is in progress", () => {
-    const view = mount(t.doc(t.bulletList(t.p("<a>"))), [createImeSpanPlugin(true)])
+    const view = mount(testingEditor.doc(testingEditor.bulletList(testingEditor.p("<a>"))), [createImeSpanPlugin(true)])
     expect(imeSpans(view)).toBe(0)
 
     compose(view, "compositionstart")
@@ -212,7 +257,9 @@ describe("createSafariInputMethodWorkaroundPlugin", () => {
   })
 
   it("is active only in Safari", () => {
-    const view = mount(t.doc(t.bulletList(t.p("<a>"))), [createSafariInputMethodWorkaroundPlugin()])
+    const view = mount(testingEditor.doc(testingEditor.bulletList(testingEditor.p("<a>"))), [
+      createSafariInputMethodWorkaroundPlugin()
+    ])
     compose(view, "compositionstart")
     expect(imeSpans(view)).toBe(safari ? 1 : 0)
   })

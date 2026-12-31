@@ -48,8 +48,8 @@ describe("ProseKit", () => {
 
   it("builds documents with node builders and selection tags", () => {
     const editor = basic()
-    const n = editor.nodes
-    editor.set(n.doc(n.paragraph("<a>Hello<b> world")))
+    const nodes = editor.nodes
+    editor.set(nodes.doc(nodes.paragraph("<a>Hello<b> world")))
     expect(editor.state.selection.from).toBe(1)
     expect(editor.state.selection.to).toBe(6)
     editor.commands.toggleBold()
@@ -72,8 +72,8 @@ describe("ProseKit", () => {
 
   it("toggles headings and blockquotes", () => {
     const editor = basic()
-    const n = editor.nodes
-    editor.set(n.doc(n.paragraph("te<a>xt")))
+    const nodes = editor.nodes
+    editor.set(nodes.doc(nodes.paragraph("te<a>xt")))
     editor.commands.toggleHeading({ level: 2 })
     expect(editor.nodes.heading.isActive({ level: 2 })).toBe(true)
     editor.commands.toggleHeading({ level: 2 })
@@ -85,8 +85,8 @@ describe("ProseKit", () => {
 
   it("toggles, indents and splits flat lists", () => {
     const editor = basic()
-    const n = editor.nodes
-    editor.set(n.doc(n.paragraph("one<a>")))
+    const nodes = editor.nodes
+    editor.set(nodes.doc(nodes.paragraph("one<a>")))
     editor.commands.toggleList({ kind: "bullet" })
     expect(editor.getDocJSON()).toMatchObject({ content: [{ type: "list", attrs: { kind: "bullet" } }] })
     keydown(editor.view, "Enter")
@@ -102,8 +102,8 @@ describe("ProseKit", () => {
 
   it("inserts and edits tables", () => {
     const editor = basic()
-    const n = editor.nodes
-    editor.set(n.doc(n.paragraph("<a>")))
+    const nodes = editor.nodes
+    editor.set(nodes.doc(nodes.paragraph("<a>")))
     editor.commands.insertTable({ row: 2, col: 2 })
     editor.view.dispatch(editor.state.tr.setSelection(compatState.TextSelection.create(editor.state.doc, 4)))
     const rows = () => editor.view.dom.querySelectorAll("tr").length
@@ -118,8 +118,8 @@ describe("ProseKit", () => {
 
   it("undoes and redoes", () => {
     const editor = basic()
-    const n = editor.nodes
-    editor.set(n.doc(n.paragraph("a<a>")))
+    const nodes = editor.nodes
+    editor.set(nodes.doc(nodes.paragraph("a<a>")))
     editor.commands.insertText({ text: "b" })
     expect(editor.state.doc.textContent).toBe("ab")
     editor.commands.undo()
@@ -130,11 +130,11 @@ describe("ProseKit", () => {
 
   it("runs input rules", () => {
     const editor = basic()
-    const n = editor.nodes
-    editor.set(n.doc(n.paragraph("<a>")))
+    const nodes = editor.nodes
+    editor.set(nodes.doc(nodes.paragraph("<a>")))
     typeText(editor.view, "## Hi")
     expect(editor.nodes.heading.isActive({ level: 2 })).toBe(true)
-    editor.set(n.doc(n.paragraph("<a>")))
+    editor.set(nodes.doc(nodes.paragraph("<a>")))
     typeText(editor.view, "- item")
     expect(editor.getDocJSON()).toMatchObject({ content: [{ type: "list", attrs: { kind: "bullet" } }] })
   })
@@ -167,8 +167,8 @@ describe("ProseKit", () => {
 
   it("adds and removes extensions at run time", () => {
     const editor = basic()
-    const n = editor.nodes
-    editor.set(n.doc(n.paragraph("a<a>")))
+    const nodes = editor.nodes
+    editor.set(nodes.doc(nodes.paragraph("a<a>")))
     const dispose = editor.use(
       defineKeymap({ "Mod-j": (state, dispatch) => (dispatch?.(state.tr.insertText("J")), true) })
     )

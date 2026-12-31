@@ -19,7 +19,7 @@
  *
  * @since 0.9.0
  */
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import {
   type DisallowedUrl as ModelDisallowedUrl,
   type DocumentUrlPolicy,
@@ -116,8 +116,8 @@ export const isAllowed: (policy: UrlPolicy, url: string, kind?: "link" | "image"
  * @since 0.9.0
  * @category schemas
  */
-export const Url = (policy: UrlPolicy, kind: "link" | "image" = "link"): S.String =>
-  S.String.check(S.makeFilter((url) => isUrlAllowed(policy, url, kind) || `Disallowed ${kind} URL`))
+export const Url = (policy: UrlPolicy, kind: "link" | "image" = "link"): Schema.String =>
+  Schema.String.check(Schema.makeFilter((url) => isUrlAllowed(policy, url, kind) || `Disallowed ${kind} URL`))
 
 /**
  * The first URL in a node that a policy refuses.

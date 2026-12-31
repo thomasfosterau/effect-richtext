@@ -100,7 +100,7 @@ export function selectionFromDOM(view: AnyView, origin?: string): Option.Option<
     if (win && domSel instanceof win.Selection && domSel.rangeCount > 1) {
       let min = head,
         max = head
-      Array.from({ length: domSel.rangeCount }, (_, i) => domSel.getRangeAt(i)).forEach((range) => {
+      Array.from({ length: domSel.rangeCount }, (_, index) => domSel.getRangeAt(index)).forEach((range) => {
         min = Math.min(min, view.docView.posFromDOM(range.startContainer, range.startOffset, 1))
         max = Math.max(max, view.docView.posFromDOM(range.endContainer, range.endOffset, -1))
       })
@@ -299,12 +299,14 @@ export function selectionBetween(
   $head: ResolvedPos<any>,
   bias?: number
 ): Selection<any> {
-  const custom = view.someProp("createSelectionBetween", (f) => Option.getOrUndefined(f(view, $anchor, $head)))
+  const custom = view.someProp("createSelectionBetween", (transform) =>
+    Option.getOrUndefined(transform(view, $anchor, $head))
+  )
   let selection = Option.getOrElse(Option.flatMap(custom, Option.fromUndefinedOr), () =>
     TextSelection.between($anchor, $head, bias)
   )
-  view.someProp("adjustSelectionFromDOM", (f) => {
-    selection = f(view, selection)
+  view.someProp("adjustSelectionFromDOM", (transform) => {
+    selection = transform(view, selection)
   })
   return selection
 }

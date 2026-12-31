@@ -128,13 +128,13 @@ describe("EditorView.endOfTextblock", () => {
   })
 
   it("works after a widget", () => {
-    const d = doc(p("fo<a>o")),
-      w = document.createElement("span")
-    w.textContent = "!"
+    const docResult = doc(p("fo<a>o")),
+      element = document.createElement("span")
+    element.textContent = "!"
     const view = tempEditor({
-      doc: d,
+      doc: docResult,
       decorations() {
-        return DecorationSet.create(d, [Decoration.widget(3, w)])
+        return DecorationSet.create(docResult, [Decoration.widget(3, element)])
       }
     })
     ist(!view.endOfTextblock("backward"))

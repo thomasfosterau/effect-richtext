@@ -31,19 +31,19 @@ const marks = {
 const schema = new Schema({ nodes, marks })
 
 // SAFETY: the tests call each builder as the node or mark builder it is.
-const { doc, p, a } = builders(schema) as any
+const { doc, p: part, a: value } = builders(schema) as any
 
 describe("Multiple marks", () => {
   it("deduplicates identical marks", () => {
-    const actual = doc(p(a({ href: "/foo" }, a({ href: "/foo" }, "click <p>here"))))
-    const expected = doc(p(a({ href: "/foo" }, "click here")))
+    const actual = doc(part(value({ href: "/foo" }, value({ href: "/foo" }, "click <p>here"))))
+    const expected = doc(part(value({ href: "/foo" }, "click here")))
 
     ist(actual, expected, eq)
     ist(actual.nodeAt(actual.tag.p).marks.length, 1)
   })
 
   it("marks of same type but different attributes are distinct", () => {
-    const actual = doc(p(a({ href: "/foo" }, a({ href: "/bar" }, "click <p>here"))))
+    const actual = doc(part(value({ href: "/foo" }, value({ href: "/bar" }, "click <p>here"))))
 
     ist(actual.nodeAt(actual.tag.p).marks.length, 2)
   })

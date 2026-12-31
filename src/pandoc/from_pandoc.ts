@@ -1,10 +1,10 @@
 import type { Attributes, Block, Document, Inline, Table, TableCell } from "@thomasfosterau/effect-document/schema"
 import { inlinesToText, Str } from "@thomasfosterau/effect-document/schema"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as HashMap from "effect/HashMap"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import type { Walk } from "../internal/tree.ts"
 import { parseTexLenient } from "../maths/tex.ts"
 import { type AnySchema, type Attrs, Mark, type Node, type NodeType, Role } from "../Model.ts"
@@ -74,7 +74,7 @@ const blocksInside = ({ content }: WithContent<Block>, state: State): Nodes =>
 
 // Of an element's attributes only the id has a place, on types with one, and only in the form that `/BlockId` takes.
 const idAttrs = (attr: Option.Option<Attributes>): Attrs =>
-  Rec.getSomes({
+  Record.getSomes({
     id: Option.flatMap(attr, ({ id }) => id).pipe(Option.filter((id) => /^[A-Za-z0-9_-]+$/.test(id)))
   })
 
@@ -82,7 +82,7 @@ const idAttrs = (attr: Option.Option<Attributes>): Attrs =>
 const paragraphs = (content: Nodes, state: State): Nodes => {
   const paragraph = (nodes: Nodes) => withRole(state, Role.paragraph, {}, () => nodes)
   if (content.every((node) => node.isInline)) return paragraph(content)
-  return runs(content, (a, b) => a.isInline && b.isInline).flatMap((nodes) => {
+  return runs(content, (left, right) => left.isInline && right.isInline).flatMap((nodes) => {
     if (!nodes.every((node) => node.isInline)) return nodes
     return nodes.every((node) => node.isText && node.textContent.trim() === "") ? [] : paragraph(nodes)
   })
@@ -110,11 +110,11 @@ const taskOf = (
   item: ReadonlyArray<Block>
 ): Option.Option<{ readonly isChecked: boolean; readonly content: ReadonlyArray<Inline> }> =>
   Option.gen(function* () {
-    const { content } = yield* Option.filter(Arr.head(item), isParagraph)
-    const box = yield* Option.filter(Arr.head(content), (inline) => Predicate.isTagged(inline, "Str"))
+    const { content } = yield* Option.filter(Array.head(item), isParagraph)
+    const box = yield* Option.filter(Array.head(content), (inline) => Predicate.isTagged(inline, "Str"))
     const isChecked = yield* HashMap.get(checkboxes, box.text)
     const rest = content.slice(1)
-    const isSpaced = Option.match(Arr.head(rest), {
+    const isSpaced = Option.match(Array.head(rest), {
       onNone: () => true,
       onSome: (next) => Predicate.isTagged(next, "Space") || Predicate.isTagged(next, "SoftBreak")
     })
@@ -123,7 +123,7 @@ const taskOf = (
 
 const readItem = (item: ReadonlyArray<Block>, state: State): Nodes =>
   Option.match(
-    Option.filter(taskOf(item), () => Arr.isReadonlyArrayNonEmpty(Role.typesOf(state.schema, Role.taskItem).nodes)),
+    Option.filter(taskOf(item), () => Array.isReadonlyArrayNonEmpty(Role.typesOf(state.schema, Role.taskItem).nodes)),
     {
       onNone: () => withRole(state, Role.listItem, {}, () => state.blocks(item)),
       onSome: ({ content, isChecked }) =>
@@ -143,7 +143,7 @@ const isTight = (items: ReadonlyArray<ReadonlyArray<Block>>): boolean =>
 const spanOf = (span: Option.Option<number>): number => Option.getOrElse(span, () => 1)
 
 const isHeader = (cell: TableCell): boolean =>
-  Option.exists(cell.attr, ({ classes }) => Option.exists(classes, Arr.contains(headerClass)))
+  Option.exists(cell.attr, ({ classes }) => Option.exists(classes, Array.contains(headerClass)))
 
 /**
  * The class of a header cell outside a table's head, which Pandoc has no other place for.
@@ -156,7 +156,7 @@ const readTable = (table: Table, state: State): Nodes => {
   // The columns' alignment, for the cells that have none of their own.
   const aligns = shared(
     table.colSpecs.flatMap(({ align }, column) =>
-      Arr.fromOption(Option.map(Option.flatMap(align, alignment), (value) => [column, value] as const))
+      Array.fromOption(Option.map(Option.flatMap(align, alignment), (value) => [column, value] as const))
     )
   )
   const readRows = (key: "body" | "foot" | "head"): Nodes => {
@@ -168,9 +168,9 @@ const readTable = (table: Table, state: State): Nodes => {
         rowspan: Math.min(spanOf(rowSpan), rows.length - index)
       }))
     )
-    return Arr.zip(Arr.zip(rows, spans), placeCells(spans)).flatMap(([[{ cells }, rowSpans], { starts }], row) =>
+    return Array.zip(Array.zip(rows, spans), placeCells(spans)).flatMap(([[{ cells }, rowSpans], { starts }], row) =>
       withRole(state, Role.tableRow, {}, () =>
-        Arr.zip(Arr.zip(cells, rowSpans), starts).flatMap(([[cell, span], column], index) =>
+        Array.zip(Array.zip(cells, rowSpans), starts).flatMap(([[cell, span], column], index) =>
           state.at([key, row, "cells", index], () => {
             const align = Option.orElse(Option.flatMap(cell.align, alignment), () => HashMap.get(aligns, column))
             return withRole(
@@ -178,7 +178,7 @@ const readTable = (table: Table, state: State): Nodes => {
               key === "head" || isHeader(cell) ? Role.tableHeader : Role.tableCell,
               { ...span, colwidth: Option.none() },
               (type) => state.at(["content"], () => contentFor(type, cell.content, state)),
-              Rec.getSomes({ align })
+              Record.getSomes({ align })
             )
           })
         )
@@ -194,7 +194,7 @@ const readTable = (table: Table, state: State): Nodes => {
 }
 
 const readMaths = (name: string, tex: string, state: State): Nodes =>
-  Option.match(Rec.get<string, NodeType<any, any>>(state.schema.nodes, name), {
+  Option.match(Record.get<string, NodeType<any, any>>(state.schema.nodes, name), {
     onNone: () => state.fail(`The schema has no node type named ${name}`),
     onSome: (type) => state.node(type, { math: parseTexLenient(tex) })
   })
@@ -239,11 +239,11 @@ const defaults: Handlers = {
     ),
   CodeBlock: ({ attr, language, text }, state) => {
     const meta = Option.flatMap(attr, ({ data }) => data).pipe(
-      Option.flatMap(Rec.get(metaKey)),
+      Option.flatMap(Record.get(metaKey)),
       Option.filter(Predicate.isString)
     )
     return withRole(state, Role.codeBlock, { language }, () => state.text(text), {
-      params: Arr.getSomes([language, meta]).join(" "),
+      params: Array.getSomes([language, meta]).join(" "),
       ...idAttrs(attr)
     })
   },
@@ -292,7 +292,7 @@ export const fromPandoc = <Sc extends AnySchema>(
   overrides: FromPandocHandlers<Sc>,
   walk: Walk
 ): Node<Sc> => {
-  const handlers: Rec.ReadonlyRecord<string, any> = { ...defaults, ...overrides }
+  const handlers: Record.ReadonlyRecord<string, any> = { ...defaults, ...overrides }
   const notes: Array<ReadonlyArray<Block>> = []
   const makeState = (marks: ReadonlyArray<Mark<any, any>>): FromPandocState<Sc> & State => {
     const state: FromPandocState<Sc> & State = {
@@ -309,7 +309,7 @@ export const fromPandoc = <Sc extends AnySchema>(
           onSome: (node) => [node]
         }),
       text: (value) => (value === "" ? [] : [schema.textUnsafe(value, marks)]),
-      at: (path, f) => walk.at(path, f),
+      at: (path, transform) => walk.at(path, transform),
       fail: (message) => walk.fail(message),
       addNote: (content) => String(notes.push(content))
     }
@@ -317,7 +317,7 @@ export const fromPandoc = <Sc extends AnySchema>(
   }
   const blockState = makeState(Mark.none)
   const read = (node: Block | Inline, state: State): Nodes =>
-    Option.match(Rec.get(handlers, node._tag), {
+    Option.match(Record.get(handlers, node._tag), {
       onNone: () => walk.fail(`There is no handler for ${node._tag} nodes`),
       onSome: (handler) => handler(node, state)
     })

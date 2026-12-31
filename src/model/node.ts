@@ -33,7 +33,7 @@ import type {
 
 const emptyAttrs: Attrs = Object.create(null)
 
-const isPositionError = (u: unknown): u is PositionError => u instanceof PositionError
+const isPositionError = (input: unknown): input is PositionError => input instanceof PositionError
 
 /**
  * The JSON representation of a node.
@@ -176,9 +176,9 @@ export class Node<Sc extends AnySchema = AnySchema, out N extends NodeNames<Sc> 
     return this.content.maybeChild(index)
   }
 
-  /** Call `f` for every child node, passing the node, its offset into this parent node, and its index. */
-  forEach(f: (node: Node<Sc, ChildNames<Sc, N>>, offset: number, index: number) => void): void {
-    this.content.forEach(f)
+  /** Call `transform` for every child node, passing the node, its offset into this parent node, and its index. */
+  forEach(transform: (node: Node<Sc, ChildNames<Sc, N>>, offset: number, index: number) => void): void {
+    this.content.forEach(transform)
   }
 
   /**
@@ -192,13 +192,13 @@ export class Node<Sc extends AnySchema = AnySchema, out N extends NodeNames<Sc> 
    * parameter can be used to specify a starting position to count
    * from.
    */
-  nodesBetween(from: number, to: number, f: NodeVisitor<Sc>, startPos = 0): void {
-    this.content.nodesBetween(from, to, f, startPos, this)
+  nodesBetween(from: number, to: number, nodeVisitor: NodeVisitor<Sc>, startPos = 0): void {
+    this.content.nodesBetween(from, to, nodeVisitor, startPos, this)
   }
 
   /** Call the given callback for every descendant node. Doesn't descend into a node when the callback returns `false`. */
-  descendants(f: NodeVisitor<Sc>): void {
-    this.nodesBetween(0, this.content.size, f)
+  descendants(nodeVisitor: NodeVisitor<Sc>): void {
+    this.nodesBetween(0, this.content.size, nodeVisitor)
   }
 
   /** Concatenates all the text nodes found in this node and its children. */
@@ -435,7 +435,7 @@ export class Node<Sc extends AnySchema = AnySchema, out N extends NodeNames<Sc> 
   contentMatchAt(index: number): Effect.Effect<ContentMatch, ContentError> {
     return attempt(
       () => this.contentMatchAtUnsafe(index),
-      (u): u is ContentError => u instanceof ContentError
+      (input): input is ContentError => input instanceof ContentError
     )
   }
 
@@ -464,7 +464,9 @@ export class Node<Sc extends AnySchema = AnySchema, out N extends NodeNames<Sc> 
     const one = this.contentMatchAtUnsafe(from).matchFragment(replacement, start, end)
     const two = Option.isSome(one) ? one.value.matchFragment(this.content, to) : one
     if (Option.isNone(two) || !two.value.validEnd) return false
-    return replacement.content.every((node, i) => i < start || i >= end || this.type.allowsMarks(node.marks))
+    return replacement.content.every(
+      (node, index) => index < start || index >= end || this.type.allowsMarks(node.marks)
+    )
   }
 
   /**
@@ -508,7 +510,7 @@ export class Node<Sc extends AnySchema = AnySchema, out N extends NodeNames<Sc> 
     }, Mark.none)
     if (!Mark.sameSet(copy, this.marks)) {
       throw new ContentError({
-        message: `Invalid collection of marks for node ${this.type.name}: ${this.marks.map((m) => m.type.name).join(",")}`
+        message: `Invalid collection of marks for node ${this.type.name}: ${this.marks.map((mark) => mark.type.name).join(",")}`
       })
     }
     this.content.forEach((node) => node.checkUnsafe())
@@ -518,8 +520,8 @@ export class Node<Sc extends AnySchema = AnySchema, out N extends NodeNames<Sc> 
   toJSON(): NodeJSON {
     const obj: Types.Mutable<NodeJSON> = { type: this.type.name }
     writeAttrsJSON(obj, this.type, this.attrs)
-    if (this.content.size) obj.content = this.content.content.map((n) => n.toJSON())
-    if (this.marks.length) obj.marks = this.marks.map((n) => n.toJSON())
+    if (this.content.size) obj.content = this.content.content.map((node) => node.toJSON())
+    if (this.marks.length) obj.marks = this.marks.map((mark) => mark.toJSON())
     return obj
   }
 }

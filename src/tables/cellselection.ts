@@ -61,7 +61,7 @@ export class CellSelection<Sc extends AnySchema = AnySchema> extends Selection<S
     const doc = $anchorCell.node(0)
     const headPos = $headCell.pos - tableStart
     // The head cell is the first range, so that it is the primary one.
-    const cells = [headPos, ...map.cellsInRect(rect).filter((p) => p !== headPos)]
+    const cells = [headPos, ...map.cellsInRect(rect).filter((position) => position !== headPos)]
     const ranges = cells.map((pos) => {
       const from = tableStart + pos + 1
       return new SelectionRange(doc.resolveUnsafe(from), doc.resolveUnsafe(from + cellAt(table, pos).content.size))
@@ -131,9 +131,9 @@ export class CellSelection<Sc extends AnySchema = AnySchema> extends Selection<S
   // fallow-ignore-next-line code-duplication
   override replace(tr: Transaction<Sc>, content: Slice<Sc> = Slice.empty): void {
     const mapFrom = tr.steps.length
-    this.ranges.forEach(({ $from, $to }, i) => {
+    this.ranges.forEach(({ $from, $to }, index) => {
       const mapping = tr.mapping.slice(mapFrom)
-      tr.replaceUnsafe(mapping.map($from.pos), mapping.map($to.pos), i ? Slice.empty : content)
+      tr.replaceUnsafe(mapping.map($from.pos), mapping.map($to.pos), index ? Slice.empty : content)
     })
     const sel = Selection.findFrom(tr.doc.resolveUnsafe(tr.mapping.slice(mapFrom).map(this.to)), -1)
     if (Option.isSome(sel)) tr.setSelectionUnsafe(sel.value)
@@ -143,13 +143,13 @@ export class CellSelection<Sc extends AnySchema = AnySchema> extends Selection<S
     this.replace(tr, new Slice(Fragment.from(node), 0, 0))
   }
 
-  /** Call `f` with each selected cell and the position before it. */
-  forEachCell(f: (node: Node<Sc>, pos: number) => void): void {
+  /** Call `transform` with each selected cell and the position before it. */
+  forEachCell(transform: (node: Node<Sc>, pos: number) => void): void {
     const table = this.$anchorCell.node(-1)
     const map = TableMap.get(table)
     const tableStart = this.$anchorCell.start(-1)
     const cells = map.cellsInRect(map.rectBetween(this.$anchorCell.pos - tableStart, this.$headCell.pos - tableStart))
-    cells.forEach((pos) => f(cellAt(table, pos), tableStart + pos))
+    cells.forEach((pos) => transform(cellAt(table, pos), tableStart + pos))
   }
 
   /** Whether the selection goes from the top to the bottom of the table. */
@@ -321,14 +321,15 @@ function isCellBoundarySelection({ $from, $to }: TextSelection<any>): boolean {
   let beforeTo = $to.pos
   let depth = $from.depth
   for (; depth >= 0; depth--, afterFrom++) if ($from.afterUnsafe(depth + 1) < $from.end(depth)) break
-  for (let d = $to.depth; d >= 0; d--, beforeTo--) if ($to.beforeUnsafe(d + 1) > $to.start(d)) break
+  for (let delta = $to.depth; delta >= 0; delta--, beforeTo--) if ($to.beforeUnsafe(delta + 1) > $to.start(delta)) break
   return (
     afterFrom === beforeTo && Option.exists(roleOf($from.node(depth)), (role) => role === "row" || role === "table")
   )
 }
 
 const cellAbove = ($pos: ResolvedPos<any>): Option.Option<Node<any>> => {
-  for (let i = $pos.depth; i > 0; i--) if (isCellNode($pos.node(i))) return Option.some($pos.node(i))
+  for (let index = $pos.depth; index > 0; index--)
+    if (isCellNode($pos.node(index))) return Option.some($pos.node(index))
   return Option.none()
 }
 
@@ -384,8 +385,8 @@ export const normalizeSelection = (
   tr: Option.Option<Transaction<any>>,
   allowTableNodeSelection: boolean
 ): Option.Option<Transaction<any>> => {
-  const sel = Option.match(tr, { onNone: () => state.selection, onSome: (t) => t.selection })
-  const doc = Option.match(tr, { onNone: () => state.doc, onSome: (t) => t.doc })
+  const sel = Option.match(tr, { onNone: () => state.selection, onSome: (transaction) => transaction.selection })
+  const doc = Option.match(tr, { onNone: () => state.doc, onSome: (transaction) => transaction.doc })
   return Option.match(normalized(sel, doc, allowTableNodeSelection), {
     onNone: () => tr,
     onSome: (selection) => Option.some(Option.getOrElse(tr, () => state.tr).setSelectionUnsafe(selection))

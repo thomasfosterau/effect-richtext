@@ -1,8 +1,8 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import * as Stream from "effect/Stream"
 import * as SubscriptionRef from "effect/SubscriptionRef"
 import type { AnySchema, Node } from "../Model.ts"
@@ -17,12 +17,12 @@ import { ClientId } from "./collab.ts"
  * @since 0.11.0
  * @category errors
  */
-export class VersionConflict extends S.TaggedError<VersionConflict, { readonly brand: unique symbol }>()(
+export class VersionConflict extends Schema.TaggedError<VersionConflict, { readonly brand: unique symbol }>()(
   "VersionConflict",
   {
-    message: S.String,
+    message: Schema.String,
     /** The authority's version. */
-    version: S.Int
+    version: Schema.Int
   }
 ) {}
 
@@ -33,12 +33,17 @@ export class VersionConflict extends S.TaggedError<VersionConflict, { readonly b
  * @since 0.11.0
  * @category errors
  */
-export class InvalidSteps extends S.TaggedError<InvalidSteps, { readonly brand: unique symbol }>()("InvalidSteps", {
-  message: S.String
-}) {}
+export class InvalidSteps extends Schema.TaggedError<InvalidSteps, { readonly brand: unique symbol }>()(
+  "InvalidSteps",
+  {
+    message: Schema.String
+  }
+) {}
 
 // Plain JSON, so that messages can be encoded for any transport.
-const StepJSONSchema = S.StructWithRest(S.Struct({ stepType: S.String }), [S.Record(S.String, S.Unknown)])
+const StepJSONSchema = Schema.StructWithRest(Schema.Struct({ stepType: Schema.String }), [
+  Schema.Record(Schema.String, Schema.Unknown)
+])
 
 /**
  * Accepted steps, in order, with the id of the client that made each.
@@ -46,9 +51,9 @@ const StepJSONSchema = S.StructWithRest(S.Struct({ stepType: S.String }), [S.Rec
  * @since 0.11.0
  * @category models
  */
-export const Changes = S.Struct({
-  steps: S.Array(StepJSONSchema),
-  clientIDs: S.Array(ClientId)
+export const Changes = Schema.Struct({
+  steps: Schema.Array(StepJSONSchema),
+  clientIDs: Schema.Array(ClientId)
 })
 
 /**
@@ -66,11 +71,11 @@ export type Changes = typeof Changes.Type
  * @since 0.11.0
  * @category schemas
  */
-export const CollabMessage = S.Union([
-  S.TaggedStruct("Submit", { version: S.Int, steps: S.Array(StepJSONSchema), clientID: ClientId }),
-  S.TaggedStruct("Subscribe", { version: S.Int }),
-  S.TaggedStruct("Submitted", {}),
-  S.TaggedStruct("Changes", Changes.fields),
+export const CollabMessage = Schema.Union([
+  Schema.TaggedStruct("Submit", { version: Schema.Int, steps: Schema.Array(StepJSONSchema), clientID: ClientId }),
+  Schema.TaggedStruct("Subscribe", { version: Schema.Int }),
+  Schema.TaggedStruct("Submitted", {}),
+  Schema.TaggedStruct("Changes", Changes.fields),
   VersionConflict,
   InvalidSteps
 ])
@@ -135,7 +140,7 @@ const invalid = (error: { readonly message: string }) => new InvalidSteps({ mess
 export const makeMemory = Effect.fn("CollabAuthority.makeMemory")(function* (
   doc: Node<any>
 ): Effect.fn.Return<Authority> {
-  const decode = S.decodeUnknownEffect(S.Array(StepFromJSON<AnySchema>(doc.type.schema)))
+  const decode = Schema.decodeUnknownEffect(Schema.Array(StepFromJSON<AnySchema>(doc.type.schema)))
   // Only appended to, so readers slice it up to a version they have seen.
   const log: Array<Entry> = []
   const accepted = yield* SubscriptionRef.make<Accepted>({ doc, version: 0 })
@@ -151,7 +156,8 @@ export const makeMemory = Effect.fn("CollabAuthority.makeMemory")(function* (
           Effect.mapError(invalid)
         )
         yield* Effect.mapError(transform.doc.check(), invalid)
-        log.push(...Arr.map(steps, (step) => ({ step, clientID })))
+
+        log.push(...Array.map(steps, (step) => ({ step, clientID })))
         return { doc: transform.doc, version: log.length }
       })
     )
@@ -167,12 +173,12 @@ export const makeMemory = Effect.fn("CollabAuthority.makeMemory")(function* (
                 () => version,
                 (seen, next) => {
                   const entries = log.slice(seen, next.version)
-                  return [Math.max(seen, next.version), Arr.isReadonlyArrayEmpty(entries) ? [] : [entries]] as const
+                  return [Math.max(seen, next.version), Array.isReadonlyArrayEmpty(entries) ? [] : [entries]] as const
                 }
               ),
               Stream.map((entries) => ({
-                steps: Arr.map(entries, (entry) => entry.step),
-                clientIDs: Arr.map(entries, (entry) => entry.clientID)
+                steps: Array.map(entries, (entry) => entry.step),
+                clientIDs: Array.map(entries, (entry) => entry.clientID)
               }))
             )
       )

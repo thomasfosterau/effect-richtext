@@ -44,18 +44,19 @@ const keyDown = (view: EditorView<any, any, any>, key: string, keyCode: number) 
 
 const startDoc = () => doc(p("foo<a>"))
 
-/** What `f` throws, if anything. */
-const thrownBy = (f: () => void): Option.Option<unknown> => Result.getFailure(Result.try(f))
+/** What `transform` throws, if anything. */
+const thrownBy = (transform: () => void): Option.Option<unknown> => Result.getFailure(Result.try(transform))
 
 describe("EditorView (Effect API)", () => {
   it.effect("destroys the view when its scope closes", () =>
     Effect.gen(function* () {
-      const d = startDoc()
-      const state = EditorState.createUnsafe({ doc: d, selection: selFor(d) })
+      const taggedNode = startDoc()
+      const state = EditorState.createUnsafe({ doc: taggedNode, selection: selFor(taggedNode) })
       const place = workspace()
       const view = yield* Effect.scoped(
         Effect.gen(function* () {
           const view = yield* EditorView.make(place, { state })
+
           ist(!view.isDestroyed)
           ist(view.dom.parentNode, place)
           return view
@@ -68,8 +69,12 @@ describe("EditorView (Effect API)", () => {
 
   it.effect("runs plugins requiring services with the captured context", () =>
     Effect.gen(function* () {
-      const d = startDoc()
-      const state = yield* EditorState.create({ doc: d, selection: selFor(d), plugins: [stepCountPlugin] })
+      const taggedNode = startDoc()
+      const state = yield* EditorState.create({
+        doc: taggedNode,
+        selection: selFor(taggedNode),
+        plugins: [stepCountPlugin]
+      })
       const view = yield* EditorView.make(workspace(), { state })
       // Typed dispatch: runs with the captured context, requires nothing.
       yield* view.dispatch(view.state.tr.insertTextUnsafe("a"))
@@ -86,8 +91,8 @@ describe("EditorView (Effect API)", () => {
 
   it.effect("runs Effect-returning handleKeyDown props", () =>
     Effect.gen(function* () {
-      const d = startDoc()
-      const state = EditorState.createUnsafe({ doc: d, selection: selFor(d) })
+      const taggedNode = startDoc()
+      const state = EditorState.createUnsafe({ doc: taggedNode, selection: selFor(taggedNode) })
       const seen: Array<string> = []
       const view = yield* EditorView.make<AnySchema, Counter>(workspace(), {
         state,
@@ -97,6 +102,7 @@ describe("EditorView (Effect API)", () => {
             seen.push(event.key + counter.step)
             if (event.key !== "x") return false
             yield* view.dispatch(view.state.tr.insertTextUnsafe("x"))
+
             return true
           })
       })
@@ -111,8 +117,8 @@ describe("EditorView (Effect API)", () => {
 
   it.live("treats asynchronous handler effects as handled and lets them finish", () =>
     Effect.gen(function* () {
-      const d = startDoc()
-      const state = EditorState.createUnsafe({ doc: d, selection: selFor(d) })
+      const taggedNode = startDoc()
+      const state = EditorState.createUnsafe({ doc: taggedNode, selection: selFor(taggedNode) })
       const done = yield* Deferred.make<void>()
       const view = yield* EditorView.make(workspace(), {
         state,
@@ -121,6 +127,7 @@ describe("EditorView (Effect API)", () => {
             yield* Effect.sleep("5 millis")
             yield* view.dispatch(view.state.tr.insertTextUnsafe("!"))
             yield* Deferred.succeed(done, undefined)
+
             return true
           })
       })
@@ -134,8 +141,8 @@ describe("EditorView (Effect API)", () => {
 
   it.live("interrupts background handler effects when the view is destroyed", () =>
     Effect.gen(function* () {
-      const d = startDoc()
-      const state = EditorState.createUnsafe({ doc: d, selection: selFor(d) })
+      const taggedNode = startDoc()
+      const state = EditorState.createUnsafe({ doc: taggedNode, selection: selFor(taggedNode) })
       const started = yield* Deferred.make<void>()
       const interrupted = yield* Deferred.make<void>()
       const errors: Array<unknown> = []
@@ -159,12 +166,12 @@ describe("EditorView (Effect API)", () => {
 
   it.effect("reports failing handlers and dispatches to onError", () =>
     Effect.gen(function* () {
-      const d = startDoc()
+      const taggedNode = startDoc()
       const failing = new Plugin({
         filterTransaction: (tr: Transaction) =>
           Option.isSome(tr.getMeta("boom")) ? Effect.fail(new Boom({ reason: "filter" })) : true
       })
-      const state = EditorState.createUnsafe({ doc: d, selection: selFor(d), plugins: [failing] })
+      const state = EditorState.createUnsafe({ doc: taggedNode, selection: selFor(taggedNode), plugins: [failing] })
       const errors: Array<unknown> = []
       const view = yield* EditorView.make(workspace(), {
         state,
@@ -193,8 +200,12 @@ describe("EditorView (Effect API)", () => {
 
   it.effect("works with keymap plugins and commands", () =>
     Effect.gen(function* () {
-      const d = doc(p("foo<a>bar"))
-      const state = EditorState.createUnsafe({ doc: d, selection: selFor(d), plugins: [keymap(baseKeymap)] })
+      const taggedNode = doc(p("foo<a>bar"))
+      const state = EditorState.createUnsafe({
+        doc: taggedNode,
+        selection: selFor(taggedNode),
+        plugins: [keymap(baseKeymap)]
+      })
       const view = yield* EditorView.make(workspace(), { state })
       const event = keyDown(view, "Enter", 13)
       ist(event.defaultPrevented)
@@ -204,8 +215,8 @@ describe("EditorView (Effect API)", () => {
 
   it.effect("runs the history plugin's beforeinput handler", () =>
     Effect.gen(function* () {
-      const d = startDoc()
-      const state = EditorState.createUnsafe({ doc: d, selection: selFor(d), plugins: [history()] })
+      const taggedNode = startDoc()
+      const state = EditorState.createUnsafe({ doc: taggedNode, selection: selFor(taggedNode), plugins: [history()] })
       const view = yield* EditorView.make(workspace(), { state })
       yield* view.dispatch(view.state.tr.insertTextUnsafe("!"))
       ist(view.state.doc, doc(p("foo!")), eq)
@@ -218,10 +229,12 @@ describe("EditorView (Effect API)", () => {
 
   it.effect("supports makeUnsafe with an explicit context", () =>
     Effect.gen(function* () {
-      const d = startDoc()
-      const state = yield* EditorState.create({ doc: d, selection: selFor(d), plugins: [stepCountPlugin] }).pipe(
-        Effect.provideService(Counter, { step: 3 })
-      )
+      const taggedNode = startDoc()
+      const state = yield* EditorState.create({
+        doc: taggedNode,
+        selection: selFor(taggedNode),
+        plugins: [stepCountPlugin]
+      }).pipe(Effect.provideService(Counter, { step: 3 }))
       const view = EditorView.makeUnsafe(workspace(), { state }, Context.make(Counter, { step: 3 }))
       yield* Effect.sync(() => {
         view.dispatchUnsafe(view.state.tr.insertTextUnsafe("a"))
@@ -231,12 +244,12 @@ describe("EditorView (Effect API)", () => {
   )
 
   it("rejects direct plugins with state", () => {
-    const d = startDoc()
-    const state = EditorState.createUnsafe({ doc: d, schema })
+    const taggedNode = startDoc()
+    const state = EditorState.createUnsafe({ doc: taggedNode, schema })
     const thrown = thrownBy(() =>
       EditorView.makeUnsafe(workspace(), {
         state,
-        plugins: [new Plugin({ state: { init: () => 0, apply: (_tr: Transaction, v: number) => v } })]
+        plugins: [new Plugin({ state: { init: () => 0, apply: (_tr: Transaction, value: number) => value } })]
       })
     )
     ist(Predicate.isError(Option.getOrUndefined(thrown)))

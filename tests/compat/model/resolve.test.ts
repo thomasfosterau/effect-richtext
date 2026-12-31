@@ -2,7 +2,7 @@
 // Changes: imports only (ProseMirror packages -> @thomasfosterau/effect-richtext/compat/*, ist ->
 // ../../utils/ist.ts, mocha describe/it -> @effect/vitest; type-only imports
 // marked as such) and dprint formatting.
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Predicate from "effect/Predicate"
 import { describe, it } from "@effect/vitest"
 import { blockquote, doc, em, p } from "@thomasfosterau/effect-richtext/compat/test-builder"
@@ -34,17 +34,17 @@ describe("Node", () => {
         [_doc, 12, _blk.node, null]
       ]
 
-      Arr.range(0, testDoc.content.size).forEach((pos) => {
+      Array.range(0, testDoc.content.size).forEach((pos) => {
         const $pos = testDoc.resolve(pos),
           exp = expected[pos]
         ist($pos.depth, exp.length - 4)
-        Array.from({ length: exp.length - 3 }, (_, i) => i).forEach((i) => {
-          ist($pos.node(i).eq(exp[i].node))
-          ist($pos.start(i), exp[i].start)
-          ist($pos.end(i), exp[i].end)
-          if (i) {
-            ist($pos.before(i), exp[i].start - 1)
-            ist($pos.after(i), exp[i].end + 1)
+        globalThis.Array.from({ length: exp.length - 3 }, (_, index) => index).forEach((index) => {
+          ist($pos.node(index).eq(exp[index].node))
+          ist($pos.start(index), exp[index].start)
+          ist($pos.end(index), exp[index].end)
+          if (index) {
+            ist($pos.before(index), exp[index].start - 1)
+            ist($pos.after(index), exp[index].end + 1)
           }
         })
         ist($pos.parentOffset, exp[exp.length - 3])
@@ -58,8 +58,8 @@ describe("Node", () => {
     })
 
     it("has a working posAtIndex method", () => {
-      const d = doc(blockquote(p("one"), blockquote(p("two ", em("three")), p("four"))))
-      const pThree = d.resolve(12) // Start of em("three")
+      const docResult = doc(blockquote(p("one"), blockquote(p("two ", em("three")), p("four"))))
+      const pThree = docResult.resolve(12) // Start of em("three")
       ist(pThree.posAtIndex(0), 8)
       ist(pThree.posAtIndex(1), 12)
       ist(pThree.posAtIndex(2), 17)

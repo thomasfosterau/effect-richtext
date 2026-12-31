@@ -100,7 +100,7 @@ class HiddenCursor extends Selection {
     const bookmark: SelectionBookmark = {
       map: (mapping) => ({
         ...bookmark,
-        map: (m) => bookmark.map(m),
+        map: (mappable) => bookmark.map(mappable),
         resolve: (doc) => new HiddenCursor(doc.resolve(mapping.map(pos)))
       }),
       resolve: (doc) => new HiddenCursor(doc.resolve(pos))
@@ -124,20 +124,20 @@ const coreSelectAll: CoreState.Command = (state, dispatch) =>
 
 describe("compat bridge", () => {
   it("preserves identity when wrapping", () => {
-    const d = doc(p("foo"), p("bar"))
-    ist(d.child(0), d.child(0))
-    ist(d.content, d.content)
-    ist(present(d.firstChild).marks, present(d.firstChild).marks)
-    ist(modelFromCore(modelToCore(d)), d)
-    const core = modelToCore(d)
-    ist(modelFromCore(core.childUnsafe(1)), d.child(1))
-    ist(d.resolve(3).parent, d.child(0))
+    const docResult = doc(p("foo"), p("bar"))
+    ist(docResult.child(0), docResult.child(0))
+    ist(docResult.content, docResult.content)
+    ist(present(docResult.firstChild).marks, present(docResult.firstChild).marks)
+    ist(modelFromCore(modelToCore(docResult)), docResult)
+    const core = modelToCore(docResult)
+    ist(modelFromCore(core.childUnsafe(1)), docResult.child(1))
+    ist(docResult.resolve(3).parent, docResult.child(0))
     ist(schema.nodes.paragraph.schema, schema)
   })
 
   it("mixes with the Effect API", () => {
-    const d = doc(p("foo"))
-    const coreTr = new CoreTransform.Transform(modelToCore(d)).insertUnsafe(1, modelToCore(schema.text("x")))
+    const docResult = doc(p("foo"))
+    const coreTr = new CoreTransform.Transform(modelToCore(docResult)).insertUnsafe(1, modelToCore(schema.text("x")))
     ist(modelFromCore(coreTr.doc), doc(p("xfoo")), eq)
     const coreSchema = modelToCore(schema)
     const fromEffect = Effect.runSync(coreSchema.node("paragraph", undefined, [coreSchema.textUnsafe("hi")]))
@@ -171,26 +171,26 @@ describe("compat bridge", () => {
   })
 
   it("throws ProseMirror's errors", () => {
-    const d = doc(p("foo"))
-    assert.throws(() => d.resolve(100), RangeError)
-    assert.throws(() => d.replace(0, 1, Slice.empty), ReplaceError)
-    assert.throws(() => new Transform(d).step(new CounterStep(100, "x")), TransformError)
+    const docResult = doc(p("foo"))
+    assert.throws(() => docResult.resolve(100), RangeError)
+    assert.throws(() => docResult.replace(0, 1, Slice.empty), ReplaceError)
+    assert.throws(() => new Transform(docResult).step(new CounterStep(100, "x")), TransformError)
     assert.throws(() => new Schema({ nodes: { doc: { content: "foo" }, text: {} } }), SyntaxError)
   })
 
   it("runs custom steps in facade and core transforms", () => {
-    const d = doc(p("foo"), p("bar"))
-    const tr = new Transform(d).step(new CounterStep(5, "baz"))
+    const docResult = doc(p("foo"), p("bar"))
+    const tr = new Transform(docResult).step(new CounterStep(5, "baz"))
     ist(tr.doc, doc(p("foo"), p("baz")), eq)
     ist(tr.steps[0] instanceof CounterStep)
     // The core sees a core step that delegates to the facade.
     const coreStep = transformToCore(tr.steps[0])
     ist(coreStep instanceof CoreTransform.Step)
-    const coreTr = new CoreTransform.Transform(modelToCore(d)).stepUnsafe(coreStep)
+    const coreTr = new CoreTransform.Transform(modelToCore(docResult)).stepUnsafe(coreStep)
     ist(modelFromCore(coreTr.doc), tr.doc, eq)
     // Inversion, mapping and JSON go through the subclass.
-    const inverted = tr.steps[0].invert(d)
-    ist(inverted.apply(tr.doc).doc, d, eq)
+    const inverted = tr.steps[0].invert(docResult)
+    ist(inverted.apply(tr.doc).doc, docResult, eq)
     const json = tr.steps[0].toJSON()
     const back = Step.fromJSON(schema, json)
     ist(instanceOf(CounterStep, back).text, "baz")
@@ -208,20 +208,20 @@ describe("compat bridge", () => {
         return super.map(mapping)
       }
     }
-    const d = doc(p("foo"))
+    const docResult = doc(p("foo"))
     const step = new LoggingStep(1, 2, Slice.empty)
     const core = transformToCore(step)
     ist(core instanceof CoreTransform.ReplaceStep)
     ist(instanceOf(ReplaceStep, step.map(new StepMap([0, 0, 1]))).from, 2)
     getSome(core.map(StepMap.offset(1)))
     ist(mapped, 2)
-    ist(new Transform(d).step(step).doc, doc(p("oo")), eq)
+    ist(new Transform(docResult).step(step).doc, doc(p("oo")), eq)
   })
 
   it("supports custom selection classes", () => {
-    const d = doc(p("foo"), p("bar"))
-    let state = EditorState.create({ doc: d })
-    const sel = new HiddenCursor(d.resolve(2))
+    const docResult = doc(p("foo"), p("bar"))
+    let state = EditorState.create({ doc: docResult })
+    const sel = new HiddenCursor(docResult.resolve(2))
     state = state.apply(state.tr.setSelection(sel))
     ist(state.selection, sel)
     ist(!state.selection.visible)
@@ -238,7 +238,7 @@ describe("compat bridge", () => {
     ist(restored.selection.head, 2)
     // Bookmarks.
     const bookmark = stateToCore(state).selection.getBookmark()
-    ist(stateFromCore(bookmark.resolve(modelToCore(d))) instanceof HiddenCursor)
+    ist(stateFromCore(bookmark.resolve(modelToCore(docResult))) instanceof HiddenCursor)
     // Default implementations from the base class.
     ist(sel.content().size, 0)
   })
@@ -246,11 +246,13 @@ describe("compat bridge", () => {
   it("lets subclasses assign visible on their prototype", () => {
     class Invisible extends TextSelection {}
     Invisible.prototype.visible = false
-    const d = doc(p("foo"))
-    const sel = new Invisible(d.resolve(1))
+    const docResult = doc(p("foo"))
+    const sel = new Invisible(docResult.resolve(1))
     ist(sel.visible, false)
-    ist(TextSelection.create(d, 1).visible, true)
-    const state = EditorState.create({ doc: d }).apply(EditorState.create({ doc: d }).tr.setSelection(sel))
+    ist(TextSelection.create(docResult, 1).visible, true)
+    const state = EditorState.create({ doc: docResult }).apply(
+      EditorState.create({ doc: docResult }).tr.setSelection(sel)
+    )
     ist(stateToCore(state).selection.visible, false)
   })
 

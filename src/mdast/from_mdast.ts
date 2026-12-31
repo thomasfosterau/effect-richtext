@@ -1,8 +1,8 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
-import * as S from "effect/Schema"
+import * as Record from "effect/Record"
+import * as Schema from "effect/Schema"
 import type { Walk } from "../internal/tree.ts"
 import { type AnySchema, type Attrs, Fragment, Mark, type Node, type NodeType, Role } from "../Model.ts"
 import { markWithRole, withRole } from "../model/role_tree.ts"
@@ -126,13 +126,13 @@ const isTight = (list: List): boolean => list.spread !== true && list.children.e
 
 // A cell doesn't say whether it is a header, or how it is aligned: its table does.
 const cellHandler: FromMdastHandler<TableCell> = (cell, state) => {
-  const column = Option.map(Arr.last(state.parents), ({ index }) => index)
-  const table = Arr.get(state.parents, state.parents.length - 2)
+  const column = Option.map(Array.last(state.parents), ({ index }) => index)
+  const table = Array.get(state.parents, state.parents.length - 2)
   const isHeader = Option.exists(table, ({ index }) => index === 0)
   const align = Option.gen(function* () {
     const { node } = yield* table
-    const aligns = Predicate.hasProperty(node, "align") && Array.isArray(node.align) ? node.align : []
-    return yield* Arr.get(aligns, yield* column)
+    const aligns = Predicate.hasProperty(node, "align") && globalThis.Array.isArray(node.align) ? node.align : []
+    return yield* Array.get(aligns, yield* column)
   })
   return withRole(
     state,
@@ -155,7 +155,7 @@ const undefinedReference = (
   return [...state.text(open), ...content, ...state.text(`]${suffix}`)]
 }
 
-type Handlers<Sc extends AnySchema> = Rec.ReadonlyRecord<string, FromMdastHandler<any, Sc>>
+type Handlers<Sc extends AnySchema> = Record.ReadonlyRecord<string, FromMdastHandler<any, Sc>>
 
 type DefaultHandlers = {
   readonly [T in Exclude<Content["type"], "html" | "yaml">]: FromMdastHandler<Extract<Content, { type: T }>>
@@ -179,7 +179,7 @@ const handlers: DefaultHandlers = {
       : withRole(state, Role.listItem, {}, () => state.children(node)),
   code: (node, state) =>
     withRole(state, Role.codeBlock, { language: present(node.lang) }, () => state.text(node.value), {
-      params: Arr.getSomes([present(node.lang), present(node.meta)]).join(" ")
+      params: Array.getSomes([present(node.lang), present(node.meta)]).join(" ")
     }),
   definition: () => [],
   footnoteDefinition: (node, state) =>
@@ -213,10 +213,10 @@ const defaults: Handlers<AnySchema> = handlers
 // Identifiers are matched as Markdown matches labels: without regard to case or runs of whitespace.
 const normalized = (identifier: string): string => identifier.trim().replace(/\s+/g, " ").toLowerCase().toUpperCase()
 
-const isTree = S.is(S.Struct({ type: S.String }))
-const isDefinition = (node: Custom): node is Custom & Definition => S.is(fields.definition)(node)
+const isTree = Schema.is(Schema.Struct({ type: Schema.String }))
+const isDefinition = (node: Custom): node is Custom & Definition => Schema.is(fields.definition)(node)
 const childrenOf = (node: unknown): ReadonlyArray<unknown> =>
-  Predicate.hasProperty(node, "children") && Array.isArray(node.children) ? node.children : []
+  Predicate.hasProperty(node, "children") && globalThis.Array.isArray(node.children) ? node.children : []
 
 const definitionsIn = (node: unknown): ReadonlyArray<Definition> => [
   ...(isTree(node) && node.type === "definition" && isDefinition(node) ? [node] : []),
@@ -235,8 +235,8 @@ export const fromMdast = <Sc extends AnySchema>(
   walk: Walk
 ): Node<Sc> => {
   // The first definition of each identifier counts, wherever it is.
-  const definitions = Rec.fromEntries(
-    Arr.reverse(definitionsIn(root)).map((node) => [normalized(node.identifier), node])
+  const definitions = Record.fromEntries(
+    Array.reverse(definitionsIn(root)).map((node) => [normalized(node.identifier), node])
   )
   const custom: Handlers<Sc> = { ...overrides.custom, ...overrides.nodes }
   const makeState = (marks: ReadonlyArray<Mark<any, any>>, parents: ReadonlyArray<MdastParent>): FromMdastState<Sc> => {
@@ -256,23 +256,23 @@ export const fromMdast = <Sc extends AnySchema>(
           onSome: (node) => [node]
         }),
       text: (value) => (value === "" ? [] : [schema.textUnsafe(value, marks)]),
-      definition: (identifier) => Rec.get(definitions, normalized(identifier)),
+      definition: (identifier) => Record.get(definitions, normalized(identifier)),
       fail: (message) => walk.fail(message)
     }
     return state
   }
   const visit = (node: unknown, state: FromMdastState<Sc>): ReadonlyArray<Node<any, any>> => {
     if (!isTree(node)) return walk.fail("Expected a node with a type")
-    const known = Rec.get<string, S.Top>(fields, node.type)
-    if (Option.exists(known, (check) => !S.is(check)(node))) return walk.fail(`Invalid ${node.type} node`)
-    const handler = Option.orElse(Rec.get(custom, node.type), () => Rec.get(defaults, node.type))
+    const known = Record.get<string, Schema.Top>(fields, node.type)
+    if (Option.exists(known, (check) => !Schema.is(check)(node))) return walk.fail(`Invalid ${node.type} node`)
+    const handler = Option.orElse(Record.get(custom, node.type), () => Record.get(defaults, node.type))
     return Option.match(handler, {
       onNone: () => walk.fail(`There is no handler for ${node.type} nodes`),
       onSome: (read) => read(node, state)
     })
   }
   return walk.at([], () => {
-    if (!S.is(fields.root)(root)) return walk.fail("Invalid root node")
+    if (!Schema.is(fields.root)(root)) return walk.fail("Invalid root node")
     const content = makeState(Mark.none, []).children(root)
     const doc: Node<any> = Option.getOrElse(
       schema.topNodeType.createAndFillOption(undefined, Fragment.fromArray(content)),

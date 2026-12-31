@@ -114,7 +114,7 @@ describe("canSplit", () => {
 
   it("doesn't return true when the split-off content doesn't fit in the given node type", () => {
     const { doc: _doc, ...rest } = schema.spec.nodes
-    const s = DocSchema.makeUnsafe({
+    const docSchema = DocSchema.makeUnsafe({
       nodes: {
         doc: { content: Content.parse("chapter+") },
         title: { content: Content.parse("text*") },
@@ -125,17 +125,21 @@ describe("canSplit", () => {
     })
     ist(
       !canSplit(
-        s.nodeUnsafe(
+        docSchema.nodeUnsafe(
           "doc",
           undefined,
-          s.nodeUnsafe("chapter", undefined, [
-            s.nodeUnsafe("title", undefined, s.textUnsafe("title")),
-            s.nodeUnsafe("scene", undefined, s.nodeUnsafe("para", undefined, s.textUnsafe("scene")))
+          docSchema.nodeUnsafe("chapter", undefined, [
+            docSchema.nodeUnsafe("title", undefined, docSchema.textUnsafe("title")),
+            docSchema.nodeUnsafe(
+              "scene",
+              undefined,
+              docSchema.nodeUnsafe("para", undefined, docSchema.textUnsafe("scene"))
+            )
           ])
         ),
         4,
         1,
-        [Option.some({ type: s.nodes.scene })]
+        [Option.some({ type: docSchema.nodes.scene })]
       )
     )
   })
@@ -143,15 +147,15 @@ describe("canSplit", () => {
 
 function yesInLifttarget(pos: number) {
   return () => {
-    const r = range(pos)
-    ist(Option.isSome(r) && Option.isSome(liftTarget(r.value)))
+    const option = range(pos)
+    ist(Option.isSome(option) && Option.isSome(liftTarget(option.value)))
   }
 }
 
 function noInLifttarget(pos: number) {
   return () => {
-    const r = range(pos)
-    ist(!(Option.isSome(r) && Option.getOrNull(liftTarget(r.value))))
+    const option = range(pos)
+    ist(!(Option.isSome(option) && Option.getOrNull(liftTarget(option.value))))
   }
 }
 
@@ -164,7 +168,7 @@ describe("liftTarget", () => {
   it("can't in a section head", noInLifttarget(86))
 
   it("notices unliftable content after or before", () => {
-    const s = DocSchema.makeUnsafe({
+    const docSchema = DocSchema.makeUnsafe({
       nodes: {
         doc: { content: Content.parse("section+") },
         section: { content: Content.parse("heading? p+") },
@@ -173,12 +177,17 @@ describe("liftTarget", () => {
         text: { inline: true }
       }
     })
-    const p = s.nodeUnsafe("p", undefined, [s.textUnsafe("A")])
-    const d = s.nodeUnsafe("doc", undefined, [
-      s.nodeUnsafe("section", undefined, [s.nodeUnsafe("heading", undefined, [p, p, p]), p])
+    const firstNode = docSchema.nodeUnsafe("p", undefined, [docSchema.textUnsafe("A")])
+    const secondNode = docSchema.nodeUnsafe("doc", undefined, [
+      docSchema.nodeUnsafe("section", undefined, [
+        docSchema.nodeUnsafe("heading", undefined, [firstNode, firstNode, firstNode]),
+        firstNode
+      ])
     ])
-    const block = (a: number, b?: number) =>
-      getSome(d.resolveUnsafe(a).blockRange(b === undefined ? undefined : d.resolveUnsafe(b)))
+    const block = (left: number, right?: number) =>
+      getSome(
+        secondNode.resolveUnsafe(left).blockRange(right === undefined ? undefined : secondNode.resolveUnsafe(right))
+      )
     ist(Option.getOrNull(liftTarget(block(3))), null)
     ist(Option.getOrNull(liftTarget(block(6))), null)
     ist(Option.getOrNull(liftTarget(block(3, 6))), null)
@@ -188,15 +197,21 @@ describe("liftTarget", () => {
 
 function yesInFindwrapping(pos: number, end: number, type: string) {
   return () => {
-    const r = range(pos, end)
-    ist(Option.isSome(r) && Option.isSome(findWrapping(r.value, present(schema.nodes[type], "no node type " + type))))
+    const option = range(pos, end)
+    ist(
+      Option.isSome(option) &&
+        Option.isSome(findWrapping(option.value, present(schema.nodes[type], "no node type " + type)))
+    )
   }
 }
 
 function noInFindwrapping(pos: number, end: number, type: string) {
   return () => {
-    const r = range(pos, end)
-    ist(Option.isNone(r) || Option.isNone(findWrapping(r.value, present(schema.nodes[type], "no node type " + type))))
+    const option = range(pos, end)
+    ist(
+      Option.isNone(option) ||
+        Option.isNone(findWrapping(option.value, present(schema.nodes[type], "no node type " + type)))
+    )
   }
 }
 

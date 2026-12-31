@@ -8,7 +8,7 @@ import { EditorState, TextSelection } from "@thomasfosterau/effect-richtext/Stat
 import { doc, p } from "@thomasfosterau/effect-richtext/TestBuilder"
 import { selFor } from "../state/state.ts"
 
-const stateFor = (d: Node<any>) => EditorState.createUnsafe({ doc: d, selection: selFor(d) })
+const stateFor = (node: Node<any>) => EditorState.createUnsafe({ doc: node, selection: selFor(node) })
 
 // The atoms' streams run on the registry's runtime, so wait in real time.
 const eventually = (check: () => boolean) =>
@@ -41,7 +41,7 @@ describe("Reactive atoms", () => {
       const registry = AtomRegistry.make()
       const size = selectAtom(ref, (state) => state.doc.content.size)
       const seen: Array<number> = []
-      const unsubscribe = registry.subscribe(size, (n) => seen.push(n), { immediate: true })
+      const unsubscribe = registry.subscribe(size, (count) => seen.push(count), { immediate: true })
       // A selection-only change keeps the size.
       const current = ref.state.getUnsafe()
       yield* ref.dispatch(current.tr.setSelectionUnsafe(TextSelection.createUnsafe(current.doc, 1)))

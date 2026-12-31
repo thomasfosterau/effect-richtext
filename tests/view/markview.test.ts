@@ -47,8 +47,8 @@ describe("markViews prop", () => {
         strong() {
           return {
             dom: document.createElement("var"),
-            ignoreMutation: (m) => {
-              mutation = Option.some(m)
+            ignoreMutation: (viewMutationRecord) => {
+              mutation = Option.some(viewMutationRecord)
               return true
             }
           }

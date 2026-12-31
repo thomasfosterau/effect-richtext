@@ -8,7 +8,7 @@
  */
 
 // SAFETY: `content` alternates keys and values, so even indices hold keys.
-const keyAt = (content: ReadonlyArray<unknown>, i: number): string => content[i] as string
+const keyAt = (content: ReadonlyArray<unknown>, index: number): string => content[index] as string
 
 /**
  * A persistent, ordered map from string keys to values.
@@ -24,13 +24,13 @@ export class OrderedMap<T = any> {
   find(key: string): number {
     // Steps over the alternating keys and values, so these stay plain loops.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < this.content.length; i += 2) if (this.content[i] === key) return i
+    for (let index = 0; index < this.content.length; index += 2) if (this.content[index] === key) return index
     return -1
   }
 
-  private valueAt(i: number): T {
+  private valueAt(index: number): T {
     // SAFETY: `content` alternates keys and values, so odd indices hold values.
-    return this.content[i] as T
+    return this.content[index] as T
   }
 
   /** Retrieve the value stored under `key`, or `undefined`. */
@@ -92,9 +92,10 @@ export class OrderedMap<T = any> {
   }
 
   /** Call the given function for each key/value pair in the map, in order. */
-  forEach(f: (key: string, value: T) => void): void {
+  forEach(transform: (key: string, value: T) => void): void {
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < this.content.length; i += 2) f(keyAt(this.content, i), this.valueAt(i + 1))
+    for (let index = 0; index < this.content.length; index += 2)
+      transform(keyAt(this.content, index), this.valueAt(index + 1))
   }
 
   /**
@@ -122,7 +123,7 @@ export class OrderedMap<T = any> {
     // `content` alternates keys and values; remove each key.
     const other = OrderedMap.from(map)
     return other.content.reduce<OrderedMap<T>>(
-      (result, _, i) => (i % 2 === 0 ? result.remove(keyAt(other.content, i)) : result),
+      (result, _, index) => (index % 2 === 0 ? result.remove(keyAt(other.content, index)) : result),
       this
     )
   }

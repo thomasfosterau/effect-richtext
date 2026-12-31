@@ -6,7 +6,7 @@ import { blockquote, doc, em, h2, img, li, p, schema, strong, ul } from "@thomas
 import { selFor } from "../state/state.ts"
 import ist from "../utils/ist.ts"
 
-const stateFor = (d: Node<any>) => EditorState.createUnsafe({ doc: d, selection: selFor(d) })
+const stateFor = (node: Node<any>) => EditorState.createUnsafe({ doc: node, selection: selFor(node) })
 
 describe("isMarkActive", () => {
   it("uses the marks at the cursor", () => {
@@ -51,8 +51,8 @@ describe("isNodeActive", () => {
   })
 
   it("handles node selections", () => {
-    const d = doc(p("foo", img()))
-    const state = EditorState.createUnsafe({ doc: d, selection: NodeSelection.createUnsafe(d, 4) })
+    const taggedNode = doc(p("foo", img()))
+    const state = EditorState.createUnsafe({ doc: taggedNode, selection: NodeSelection.createUnsafe(taggedNode, 4) })
     ist(isNodeActive(state, "image"))
     ist(isNodeActive(state, "image", { src: "img.png" }))
     ist(!isNodeActive(state, "image", { src: "other.png" }))

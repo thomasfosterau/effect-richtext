@@ -8,7 +8,7 @@
 import type { Node, ResolvedPos } from "../Model.ts"
 import { AllSelection, type EditorState, NodeSelection, Selection, TextSelection } from "../State.ts"
 import * as browser from "./browser.ts"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import { domIndex, type DOMNode, hasBlockDesc, isElt, isText, selectionCollapsed } from "./dom.ts"
 import { selectionToDOM } from "./selection.ts"
@@ -275,9 +275,9 @@ function findDirection(view: AnyView, pos: number): "rtl" | "ltr" {
   // Use the direction of the enclosing block, which may differ from the
   // editor's (prosemirror-view 1.42.6).
   // (Arr.range(1, 0) is [1], so a top-level position has no block to ask.)
-  const depths = $pos.depth > 0 ? Arr.range(1, $pos.depth).reverse() : []
-  const blockDOM = Arr.findFirst(depths, (d) => $pos.node(d).isBlock).pipe(
-    Option.flatMap((d) => view.nodeDOM($pos.beforeUnsafe(d))),
+  const depths = $pos.depth > 0 ? Array.range(1, $pos.depth).reverse() : []
+  const blockDOM = Array.findFirst(depths, (depth) => $pos.node(depth).isBlock).pipe(
+    Option.flatMap((delta) => view.nodeDOM($pos.beforeUnsafe(delta))),
     Option.filter(isElt)
   )
   const computed = getComputedStyle(Option.getOrElse(blockDOM, () => view.dom)).direction

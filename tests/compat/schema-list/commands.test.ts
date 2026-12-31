@@ -22,11 +22,11 @@ import ist from "../../utils/ist.ts"
 import { tagsOf } from "../../utils/tags.ts"
 
 function selFor(doc: Node) {
-  const a = tagsOf(doc).a,
-    b = tagsOf(doc).b
-  if (a != null) {
-    const $a = doc.resolve(a)
-    if ($a.parent.inlineContent) return new TextSelection($a, b != null ? doc.resolve(b) : undefined)
+  const first = tagsOf(doc).a,
+    second = tagsOf(doc).b
+  if (first != null) {
+    const $a = doc.resolve(first)
+    if ($a.parent.inlineContent) return new TextSelection($a, second != null ? doc.resolve(second) : undefined)
     else return new NodeSelection($a)
   }
   return Selection.atStart(doc)

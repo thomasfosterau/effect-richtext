@@ -17,9 +17,9 @@ import { getSome } from "../utils/option.ts"
 import { instanceOf } from "../utils/present.ts"
 import { c, c11, cAnchor, cEmpty, cHead, doc, mkState, p, schema, table, td, th, tr } from "./build.ts"
 
-const fix = (d: ReturnType<typeof doc>) => fixTables(mkState(d)).pipe(Option.map((tr) => tr.doc))
+const fix = (taggedNode: ReturnType<typeof doc>) => fixTables(mkState(taggedNode)).pipe(Option.map((tr) => tr.doc))
 
-const cellSel = (d: ReturnType<typeof doc>) => instanceOf(CellSelection, mkState(d).selection)
+const cellSel = (taggedNode: ReturnType<typeof doc>) => instanceOf(CellSelection, mkState(taggedNode).selection)
 
 describe("TableMap", () => {
   it("maps a simple table", () => {
@@ -55,8 +55,8 @@ describe("TableMap", () => {
   })
 
   it("caches maps per table node", () => {
-    const t = table(tr(c11))
-    ist(TableMap.get(t), TableMap.get(t))
+    const taggedNode = table(tr(c11))
+    ist(TableMap.get(taggedNode), TableMap.get(taggedNode))
   })
 })
 
@@ -89,8 +89,8 @@ describe("CellSelection", () => {
   })
 
   it("builds row and column selections", () => {
-    const d = doc(table(tr(c11, c11), tr(c11, c11)))
-    const $cell = d.resolveUnsafe(2)
+    const taggedNode = doc(table(tr(c11, c11), tr(c11, c11)))
+    const $cell = taggedNode.resolveUnsafe(2)
     const row = CellSelection.rowSelection($cell)
     ist(row.isRowSelection(), true)
     ist(row.ranges.length, 2)
@@ -108,28 +108,30 @@ describe("CellSelection", () => {
   })
 
   it("round-trips through JSON", () => {
-    const d = doc(table(tr(cAnchor, c11), tr(c11, cHead)))
-    const sel = mkState(d).selection
+    const taggedNode = doc(table(tr(cAnchor, c11), tr(c11, cHead)))
+    const sel = mkState(taggedNode).selection
     const json = sel.toJSON()
     ist(json.type, "cell")
-    const restored = Selection.fromJSONUnsafe(d, json)
+    const restored = Selection.fromJSONUnsafe(taggedNode, json)
     ist(restored instanceof CellSelection, true)
     ist(restored.eq(sel), true)
   })
 
   it("maps through changes outside the table", () => {
-    const d = doc(p("ab"), table(tr(cAnchor, cHead)))
-    const state = mkState(d)
+    const taggedNode = doc(p("ab"), table(tr(cAnchor, cHead)))
+    const state = mkState(taggedNode)
     const next = state.applyUnsafe(state.tr.insertTextUnsafe("xyz", 1))
     ist(next.selection instanceof CellSelection, true)
     ist(next.selection.from, state.selection.from + 3)
   })
 
   it("becomes a text selection when its table is deleted", () => {
-    const d = doc(p("ab"), table(tr(cAnchor, cHead)), p("cd"))
-    const state = mkState(d)
+    const taggedNode = doc(p("ab"), table(tr(cAnchor, cHead)), p("cd"))
+    const state = mkState(taggedNode)
     const tablePos = 4
-    const next = state.applyUnsafe(state.tr.deleteUnsafe(tablePos, tablePos + getSome(d.nodeAt(tablePos)).nodeSize))
+    const next = state.applyUnsafe(
+      state.tr.deleteUnsafe(tablePos, tablePos + getSome(taggedNode.nodeAt(tablePos)).nodeSize)
+    )
     ist(next.selection instanceof CellSelection, false)
     ist(next.selection instanceof TextSelection, true)
   })
@@ -137,9 +139,9 @@ describe("CellSelection", () => {
 
 describe("pastedCells / clipCells", () => {
   it("reads the cells of a slice of a table", () => {
-    const d = doc(table(tr(td(p("<a>a")), td(p("b"))), tr(td(p("c")), td(p("d<b>")))))
-    const tags = tagsOf(d)
-    const area = getSome(pastedCells(d.sliceUnsafe(tags.a - 2, tags.b + 2)))
+    const taggedNode = doc(table(tr(td(p("<a>a")), td(p("b"))), tr(td(p("c")), td(p("d<b>")))))
+    const tags = tagsOf(taggedNode)
+    const area = getSome(pastedCells(taggedNode.sliceUnsafe(tags.a - 2, tags.b + 2)))
     ist(area.width, 2)
     ist(area.height, 2)
   })

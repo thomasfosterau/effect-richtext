@@ -26,9 +26,12 @@ afterEach(() => {
   current = Option.none()
 })
 
-function mount(d: ReturnType<typeof doc>, plugins: ReadonlyArray<Plugin<any, any, any>>): EditorView<any, any, any> {
+function mount(
+  taggedNode: ReturnType<typeof doc>,
+  plugins: ReadonlyArray<Plugin<any, any, any>>
+): EditorView<any, any, any> {
   injectCSSUnsafe(document, tablesCSS)
-  const state = EditorState.createUnsafe({ schema, doc: d, selection: selectionFor(d), plugins })
+  const state = EditorState.createUnsafe({ schema, doc: taggedNode, selection: selectionFor(taggedNode), plugins })
   const view = EditorView.makeUnsafe(workspace(), { state })
   current = Option.some(view)
   return view

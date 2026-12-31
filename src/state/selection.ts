@@ -4,10 +4,10 @@
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import * as SchemaGetter from "effect/SchemaGetter"
 import * as SchemaIssue from "effect/SchemaIssue"
 import { attempt } from "../internal/attempt.ts"
@@ -26,8 +26,8 @@ import { type Mappable, ReplaceAroundStep, ReplaceStep } from "../Transform.ts"
 import { isStateFailure, SelectionError } from "./errors.ts"
 import type { Transaction } from "./transaction.ts"
 
-const isPositionOrSelectionError = (u: unknown): u is PositionError | SelectionError =>
-  isModelError(u) || u instanceof SelectionError
+const isPositionOrSelectionError = (input: unknown): input is PositionError | SelectionError =>
+  isModelError(input) || input instanceof SelectionError
 
 /**
  * The JSON representation of a selection. It always includes the
@@ -154,10 +154,10 @@ export abstract class Selection<Sc extends AnySchema = AnySchema> {
     // content. When that ended in an inline node, search backwards,
     // to get the position after that node. If not, search forward.
     const mapFrom = tr.steps.length
-    this.ranges.forEach(({ $from, $to }, i) => {
+    this.ranges.forEach(({ $from, $to }, index) => {
       const mapping = tr.mapping.slice(mapFrom)
-      tr.replaceRangeUnsafe(mapping.map($from.pos), mapping.map($to.pos), i ? Slice.empty : content)
-      if (i === 0) {
+      tr.replaceRangeUnsafe(mapping.map($from.pos), mapping.map($to.pos), index ? Slice.empty : content)
+      if (index === 0) {
         selectionToInsertionEnd(tr, mapFrom, endsInline(content) ? -1 : 1)
       }
     })
@@ -166,11 +166,11 @@ export abstract class Selection<Sc extends AnySchema = AnySchema> {
   /** Replace the selection with the given node, appending the changes to the given transaction. */
   replaceWith(tr: Transaction<Sc>, node: Node<Sc>): void {
     const mapFrom = tr.steps.length
-    this.ranges.forEach(({ $from, $to }, i) => {
+    this.ranges.forEach(({ $from, $to }, index) => {
       const mapping = tr.mapping.slice(mapFrom)
       const from = mapping.map($from.pos),
         to = mapping.map($to.pos)
-      if (i) {
+      if (index) {
         tr.deleteRangeUnsafe(from, to)
       } else {
         tr.replaceRangeWithUnsafe(from, to, node)
@@ -203,8 +203,8 @@ export abstract class Selection<Sc extends AnySchema = AnySchema> {
       : findSelectionIn($pos.node(0), $pos.parent, $pos.pos, $pos.index(), dir, textOnly)
     if (Option.isSome(inner)) return inner
 
-    const depths = Array.from({ length: $pos.depth }, (_, k) => $pos.depth - 1 - k)
-    return Arr.findFirst(depths, (depth) =>
+    const depths = globalThis.Array.from({ length: $pos.depth }, (_, index) => $pos.depth - 1 - index)
+    return Array.findFirst(depths, (depth) =>
       dir < 0
         ? findSelectionIn(
             $pos.node(0),
@@ -265,7 +265,7 @@ export abstract class Selection<Sc extends AnySchema = AnySchema> {
   ): Effect.Effect<Selection<Sc>, ModelError | SelectionError> {
     return attempt(
       () => Selection.fromJSONUnsafe(doc, json),
-      (u): u is ModelError | SelectionError => isModelError(u) || isStateFailure(u)
+      (input): input is ModelError | SelectionError => isModelError(input) || isStateFailure(input)
     )
   }
 
@@ -646,8 +646,12 @@ function findSelectionIn<Sc extends AnySchema>(
   if (node.inlineContent) return Option.some(TextSelection.createUnsafe(doc, pos))
   // Searches with a running position, which callbacks make slower, so it stays a plain loop.
   // oxlint-disable-next-line effect/imperative-loops
-  for (let i = index - (dir > 0 ? 0 : 1); dir > 0 ? i < node.childCount : i >= 0; i += dir) {
-    const child = node.content.content[i]
+  for (
+    let difference = index - (dir > 0 ? 0 : 1);
+    dir > 0 ? difference < node.childCount : difference >= 0;
+    difference += dir
+  ) {
+    const child = node.content.content[difference]
     if (!child.isAtom) {
       const inner = findSelectionIn(doc, child, pos + dir, dir < 0 ? child.childCount : 0, dir, text)
       if (Option.isSome(inner)) return inner
@@ -686,8 +690,9 @@ function selectionToInsertionEnd(tr: Transaction<any>, startLen: number, bias: n
   tr.setSelectionUnsafe(Selection.near(tr.doc.resolveUnsafe(end), bias))
 }
 
-const SelectionJSONSchema = S.declare(
-  (u: unknown): u is SelectionJSON => Predicate.isObjectOrArray(u) && "type" in u && Predicate.isString(u.type),
+const SelectionJSONSchema = Schema.declare(
+  (input: unknown): input is SelectionJSON =>
+    Predicate.isObjectOrArray(input) && "type" in input && Predicate.isString(input.type),
   { title: "SelectionJSON" }
 )
 
@@ -699,18 +704,21 @@ const SelectionJSONSchema = S.declare(
  * @since 0.1.0
  * @category schemas
  */
-export const SelectionFromJSON = <Sc extends AnySchema>(doc: Node<Sc>): S.Codec<Selection<Sc>, SelectionJSON> => {
-  const target = S.declare((u: unknown): u is Selection<Sc> => u instanceof Selection && u.$anchor.doc === doc, {
-    title: "Selection"
-  })
+export const SelectionFromJSON = <Sc extends AnySchema>(doc: Node<Sc>): Schema.Codec<Selection<Sc>, SelectionJSON> => {
+  const target = Schema.declare(
+    (input: unknown): input is Selection<Sc> => input instanceof Selection && input.$anchor.doc === doc,
+    {
+      title: "Selection"
+    }
+  )
   return SelectionJSONSchema.pipe(
-    S.decodeTo(target, {
+    Schema.decodeTo(target, {
       decode: SchemaGetter.transformEffect((json: SelectionJSON) =>
         Effect.try({
           try: () => Selection.fromJSONUnsafe(doc, json),
-          catch: (e) =>
+          catch: (entry) =>
             new SchemaIssue.InvalidValue(
-              { message: Predicate.hasProperty(e, "message") ? String(e.message) : String(e) },
+              { message: Predicate.hasProperty(entry, "message") ? String(entry.message) : String(entry) },
               json
             )
         })

@@ -29,7 +29,7 @@ Who a cursor belongs to. Set yours with
 **Signature**
 
 ```ts
-declare const CursorUser: S.Struct<{ readonly name: S.String; readonly color: S.String }>
+declare const CursorUser: Schema.Struct<{ readonly name: Schema.String; readonly color: Schema.String }>
 ```
 
 [Source](https://github.com/thomasfosterau/effect-richtext/tree/trunk/packages/yjs/src/cursors.ts#L19)

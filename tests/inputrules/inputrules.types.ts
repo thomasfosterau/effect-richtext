@@ -16,6 +16,7 @@ class Boom extends Schema.TaggedError<Boom, { readonly brand: unique symbol }>()
 const counterRule = new InputRule(/\+\+$/, (state, _match, start, end) =>
   Effect.gen(function* () {
     const counter = yield* Counter
+
     return Option.some(state.tr.insertTextUnsafe(String(counter.step), start, end))
   })
 )

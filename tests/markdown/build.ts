@@ -2,7 +2,7 @@
 import { schema } from "@thomasfosterau/effect-richtext/Markdown"
 import { builders } from "@thomasfosterau/effect-richtext/TestBuilder"
 
-const b = builders(schema, {
+const buildersResult = builders(schema, {
   p: { nodeType: "paragraph" },
   h1: { nodeType: "heading", level: 1 },
   h2: { nodeType: "heading", level: 2 },
@@ -17,21 +17,23 @@ const b = builders(schema, {
   img: { nodeType: "image", src: "img.png", alt: "x" }
 })
 
-export const doc = b.doc
-export const p = b.p
-export const h1 = b.h1
-export const h2 = b.h2
-export const hr = b.hr
-export const li = b.li
-export const ol = b.ol
-export const ol3 = b.ol3
-export const ul = b.ul
-export const pre = b.pre
-export const blockquote = b.blockquote
-export const br = b.br
-export const img = b.img
-export const a = b.a
-export const link = b.link
-export const em = b.em
-export const strong = b.strong
-export const code = b.code
+export const doc = buildersResult.doc
+const paragraph = buildersResult.p
+export { paragraph as p }
+export const h1 = buildersResult.h1
+export const h2 = buildersResult.h2
+export const hr = buildersResult.hr
+export const li = buildersResult.li
+export const ol = buildersResult.ol
+export const ol3 = buildersResult.ol3
+export const ul = buildersResult.ul
+export const pre = buildersResult.pre
+export const blockquote = buildersResult.blockquote
+export const br = buildersResult.br
+export const img = buildersResult.img
+const anchor = buildersResult.a
+export { anchor as a }
+export const link = buildersResult.link
+export const em = buildersResult.em
+export const strong = buildersResult.strong
+export const code = buildersResult.code

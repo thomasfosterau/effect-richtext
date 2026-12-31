@@ -1,19 +1,26 @@
 // Ported from prosemirror-flat-list (MIT, © 2022 ocavue).
 import { describe, expect, it } from "@effect/vitest"
-import * as R from "effect/Record"
+import * as Record from "effect/Record"
 import { backspaceCommand, createListKeymap, listKeymap } from "@thomasfosterau/effect-richtext/FlatList"
 import { expectStateToEqual, keyboard, setupTestingEditor } from "./setup.ts"
 
 describe("Keymap", () => {
-  const t = setupTestingEditor()
-  const markdown = t.markdown
+  const testingEditor = setupTestingEditor()
+  const markdown = testingEditor.markdown
 
   describe("Backspace", () => {
     it("should delete the empty paragraph between two list nodes", () => {
-      t.applyCommand(
+      testingEditor.applyCommand(
         backspaceCommand,
-        t.doc(t.bulletList(t.p("A1")), t.p("<a>"), t.bulletList(t.p("A2"))),
-        t.doc(t.bulletList(t.p("A1")), t.bulletList(t.p("A2")))
+        testingEditor.doc(
+          testingEditor.bulletList(testingEditor.p("A1")),
+          testingEditor.p("<a>"),
+          testingEditor.bulletList(testingEditor.p("A2"))
+        ),
+        testingEditor.doc(
+          testingEditor.bulletList(testingEditor.p("A1")),
+          testingEditor.bulletList(testingEditor.p("A2"))
+        )
       )
     })
 
@@ -41,13 +48,13 @@ describe("Keymap", () => {
           - B1<a>B2
       `
 
-      t.add(doc1)
+      testingEditor.add(doc1)
       keyboard.press("Backspace")
-      expectStateToEqual(t.editor.state, doc2)
+      expectStateToEqual(testingEditor.editor.state, doc2)
       keyboard.press("Backspace")
-      expectStateToEqual(t.editor.state, doc3)
+      expectStateToEqual(testingEditor.editor.state, doc3)
       keyboard.press("Backspace")
-      expectStateToEqual(t.editor.state, doc4)
+      expectStateToEqual(testingEditor.editor.state, doc4)
     })
 
     it("can handle nested list with multiple children", async () => {
@@ -80,11 +87,11 @@ describe("Keymap", () => {
           B2c
       `
 
-      t.add(doc1)
+      testingEditor.add(doc1)
       keyboard.press("Backspace")
-      expectStateToEqual(t.editor.state, doc2)
+      expectStateToEqual(testingEditor.editor.state, doc2)
       keyboard.press("Backspace")
-      expectStateToEqual(t.editor.state, doc3)
+      expectStateToEqual(testingEditor.editor.state, doc3)
     })
 
     it("can handle cursor in the middle child", async () => {
@@ -106,9 +113,9 @@ describe("Keymap", () => {
 
             B2c
       `
-      t.add(doc1)
+      testingEditor.add(doc1)
       keyboard.press("Backspace")
-      expectStateToEqual(t.editor.state, doc2)
+      expectStateToEqual(testingEditor.editor.state, doc2)
     })
 
     it("can handle cursor in the last child", async () => {
@@ -142,48 +149,48 @@ describe("Keymap", () => {
 
         <a>B2c
       `
-      t.add(doc1)
+      testingEditor.add(doc1)
       keyboard.press("Backspace")
-      expectStateToEqual(t.editor.state, doc2)
+      expectStateToEqual(testingEditor.editor.state, doc2)
       keyboard.press("Backspace")
-      expectStateToEqual(t.editor.state, doc3)
+      expectStateToEqual(testingEditor.editor.state, doc3)
     })
 
     it("can skip collapsed content", () => {
-      t.applyCommand(
+      testingEditor.applyCommand(
         backspaceCommand,
-        t.doc(
-          t.collapsedToggleList(
+        testingEditor.doc(
+          testingEditor.collapsedToggleList(
             //
-            t.p("A1"),
-            t.bulletList(t.p("B1"))
+            testingEditor.p("A1"),
+            testingEditor.bulletList(testingEditor.p("B1"))
           ),
-          t.p("<a>A2")
+          testingEditor.p("<a>A2")
         ),
-        t.doc(
-          t.collapsedToggleList(
+        testingEditor.doc(
+          testingEditor.collapsedToggleList(
             //
-            t.p("A1<a>A2"),
-            t.bulletList(t.p("B1"))
+            testingEditor.p("A1<a>A2"),
+            testingEditor.bulletList(testingEditor.p("B1"))
           )
         )
       )
 
-      t.applyCommand(
+      testingEditor.applyCommand(
         backspaceCommand,
-        t.doc(
-          t.collapsedToggleList(
+        testingEditor.doc(
+          testingEditor.collapsedToggleList(
             //
-            t.p("A1"),
-            t.bulletList(t.p("B1"))
+            testingEditor.p("A1"),
+            testingEditor.bulletList(testingEditor.p("B1"))
           ),
-          t.blockquote(t.p("<a>A2"))
+          testingEditor.blockquote(testingEditor.p("<a>A2"))
         ),
-        t.doc(
-          t.collapsedToggleList(
+        testingEditor.doc(
+          testingEditor.collapsedToggleList(
             //
-            t.p("A1<a>A2"),
-            t.bulletList(t.p("B1"))
+            testingEditor.p("A1<a>A2"),
+            testingEditor.bulletList(testingEditor.p("B1"))
           )
         )
       )
@@ -194,7 +201,7 @@ describe("Keymap", () => {
     const strictKeymap = createListKeymap({ strict: true })
 
     it("has the same keys as the default keymap", () => {
-      expect(R.keys(strictKeymap)).toEqual(R.keys(listKeymap))
+      expect(Record.keys(strictKeymap)).toEqual(Record.keys(listKeymap))
     })
 
     it("passes the strict option to the indent command", () => {
@@ -202,7 +209,7 @@ describe("Keymap", () => {
         - A1<a>
         - A2
       `
-      t.applyCommand(
+      testingEditor.applyCommand(
         listKeymap["Mod-]"],
         before,
         markdown`
@@ -210,7 +217,7 @@ describe("Keymap", () => {
           - A2
         `
       )
-      t.applyCommand(strictKeymap["Mod-]"], before, null)
+      testingEditor.applyCommand(strictKeymap["Mod-]"], before, null)
     })
 
     it("passes the strict option to the dedent command", () => {
@@ -220,7 +227,7 @@ describe("Keymap", () => {
             - C1
           - B2
       `
-      t.applyCommand(
+      testingEditor.applyCommand(
         listKeymap["Mod-["],
         before,
         markdown`
@@ -231,7 +238,7 @@ describe("Keymap", () => {
             - B2
         `
       )
-      t.applyCommand(
+      testingEditor.applyCommand(
         strictKeymap["Mod-["],
         before,
         markdown`
@@ -258,8 +265,8 @@ describe("Keymap", () => {
 
         paragraph
       `
-      t.applyCommand(listKeymap.Enter, before, after)
-      t.applyCommand(strictKeymap.Enter, before, after)
+      testingEditor.applyCommand(listKeymap.Enter, before, after)
+      testingEditor.applyCommand(strictKeymap.Enter, before, after)
     })
   })
 })

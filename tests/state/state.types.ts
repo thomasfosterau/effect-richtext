@@ -16,11 +16,13 @@ const stepCountPlugin = new Plugin({
     init: () =>
       Effect.gen(function* () {
         yield* Counter
+
         return 0
       }),
     apply: (_tr: Transaction, value: number) =>
       Effect.gen(function* () {
         const counter = yield* Counter
+
         return value + counter.step
       })
   }

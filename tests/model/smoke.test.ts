@@ -8,37 +8,37 @@ import { doc, p, schema, strong } from "@thomasfosterau/effect-richtext/TestBuil
 
 describe("model smoke", () => {
   it("builds documents with tags", () => {
-    const d = doc(p("hello <a>world"))
-    assert.strictEqual(d.tag.a, 7)
-    assert.strictEqual(d.textContent, "hello world")
+    const taggedNode = doc(p("hello <a>world"))
+    assert.strictEqual(taggedNode.tag.a, 7)
+    assert.strictEqual(taggedNode.textContent, "hello world")
   })
 
   it.effect("resolves positions", () =>
     Effect.gen(function* () {
-      const d = doc(p("ab"), p(strong("cd")))
-      const $pos = yield* d.resolve(5)
+      const taggedNode = doc(p("ab"), p(strong("cd")))
+      const $pos = yield* taggedNode.resolve(5)
       assert.strictEqual($pos.depth, 1)
       assert.strictEqual($pos.parent.textContent, "cd")
-      const err = yield* Effect.flip(d.resolve(100))
+      const err = yield* Effect.flip(taggedNode.resolve(100))
       assert.strictEqual(err._tag, "PositionError")
     })
   )
 
   it.effect("replaces", () =>
     Effect.gen(function* () {
-      const d = doc(p("on<a>e"), p("t<b>wo"))
-      const r = yield* d.replace(d.tag.a, d.tag.b, Slice.empty)
-      assert.isTrue(Equal.equals(r, doc(p("onwo"))))
+      const taggedNode = doc(p("on<a>e"), p("t<b>wo"))
+      const node = yield* taggedNode.replace(taggedNode.tag.a, taggedNode.tag.b, Slice.empty)
+      assert.isTrue(Equal.equals(node, doc(p("onwo"))))
     })
   )
 
   it.effect("round-trips JSON through an Effect Schema", () =>
     Effect.gen(function* () {
-      const d = doc(p("x", strong("y")))
+      const taggedNode = doc(p("x", strong("y")))
       const codec = NodeFromJSON(schema)
-      const json = yield* Schema.encodeEffect(codec)(d)
+      const json = yield* Schema.encodeEffect(codec)(taggedNode)
       const back = yield* Schema.decodeEffect(codec)(json)
-      assert.isTrue(back.eq(d))
+      assert.isTrue(back.eq(taggedNode))
       const bad = yield* Effect.flip(
         Schema.decodeEffect(codec)({ type: "doc", content: [{ type: "text", text: "x" }] })
       )
@@ -48,7 +48,7 @@ describe("model smoke", () => {
 
   it.effect("validates attrs with Effect schemas", () =>
     Effect.gen(function* () {
-      const s = yield* DocSchema.make({
+      const docSchema = yield* DocSchema.make({
         nodes: {
           doc: { content: Content.oneOrMore("heading") },
           heading: {
@@ -58,13 +58,13 @@ describe("model smoke", () => {
           text: {}
         }
       })
-      const h = yield* s.nodes.heading.create({ level: 2 })
-      assert.strictEqual(h.attrs.level, 2)
+      const node = yield* docSchema.nodes.heading.create({ level: 2 })
+      assert.strictEqual(node.attrs.level, 2)
       // SAFETY: deliberately ill-typed, to check the runtime error.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      const err = yield* Effect.flip(s.nodes.heading.create({ level: 3 as any }))
+      const err = yield* Effect.flip(docSchema.nodes.heading.create({ level: 3 as any }))
       assert.strictEqual(err._tag, "AttributeError")
-      assert.isTrue(Option.isSome(s.nodes.doc.contentMatch.defaultType))
+      assert.isTrue(Option.isSome(docSchema.nodes.doc.contentMatch.defaultType))
     })
   )
 

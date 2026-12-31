@@ -1,5 +1,5 @@
 import * as Predicate from "effect/Predicate"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import type { AnySchema, DocFromJSONOptions, Node } from "../Model.ts"
 import { treeCodec } from "../model/tree_codec.ts"
 import { fromMdast, type FromMdastHandlers } from "./from_mdast.ts"
@@ -19,9 +19,9 @@ export interface MdastOptions<Sc extends AnySchema = AnySchema> extends DocFromJ
   readonly toMdast?: ToMdastHandlers<Sc>
 }
 
-const RootTree = S.declare(
-  (u: unknown): u is Root =>
-    Predicate.hasProperty(u, "type") && u.type === "root" && Predicate.hasProperty(u, "children"),
+const RootTree = Schema.declare(
+  (input: unknown): input is Root =>
+    Predicate.hasProperty(input, "type") && input.type === "root" && Predicate.hasProperty(input, "children"),
   { expected: "an mdast root" }
 )
 
@@ -48,7 +48,7 @@ const RootTree = S.declare(
  * @since 0.12.0
  * @category schemas
  */
-export const codec = <Sc extends AnySchema>(schema: Sc, options: MdastOptions<Sc> = {}): S.Codec<Node<Sc>, Root> =>
+export const codec = <Sc extends AnySchema>(schema: Sc, options: MdastOptions<Sc> = {}): Schema.Codec<Node<Sc>, Root> =>
   treeCodec(
     schema,
     RootTree,

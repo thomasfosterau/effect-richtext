@@ -5,15 +5,15 @@ import { Selection } from "@thomasfosterau/effect-richtext/State"
 import { setupTestingEditor } from "./setup.ts"
 
 describe("wrapInList", () => {
-  const t = setupTestingEditor()
-  const markdown = t.markdown
+  const testingEditor = setupTestingEditor()
+  const markdown = testingEditor.markdown
 
   const wrapInBulletList = createWrapInListCommand({ kind: "bullet" })
   const wrapInOrderedList = createWrapInListCommand({ kind: "ordered" })
   const wrapInTaskList = createWrapInListCommand({ kind: "task" })
 
   it("can wrap a paragraph node to a list node", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       wrapInBulletList,
       markdown`
         P1
@@ -29,7 +29,7 @@ describe("wrapInList", () => {
   })
 
   it("can wrap multiple paragraph nodes to list nodes", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       wrapInTaskList,
       markdown`
         P1
@@ -48,7 +48,7 @@ describe("wrapInList", () => {
   })
 
   it("can change the type of an existing list node", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       wrapInOrderedList,
       markdown`
         - P1
@@ -64,7 +64,7 @@ describe("wrapInList", () => {
   })
 
   it("can change the type of multiple existing list nodes", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       wrapInTaskList,
       markdown`
         - P1
@@ -82,7 +82,7 @@ describe("wrapInList", () => {
   })
 
   it("can keep the type of a list node with multiple paragraphs", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       wrapInBulletList,
       markdown`
         - P1<a>
@@ -106,7 +106,7 @@ describe("wrapInList", () => {
   })
 
   it("can wrap a paragraph inside a list node to a sub-list node", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       wrapInBulletList,
       markdown`
         - P1
@@ -125,7 +125,7 @@ describe("wrapInList", () => {
   })
 
   it("can wrap multiple paragraphs inside a list node to a sub-list node", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       wrapInBulletList,
       markdown`
         - P1
@@ -144,16 +144,16 @@ describe("wrapInList", () => {
   })
 
   it("should handle block node without content", () => {
-    const doc1 = t.doc(/*0*/ t.p() /*2*/, t.horizontalRule() /*3*/)
-    const doc2 = t.doc(t.p(), t.bulletList(t.horizontalRule()))
+    const doc1 = testingEditor.doc(/*0*/ testingEditor.p() /*2*/, testingEditor.horizontalRule() /*3*/)
+    const doc2 = testingEditor.doc(testingEditor.p(), testingEditor.bulletList(testingEditor.horizontalRule()))
 
-    t.add(doc1)
-    const view = t.view
+    testingEditor.add(doc1)
+    const view = testingEditor.view
     const selection = Selection.atEnd(view.state.doc)
     expect(selection.from).toBe(2)
     view.dispatch(view.state.tr.setSelectionUnsafe(selection))
 
-    t.dispatchCommand(wrapInBulletList)
+    testingEditor.dispatchCommand(wrapInBulletList)
 
     expect(view.state.doc.toJSON()).toEqual(doc2.toJSON())
   })

@@ -9,7 +9,7 @@
  */
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as C from "../Commands.ts"
 import type * as S from "../State.ts"
 import { CORE, wrap } from "./internal/core.ts"
@@ -286,7 +286,7 @@ export function autoJoin(
   return fromCoreCommand(
     C.autoJoin(
       toCoreCommand(command),
-      Predicate.isFunction(isJoinable) ? (a, b) => isJoinable(wrap(a), wrap(b)) : isJoinable
+      Predicate.isFunction(isJoinable) ? (left, right) => isJoinable(wrap(left), wrap(right)) : isJoinable
     )
   )
 }
@@ -306,7 +306,7 @@ export function chainCommands(...commands: ReadonlyArray<Command>): Command {
 
 const fromCoreKeymap = (map: { readonly [key: string]: S.Command }): { [key: string]: Command } => {
   const result: { [key: string]: Command } = {}
-  Rec.toEntries(map).forEach(([key, command]) => (result[key] = fromCoreCommand(command)))
+  Record.toEntries(map).forEach(([key, command]) => (result[key] = fromCoreCommand(command)))
   return result
 }
 

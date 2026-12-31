@@ -5,10 +5,10 @@
  * @since 0.1.0
  */
 import type * as Cause from "effect/Cause"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as Option from "effect/Option"
 import type * as Scope from "effect/Scope"
 import { fromHTMLUnsafe } from "../Html.ts"
@@ -277,17 +277,17 @@ const foldInto = (target: Transaction<any>, tr: Transaction<any>): void => {
   tr.copyMetaInto(target)
 }
 
-const isPlainObject = (u: unknown): u is Attrs => {
-  if (!Predicate.isObject(u)) return false
+const isPlainObject = (input: unknown): input is Attrs => {
+  if (!Predicate.isObject(input)) return false
   // Only literals: a node, mark or other class instance is not attributes.
-  const proto = Object.getPrototypeOf(u)
+  const proto = Object.getPrototypeOf(input)
   return proto === Object.prototype || proto === null
 }
 
 const dieOnStateFailure = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, Exclude<E, StateFailure>, R> =>
   // SAFETY: dying on every `StateFailure` removes them from the error channel.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  Effect.catchIf(effect, isStateFailure as any, (e) => Effect.die(e)) as any
+  Effect.catchIf(effect, isStateFailure as any, (entry) => Effect.die(entry)) as any
 
 // -----------------------------------------------------------------------------
 // Editor
@@ -336,11 +336,11 @@ export class Editor<T extends ExtensionTypes> {
   ) {
     this._state = state
     this.creators = creators
-    const nodes = Rec.map(schema.nodes, (_type, name) => this.nodeBuilder(name))
+    const nodes = Record.map(schema.nodes, (_type, name) => this.nodeBuilder(name))
     // SAFETY: a builder for each of the schema's node types.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     this.nodes = nodes as any
-    const marks = Rec.map(
+    const marks = Record.map(
       schema.marks,
       // SAFETY: `name` is one of the schema's mark types; `markUnsafe` checks the attributes.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
@@ -349,7 +349,7 @@ export class Editor<T extends ExtensionTypes> {
     // SAFETY: a constructor for each of the schema's mark types.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     this.marks = marks as any
-    const commands = Rec.map(
+    const commands = Record.map(
       creators,
       (creator) =>
         (...args: Array<unknown>) =>
@@ -449,7 +449,7 @@ export class Editor<T extends ExtensionTypes> {
 
   /** Check whether commands apply to the current state, without dispatching. */
   can(): CanCommands<T> {
-    const result = Rec.map(
+    const result = Record.map(
       this.creators,
       (creator) =>
         (...args: Array<unknown>) =>
@@ -470,8 +470,8 @@ export class Editor<T extends ExtensionTypes> {
    */
   chain(): ChainedCommands<T> {
     const queue: Array<Command<any, any, any>> = []
-    const chain: Record<string, unknown> = Rec.map(
-      Rec.remove(this.creators, "run"),
+    const chain: Record<string, unknown> = Record.map(
+      Record.remove(this.creators, "run"),
       (creator) =>
         (...args: Array<unknown>) => {
           queue.push(creator(...args))
@@ -482,7 +482,7 @@ export class Editor<T extends ExtensionTypes> {
       const state = this.state
       const tr = state.tr
       const chained = new ChainableState(state, tr)
-      const dispatch: Dispatch<any> = (t) => Effect.sync(() => foldInto(tr, t))
+      const dispatch: Dispatch<any> = (transaction) => Effect.sync(() => foldInto(tr, transaction))
       // Every command runs, in order, even after one fails to apply.
       const results = yield* Effect.forEach(
         queue,
@@ -494,6 +494,7 @@ export class Editor<T extends ExtensionTypes> {
       if (tr.docChanged || tr.selectionSet || tr.storedMarksSet || tr.scrolledIntoView || !tr.isGeneric) {
         yield* this.dispatch(tr)
       }
+
       return results.every(Boolean)
     })
     // SAFETY: the chain queues each of the extension's commands.
@@ -538,8 +539,8 @@ export class Editor<T extends ExtensionTypes> {
       const add = (child: unknown) => {
         if (Predicate.isString(child)) {
           if (child) children.push(this.schema.textUnsafe(child))
-        } else if (Array.isArray(child)) child.forEach(add)
-        else if (child instanceof Fragment) child.forEach((n) => children.push(n))
+        } else if (globalThis.Array.isArray(child)) child.forEach(add)
+        else if (child instanceof Fragment) child.forEach((node) => children.push(node))
         else if (child instanceof Node) children.push(child)
         else throw new TypeError("Invalid child passed to a node builder: " + String(child))
       }
@@ -595,9 +596,9 @@ export type RoleCheck<T extends ExtensionTypes> = [RequiredRoles<T>] extends [ne
 
 const checkRoles = (schema: AnySchema, roles: ReadonlyArray<Role.Any>): Effect.Effect<void, SchemaDefinitionError> =>
   Option.match(
-    Arr.findFirst(roles, (role) => {
+    Array.findFirst(roles, (role) => {
       const types = Role.typesOf(schema, role)
-      return Arr.isReadonlyArrayEmpty(types.nodes) && Arr.isReadonlyArrayEmpty(types.marks)
+      return Array.isReadonlyArrayEmpty(types.nodes) && Array.isReadonlyArrayEmpty(types.marks)
     }),
     {
       onNone: () => Effect.void,
@@ -637,6 +638,7 @@ export const createEditor = <T extends ExtensionTypes>(
       ...(doc && { doc, ...(options.selection && { selection: options.selection(doc) }) })
     }
     const state = yield* EditorState.create(config)
+
     // SAFETY: created with the extension's plugins.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     return new Editor<T>(schema, state as any, flat.commands)

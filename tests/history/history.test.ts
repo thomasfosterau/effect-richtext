@@ -1,6 +1,6 @@
 // Ported from prosemirror-history/test/test-history.ts (MIT, Marijn Haverbeke and others)
 import { describe, it } from "@effect/vitest"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import {
@@ -38,7 +38,7 @@ function type(state: State, text: string): State {
 }
 // Runs `cmd` `times` times.
 function repeat(state: State, cmd: HistoryCommand, times: number): State {
-  return Array.from({ length: times }).reduce<State>((s) => command(s, cmd), state)
+  return globalThis.Array.from({ length: times }).reduce<State>((accumulated) => command(accumulated, cmd), state)
 }
 
 function command(state: State, command: HistoryCommand): State {
@@ -220,8 +220,8 @@ describe("history", () => {
     state = state.applyUnsafe(state.tr.splitUnsafe(1))
     state = state.applyUnsafe(state.tr.setSelectionUnsafe(TextSelection.createUnsafe(state.doc, 1)))
     state = type(state, "top")
-    Arr.makeBy(6, (i) => i).forEach((i) => {
-      const re = i % 2
+    Array.makeBy(6, (index) => index).forEach((index) => {
+      const re = index % 2
       state = repeat(state, re ? redo : undo, 4)
       ist(state.doc, re ? doc(p("top"), p("zero one two three")) : doc(p()), eq)
     })
@@ -249,8 +249,8 @@ describe("history", () => {
     state = state.applyUnsafe(state.tr.setSelectionUnsafe(TextSelection.createUnsafe(state.doc, 1)))
     state = type(state, "top")
     state = state.applyUnsafe(state.tr.insertTextUnsafe("yyy", 1).setMeta("addToHistory", false))
-    Arr.makeBy(3, (i) => i).forEach((i) => {
-      if (i == 2) compress(state)
+    Array.makeBy(3, (index) => index).forEach((index) => {
+      if (index == 2) compress(state)
       state = repeat(state, undo, 4)
       ist(state.doc, doc(p("yyyxxx")), eq)
       state = repeat(state, redo, 4)
@@ -322,10 +322,10 @@ describe("history", () => {
 
   it("truncates history", () => {
     let state = mkState(undefined, { depth: 2 })
-    Arr.range(1, 39).forEach((i) => {
+    Array.range(1, 39).forEach((index) => {
       state = type(state, "a")
       state = state.applyUnsafe(closeHistory(state.tr))
-      ist(undoDepth(state), ((i - 2) % 21) + 2)
+      ist(undoDepth(state), ((index - 2) % 21) + 2)
     })
   })
 
@@ -465,12 +465,12 @@ describe("history", () => {
       docs = [...t1.docs, ...t2.docs]
     // Collab-style rebase over a remote insertion at 1.
     const tr = state.tr
-    Arr.reverse(Arr.zip(local, docs)).forEach(([step, before]) => tr.stepUnsafe(step.invert(before)))
+    Array.reverse(Array.zip(local, docs)).forEach(([step, before]) => tr.stepUnsafe(step.invert(before)))
     tr.insertTextUnsafe("R", 1)
-    local.forEach((step, i) => {
-      const mapped = step.map(tr.mapping.slice(local.length - i))
+    local.forEach((step, index) => {
+      const mapped = step.map(tr.mapping.slice(local.length - index))
       if (Option.isSome(mapped) && Option.isNone(tr.maybeStep(mapped.value).failed)) {
-        tr.mapping.setMirror(local.length - 1 - i, tr.steps.length - 1)
+        tr.mapping.setMirror(local.length - 1 - index, tr.steps.length - 1)
       }
     })
     state = state.applyUnsafe(tr.setMeta("rebased", local.length).setMeta("addToHistory", false))

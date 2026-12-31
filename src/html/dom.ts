@@ -8,7 +8,7 @@
 // which the model's serializer and parser call.
 // fallow-ignore-file unused-class-member
 import * as Option from "effect/Option"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { parseInto } from "./parse.ts"
 import { HTML_NS, voidElements } from "./elements.ts"
 import { compileSelector } from "./selector.ts"
@@ -33,11 +33,21 @@ const rawTextParents: ReadonlySet<string> = new Set([
 ])
 
 const escapeText = (text: string): string =>
-  text.replace(/[& <>]/g, (c) => (c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&nbsp;"))
+  text.replace(/[& <>]/g, (character) =>
+    character === "&" ? "&amp;" : character === "<" ? "&lt;" : character === ">" ? "&gt;" : "&nbsp;"
+  )
 
 const escapeAttribute = (text: string): string =>
-  text.replace(/[& "<>]/g, (c) =>
-    c === "&" ? "&amp;" : c === '"' ? "&quot;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&nbsp;"
+  text.replace(/[& "<>]/g, (character) =>
+    character === "&"
+      ? "&amp;"
+      : character === '"'
+        ? "&quot;"
+        : character === "<"
+          ? "&lt;"
+          : character === ">"
+            ? "&gt;"
+            : "&nbsp;"
   )
 
 const attributePrefixes = {
@@ -66,7 +76,7 @@ function serializedAttributeName(attr: SAttr): string {
   if (attr.namespaceURI === null) return attr.name
   const local = attr.name.slice(attr.name.indexOf(":") + 1)
   if (attr.namespaceURI === "http://www.w3.org/2000/xmlns/") return local === "xmlns" ? "xmlns" : `xmlns:${local}`
-  return Option.match(Rec.get<string, string>(attributePrefixes, attr.namespaceURI), {
+  return Option.match(Record.get<string, string>(attributePrefixes, attr.namespaceURI), {
     onNone: () => attr.name,
     onSome: (prefix) => `${prefix}:${local}`
   })
@@ -278,11 +288,11 @@ export abstract class SParent extends SNode {
   }
 }
 
-function walkElements(parent: SParent, f: (el: SElement) => void): void {
+function walkElements(parent: SParent, transform: (el: SElement) => void): void {
   parent.childNodes.forEach((child) => {
     if (child instanceof SElement) {
-      f(child)
-      walkElements(child, f)
+      transform(child)
+      walkElements(child, transform)
     }
   })
 }

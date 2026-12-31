@@ -11,7 +11,7 @@
  *
  * @internal
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
@@ -40,31 +40,34 @@ export const adopt = <F extends object>(proto: F, core: object): F => link(Objec
  * Register the facade factory for instances of a core class (and its
  * subclasses, unless they have their own factory). @internal
  */
-export const registerWrapper = (coreClass: abstract new (...args: any) => any, f: (core: any) => object): void => {
-  factories.set(coreClass.prototype, f)
+export const registerWrapper = (
+  coreClass: abstract new (...args: any) => any,
+  transform: (core: any) => object
+): void => {
+  factories.set(coreClass.prototype, transform)
 }
 
 /** The facade for a core value (or the value itself if it has none). @internal */
-export const wrap = (x: any): any => {
-  if (!Predicate.isObjectOrArray(x)) return x
-  const known = facades.get(x)
+export const wrap = (item: any): any => {
+  if (!Predicate.isObjectOrArray(item)) return item
+  const known = facades.get(item)
   if (known) return known
-  if (CORE in x) return x
+  if (CORE in item) return item
   // Every facade access comes through here, so the prototype walk stays a plain loop.
   // oxlint-disable-next-line effect/imperative-loops
-  for (let proto = Object.getPrototypeOf(x); proto; proto = Object.getPrototypeOf(proto)) {
-    const f = factories.get(proto)
-    if (f) {
-      const facade = f(x)
-      if (!facades.has(x)) link(facade, x)
+  for (let proto = Object.getPrototypeOf(item); proto; proto = Object.getPrototypeOf(proto)) {
+    const transform = factories.get(proto)
+    if (transform) {
+      const facade = transform(item)
+      if (!facades.has(item)) link(facade, item)
       return facade
     }
   }
-  return x
+  return item
 }
 
 /** The core object behind a facade (or the value itself). @internal */
-export const unwrap = (x: any): any => (Predicate.isObjectOrArray(x) && CORE in x ? x[CORE] : x)
+export const unwrap = (item: any): any => (Predicate.isObjectOrArray(item) && CORE in item ? item[CORE] : item)
 
 /**
  * Core objects created for user subclasses of facade classes are
@@ -92,7 +95,7 @@ export const getBase = (core: any, prop: string): any => {
 }
 
 /** Whether a value is a facade. @internal */
-export const isFacade = (x: unknown): boolean => Predicate.isObjectOrArray(x) && CORE in x
+export const isFacade = (item: unknown): boolean => Predicate.isObjectOrArray(item) && CORE in item
 
 const arrayFacades = new WeakMap<ReadonlyArray<any>, ReadonlyArray<any>>()
 const arrayCores = new WeakMap<ReadonlyArray<any>, ReadonlyArray<any>>()
@@ -104,7 +107,7 @@ const arrayCores = new WeakMap<ReadonlyArray<any>, ReadonlyArray<any>>()
 export const wrapArray = (arr: ReadonlyArray<any>): ReadonlyArray<any> => {
   let found = arrayFacades.get(arr)
   if (!found) {
-    found = Arr.isReadonlyArrayEmpty(arr) ? emptyFacadeArray : arr.map(wrap)
+    found = Array.isReadonlyArrayEmpty(arr) ? emptyFacadeArray : arr.map(wrap)
     if (found !== emptyFacadeArray) arrayCores.set(found, arr)
     arrayFacades.set(arr, found)
   }
@@ -176,18 +179,18 @@ const proseMirrorError = (tag: string, message: string): Option.Option<Error> =>
   )
 
 /** Convert a core (tagged) error into the exception ProseMirror would throw. @internal */
-export const convertError = (e: unknown): unknown => {
-  if (!Predicate.isObjectOrArray(e) || !("_tag" in e) || !Predicate.isString(e._tag)) return e
-  const message = "message" in e && Predicate.isString(e.message) ? e.message : e._tag
-  return Option.getOrElse(proseMirrorError(e._tag, message), () => e)
+export const convertError = (entry: unknown): unknown => {
+  if (!Predicate.isObjectOrArray(entry) || !("_tag" in entry) || !Predicate.isString(entry._tag)) return entry
+  const message = "message" in entry && Predicate.isString(entry.message) ? entry.message : entry._tag
+  return Option.getOrElse(proseMirrorError(entry._tag, message), () => entry)
 }
 
-/** Run `f`, converting core errors into ProseMirror's exceptions. @internal */
-export const guard = <A>(f: () => A): A => {
+/** Run `transform`, converting core errors into ProseMirror's exceptions. @internal */
+export const guard = <A>(transform: () => A): A => {
   try {
-    return f()
-  } catch (e) {
-    throw convertError(e)
+    return transform()
+  } catch (error) {
+    throw convertError(error)
   }
 }
 

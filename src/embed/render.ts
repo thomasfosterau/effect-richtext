@@ -1,9 +1,9 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as HashMap from "effect/HashMap"
 import * as Match from "effect/Match"
 import * as Option from "effect/Option"
-import * as R from "effect/Record"
+import * as Record from "effect/Record"
 import { HtmlEnvironment, toHTML } from "../Html.ts"
 import {
   type AnySchema,
@@ -64,7 +64,7 @@ const previewSpec = (url: string, preview: LinkPreview, policy: DocumentUrlPolic
     [
       "a",
       { class: "link-card-link", href: url },
-      ...Arr.getSomes([
+      ...Array.getSomes([
         Option.map(
           Option.filter(preview.image, (src) => isUrlAllowed(policy, src, "image")),
           (src) => ["img", { class: "link-card-image", src, alt: "" }]
@@ -76,7 +76,7 @@ const previewSpec = (url: string, preview: LinkPreview, policy: DocumentUrlPolic
             Option.getOrElse(preview.title, () => url),
             "link-card-title"
           ),
-          ...Arr.getSomes([
+          ...Array.getSomes([
             Option.map(preview.description, (text) => titleSpec(text, "link-card-description")),
             Option.map(preview.siteName, (text) => titleSpec(text, "link-card-site"))
           ])
@@ -184,7 +184,7 @@ export const embedSerializer = <Sc extends AnySchema>(
 ): DOMSerializer<Sc> => {
   const base = options.base ?? DOMSerializer.fromSchema(schema)
   const nodes = { ...base.nodes }
-  Arr.forEach(R.keys(schema.nodes), (name) => {
+  Array.forEach(Record.keys(schema.nodes), (name) => {
     const type = schema.nodes[name]
     const serialize = nodes[name]
     if (type === undefined || serialize === undefined) return
@@ -233,5 +233,6 @@ export const resolveToHTML = <Sc extends AnySchema>(
   Effect.gen(function* () {
     const { document } = yield* HtmlEnvironment
     const embeds = yield* resolveEmbeds(doc, options)
+
     return embedsToHTML(doc, embeds, document, options)
   })

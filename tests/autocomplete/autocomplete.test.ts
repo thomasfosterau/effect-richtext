@@ -19,8 +19,8 @@ import ist from "../utils/ist.ts"
 
 const triggers = [charTrigger("mention", "@"), charTrigger("note", "[["), trigger("tag", /#(\w*)$/)]
 
-const make = (d: Node<any>, options: Partial<AutocompleteOptions> = {}) =>
-  EditorState.createUnsafe({ doc: d, selection: selFor(d), plugins: [autocomplete({ triggers, ...options })] })
+const make = (node: Node<any>, options: Partial<AutocompleteOptions> = {}) =>
+  EditorState.createUnsafe({ doc: node, selection: selFor(node), plugins: [autocomplete({ triggers, ...options })] })
 
 const type = (state: EditorState<any>, text: string) => state.applyUnsafe(state.tr.insertTextUnsafe(text))
 
@@ -125,10 +125,10 @@ describe("autocomplete", () => {
   })
 
   it("compares queries", () => {
-    const q = { trigger: "mention", from: 1, to: 2, text: "" }
-    ist(queryEquivalence(Option.some(q), Option.some({ ...q })))
-    ist(!queryEquivalence(Option.some(q), Option.some({ ...q, text: "a" })))
-    ist(!queryEquivalence(Option.some(q), Option.none()))
+    const value = { trigger: "mention", from: 1, to: 2, text: "" }
+    ist(queryEquivalence(Option.some(value), Option.some({ ...value })))
+    ist(!queryEquivalence(Option.some(value), Option.some({ ...value, text: "a" })))
+    ist(!queryEquivalence(Option.some(value), Option.none()))
     ist(queryEquivalence(Option.none(), Option.none()))
   })
 })

@@ -14,7 +14,7 @@ import { PositionError } from "./errors.ts"
 import type { Node, NodeJSON } from "./node.ts"
 import type { AnySchema, NodeNames } from "./schema.ts"
 
-const isPositionError = (u: unknown): u is PositionError => u instanceof PositionError
+const isPositionError = (input: unknown): input is PositionError => input instanceof PositionError
 
 /**
  * Callback used by `nodesBetween` and `descendants`. Return `false` to
@@ -73,7 +73,7 @@ export class Fragment<Sc extends AnySchema = AnySchema, out N extends NodeNames<
       size = 0
       // Every new fragment runs this, so it stays a plain loop.
       // oxlint-disable-next-line effect/imperative-loops
-      for (let i = 0; i < content.length; i++) size += content[i].nodeSize
+      for (let index = 0; index < content.length; index++) size += content[index].nodeSize
     }
     this.size = size
   }
@@ -87,16 +87,21 @@ export class Fragment<Sc extends AnySchema = AnySchema, out N extends NodeNames<
    * positions (relative to start of this fragment). Doesn't descend
    * into a node when the callback returns `false`.
    */
-  nodesBetween(from: number, to: number, f: NodeVisitor<Sc>, nodeStart = 0, parent?: Node<Sc>): void {
+  nodesBetween(from: number, to: number, nodeVisitor: NodeVisitor<Sc>, nodeStart = 0, parent?: Node<Sc>): void {
     const parentOption: Option.Option<Node<Sc>> = parent ? Option.some(parent) : Option.none()
     // Visits every node of a document walk, so it stays a plain loop.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0, pos = 0; pos < to; i++) {
-      const child = this.content[i],
+    for (let index = 0, pos = 0; pos < to; index++) {
+      const child = this.content[index],
         end = pos + child.nodeSize
-      if (end > from && f(child, nodeStart + pos, parentOption, i) !== false && child.content.size) {
+      if (end > from && nodeVisitor(child, nodeStart + pos, parentOption, index) !== false && child.content.size) {
         const start = pos + 1
-        child.nodesBetween(Math.max(0, from - start), Math.min(child.content.size, to - start), f, nodeStart + start)
+        child.nodesBetween(
+          Math.max(0, from - start),
+          Math.min(child.content.size, to - start),
+          nodeVisitor,
+          nodeStart + start
+        )
       }
       pos = end
     }
@@ -107,8 +112,8 @@ export class Fragment<Sc extends AnySchema = AnySchema, out N extends NodeNames<
    * relative to the start of the fragment. The callback may return
    * `false` to prevent traversal of a given node's children.
    */
-  descendants(f: NodeVisitor<Sc>): void {
-    this.nodesBetween(0, this.size, f)
+  descendants(nodeVisitor: NodeVisitor<Sc>): void {
+    this.nodesBetween(0, this.size, nodeVisitor)
   }
 
   /** Extract the text between `from` and `to`. See `Node.textBetween`. */
@@ -172,8 +177,8 @@ export class Fragment<Sc extends AnySchema = AnySchema, out N extends NodeNames<
     if (to > from) {
       // Every replace cuts fragments, so this stays a plain loop.
       // oxlint-disable-next-line effect/imperative-loops
-      for (let i = 0, pos = 0; pos < to; i++) {
-        let child = this.content[i]
+      for (let index = 0, pos = 0; pos < to; index++) {
+        let child = this.content[index]
         const end = pos + child.nodeSize
         if (end > from) {
           if (pos < from || end > to) {
@@ -224,7 +229,7 @@ export class Fragment<Sc extends AnySchema = AnySchema, out N extends NodeNames<
   /** Compare this fragment to another one. */
   eq(other: Fragment<any, any>): boolean {
     if (this.content.length !== other.content.length) return false
-    return this.content.every((child, i) => child.eq(other.content[i]))
+    return this.content.every((child, index) => child.eq(other.content[index]))
   }
 
   /** @internal */
@@ -269,14 +274,14 @@ export class Fragment<Sc extends AnySchema = AnySchema, out N extends NodeNames<
     return Option.fromUndefinedOr(this.content[index])
   }
 
-  /** Call `f` for every child node, passing the node, its offset into this parent node, and its index. */
-  forEach(f: (node: Node<Sc, N>, offset: number, index: number) => void): void {
+  /** Call `transform` for every child node, passing the node, its offset into this parent node, and its index. */
+  forEach(transform: (node: Node<Sc, N>, offset: number, index: number) => void): void {
     // The child iteration every traversal goes through stays a plain loop.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0, p = 0; i < this.content.length; i++) {
-      const child = this.content[i]
-      f(child, p, i)
-      p += child.nodeSize
+    for (let index = 0, position = 0; index < this.content.length; index++) {
+      const child = this.content[index]
+      transform(child, position, index)
+      position += child.nodeSize
     }
   }
 
@@ -314,12 +319,12 @@ export class Fragment<Sc extends AnySchema = AnySchema, out N extends NodeNames<
     }
     // Runs for every level of every position resolved, so it stays a plain loop.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0, curPos = 0; ; i++) {
-      const cur = this.content[i],
+    for (let index = 0, curPos = 0; ; index++) {
+      const cur = this.content[index],
         end = curPos + cur.nodeSize
       if (end >= pos) {
-        if (end === pos) return retIndex(i + 1, end)
-        return retIndex(i, curPos)
+        if (end === pos) return retIndex(index + 1, end)
+        return retIndex(index, curPos)
       }
       curPos = end
     }
@@ -337,7 +342,7 @@ export class Fragment<Sc extends AnySchema = AnySchema, out N extends NodeNames<
 
   /** Create a JSON-serializable representation of this fragment. */
   toJSON(): ReadonlyArray<NodeJSON> {
-    return this.content.map((n) => n.toJSON())
+    return this.content.map((node) => node.toJSON())
   }
 
   /**
@@ -352,12 +357,12 @@ export class Fragment<Sc extends AnySchema = AnySchema, out N extends NodeNames<
     let size = 0
     // Builds every fragment made from an array, so it stays a plain loop.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < array.length; i++) {
-      const node = array[i]
+    for (let index = 0; index < array.length; index++) {
+      const node = array[index]
       size += node.nodeSize
-      if (i && node.isTextNode() && array[i - 1].sameMarkup(node)) {
+      if (index && node.isTextNode() && array[index - 1].sameMarkup(node)) {
         if (!joining) {
-          joined = array.slice(0, i)
+          joined = array.slice(0, index)
           joining = true
         }
         const joinedText: Node<Sc> = node.withText(joined[joined.length - 1].textContent + node.textContent)

@@ -172,7 +172,7 @@ void createEditorUnsafe(userExt)
 const plugin = new Plugin({
   state: {
     init: () => 0,
-    apply: (_tr: Transaction, v: number) => Effect.map(Effect.service(Svc), (s) => v + s.n)
+    apply: (_tr: Transaction, value: number) => Effect.map(Effect.service(Svc), (state) => value + state.n)
   }
 })
 const pluginExt = union(

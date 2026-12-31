@@ -163,7 +163,7 @@ describe("EditorView draw", () => {
   })
 
   it("doesn't redraw too much when marks are present", () => {
-    const s = DocSchema.makeUnsafe({
+    const docSchema = DocSchema.makeUnsafe({
       nodes: {
         doc: { content: "paragraph+", marks: "m" },
         text: { group: "inline" },
@@ -176,22 +176,33 @@ describe("EditorView draw", () => {
         }
       }
     })
-    const paragraphs = Array.from({ length: 10 }, (_, i) =>
-      s.nodeUnsafe("paragraph", undefined, [s.textUnsafe("para " + (i + 1))], [s.markUnsafe("m")])
+    const paragraphs = Array.from({ length: 10 }, (_, index) =>
+      docSchema.nodeUnsafe(
+        "paragraph",
+        undefined,
+        [docSchema.textUnsafe("para " + (index + 1))],
+        [docSchema.markUnsafe("m")]
+      )
     )
     const view = tempEditor({
-      doc: s.nodeUnsafe("doc", undefined, paragraphs)
+      doc: docSchema.nodeUnsafe("doc", undefined, paragraphs)
     })
     const initialChildren = Array.from(view.dom.querySelectorAll("p"))
-    const newParagraphs = Array.from({ length: 6 }, (_, i) =>
-      s.nodeUnsafe("paragraph", undefined, [s.textUnsafe("para " + (i - 6))], [s.markUnsafe("m")])
+    const newParagraphs = Array.from({ length: 6 }, (_, index) =>
+      docSchema.nodeUnsafe(
+        "paragraph",
+        undefined,
+        [docSchema.textUnsafe("para " + (index - 6))],
+        [docSchema.markUnsafe("m")]
+      )
     )
     view.dispatchUnsafe(view.state.tr.replaceWithUnsafe(0, 8, newParagraphs))
     const currentChildren = Array.from(view.dom.querySelectorAll("p"))
     // How many trailing paragraphs kept their DOM nodes.
     const shorter = Math.min(currentChildren.length, initialChildren.length)
-    const firstChanged = Array.from({ length: shorter }, (_, k) => k).findIndex(
-      (k) => currentChildren[currentChildren.length - k - 1] != initialChildren[initialChildren.length - k - 1]
+    const firstChanged = Array.from({ length: shorter }, (_, index) => index).findIndex(
+      (position) =>
+        currentChildren[currentChildren.length - position - 1] != initialChildren[initialChildren.length - position - 1]
     )
     const sameAtEnd = firstChanged < 0 ? shorter : firstChanged
     ist(sameAtEnd, 9)
@@ -201,8 +212,12 @@ describe("EditorView draw", () => {
   // inline atom at the start of a block or right after another atom.
   it("puts a buffer node in front of leading and consecutive inline atoms", () => {
     const view = tempEditor({ doc: doc(p(img(), img(), "x", img())) })
-    const names = Array.from(view.dom.firstChild?.childNodes ?? [], (n) =>
-      n instanceof HTMLImageElement ? (n.className == "ProseMirror-separator" ? "sep" : "img") : n.nodeName
+    const names = Array.from(view.dom.firstChild?.childNodes ?? [], (childNode) =>
+      childNode instanceof HTMLImageElement
+        ? childNode.className == "ProseMirror-separator"
+          ? "sep"
+          : "img"
+        : childNode.nodeName
     )
     // (the trailing separator and BR are the older trailing-atom hack)
     ist(names.join(" "), "sep img sep img #text img sep BR")

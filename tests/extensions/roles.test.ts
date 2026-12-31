@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import {
   createEditorUnsafe,
@@ -54,4 +54,4 @@ describe("requireRoles", () => {
 })
 
 const getPlugin = (plugins: ReadonlyArray<Plugin<any, any, any, any>>, name: string) =>
-  getSome(Arr.findFirst(plugins, (plugin) => plugin.spec.name === name))
+  getSome(Array.findFirst(plugins, (plugin) => plugin.spec.name === name))

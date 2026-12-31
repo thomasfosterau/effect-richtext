@@ -1,4 +1,4 @@
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 
 /**
  * The fields any mdast node may have. Conversions ignore them.
@@ -356,12 +356,12 @@ export interface Custom {
 // Checking what a tree from outside holds
 // -----------------------------------------------------------------------------
 
-const optional = <A extends S.Top>(schema: A) => S.optional(S.NullOr(schema))
-const children = S.Array(S.Struct({ type: S.String }))
-const parent = S.Struct({ children })
-const literal = S.Struct({ value: S.String })
-const reference = { identifier: S.String, label: optional(S.String) }
-const resource = { url: S.String, title: optional(S.String) }
+const optional = <A extends Schema.Top>(schema: A) => Schema.optional(Schema.NullOr(schema))
+const children = Schema.Array(Schema.Struct({ type: Schema.String }))
+const parent = Schema.Struct({ children })
+const literal = Schema.Struct({ value: Schema.String })
+const reference = { identifier: Schema.String, label: optional(Schema.String) }
+const resource = { url: Schema.String, title: optional(Schema.String) }
 
 /**
  * The fields each type of node needs, checked before they are read.
@@ -371,18 +371,23 @@ const resource = { url: S.String, title: optional(S.String) }
 export const fields = {
   root: parent,
   paragraph: parent,
-  thematicBreak: S.Struct({}),
-  break: S.Struct({}),
-  heading: S.Struct({ children, depth: S.Literals([1, 2, 3, 4, 5, 6]) }),
+  thematicBreak: Schema.Struct({}),
+  break: Schema.Struct({}),
+  heading: Schema.Struct({ children, depth: Schema.Literals([1, 2, 3, 4, 5, 6]) }),
   blockquote: parent,
-  list: S.Struct({ children, start: optional(S.Int), ordered: optional(S.Boolean), spread: optional(S.Boolean) }),
-  listItem: S.Struct({ children, checked: optional(S.Boolean), spread: optional(S.Boolean) }),
-  code: S.Struct({ value: S.String, lang: optional(S.String), meta: optional(S.String) }),
+  list: Schema.Struct({
+    children,
+    start: optional(Schema.Int),
+    ordered: optional(Schema.Boolean),
+    spread: optional(Schema.Boolean)
+  }),
+  listItem: Schema.Struct({ children, checked: optional(Schema.Boolean), spread: optional(Schema.Boolean) }),
+  code: Schema.Struct({ value: Schema.String, lang: optional(Schema.String), meta: optional(Schema.String) }),
   html: literal,
   yaml: literal,
-  definition: S.Struct({ ...reference, ...resource }),
-  footnoteDefinition: S.Struct({ ...reference, children }),
-  table: S.Struct({ children, align: optional(S.Array(S.NullOr(S.String))) }),
+  definition: Schema.Struct({ ...reference, ...resource }),
+  footnoteDefinition: Schema.Struct({ ...reference, children }),
+  table: Schema.Struct({ children, align: optional(Schema.Array(Schema.NullOr(Schema.String))) }),
   tableRow: parent,
   tableCell: parent,
   text: literal,
@@ -390,9 +395,9 @@ export const fields = {
   strong: parent,
   delete: parent,
   inlineCode: literal,
-  link: S.Struct({ children, ...resource }),
-  image: S.Struct({ ...resource, alt: optional(S.String) }),
-  linkReference: S.Struct({ ...reference, children }),
-  imageReference: S.Struct({ ...reference, alt: optional(S.String) }),
-  footnoteReference: S.Struct(reference)
-} satisfies Readonly<Record<Content["type"] | "root", S.Top>>
+  link: Schema.Struct({ children, ...resource }),
+  image: Schema.Struct({ ...resource, alt: optional(Schema.String) }),
+  linkReference: Schema.Struct({ ...reference, children }),
+  imageReference: Schema.Struct({ ...reference, alt: optional(Schema.String) }),
+  footnoteReference: Schema.Struct(reference)
+} satisfies Readonly<Record<Content["type"] | "root", Schema.Top>>

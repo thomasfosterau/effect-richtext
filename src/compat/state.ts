@@ -15,7 +15,7 @@
  */
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Predicate from "effect/Predicate"
 import type * as M from "../Model.ts"
 import * as S from "../State.ts"
@@ -47,7 +47,7 @@ const INTERNAL: unique symbol = Symbol("effect-richtext/compat/internal") as nev
 // The arguments the built-in subclasses pass to `Selection`'s constructor.
 type InternalArgs = readonly [new (...args: Array<any>) => S.Selection, Array<unknown>]
 const isInternal = (anchor: ResolvedPos | typeof INTERNAL, head: ResolvedPos | InternalArgs): head is InternalArgs =>
-  anchor === INTERNAL && Arr.isArray(head)
+  anchor === INTERNAL && Array.isArray(head)
 
 // -----------------------------------------------------------------------------
 // Selection
@@ -282,9 +282,9 @@ export abstract class Selection {
       S.Selection.jsonID(id, {
         fromJSONUnsafe: (doc, json) => selectionClass.fromJSON(wrap(doc), json)[CORE]
       })
-    } catch (e) {
+    } catch (error) {
       // SAFETY: the core throws its `Error`s.
-      throw new RangeError((e as Error).message, { cause: e })
+      throw new RangeError((error as Error).message, { cause: error })
     }
     // SAFETY: selection classes are constructors, and ProseMirror sets `jsonID` on their prototype.
     const cls = selectionClass as typeof selectionClass & { readonly prototype: { jsonID?: string } }
@@ -757,14 +757,14 @@ const pluginSpecToCore = (spec: PluginSpec<any>, self: Plugin): S.PluginSpec => 
     }
   }
   const filter = spec.filterTransaction
-  if (filter) result.filterTransaction = (tr: any, s: any) => filter.call(self, wrap(tr), wrap(s))
+  if (filter) result.filterTransaction = (tr: any, value: any) => filter.call(self, wrap(tr), wrap(value))
   const append = spec.appendTransaction
   if (append) {
     result.appendTransaction = (trs: ReadonlyArray<any>, oldState: any, newState: any) =>
       Option.map(Option.fromNullishOr(append.call(self, trs.map(wrap), wrap(oldState), wrap(newState))), unwrap)
   }
   const view = spec.view
-  if (view) result.view = (v: any) => pluginViewToCore(view.call(self, wrap(v)))
+  if (view) result.view = (value: any) => pluginViewToCore(view.call(self, wrap(value)))
   result.props = spec.props ? propsToCore(spec.props, self) : undefined
   // SAFETY: built from `spec`, with each hook adapted to the core's signature.
   return result as S.PluginSpec

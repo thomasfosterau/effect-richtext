@@ -43,10 +43,10 @@
  *
  * @since 0.12.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Str from "effect/String"
+import * as String from "effect/String"
 import { defaultAttribute } from "./BlockId.ts"
 import { type Node, Role } from "./Model.ts"
 
@@ -148,7 +148,7 @@ const specLeafText = (node: Node<any, any>): Option.Option<string> =>
 
 const includes = (blocks: TextProjectionOptions["blocks"] = "all"): ((node: Node<any, any>) => boolean) => {
   if (blocks === "all") return () => true
-  const roles = Arr.ensure(blocks)
+  const roles = Array.ensure(blocks)
   return (node) => roles.some((role) => Role.plays(node, role))
 }
 
@@ -192,11 +192,11 @@ const project = (root: Node<any, any>, options: TextProjectionOptions): Projecte
 
   const idOf = (node: Node<any, any>, inherited: Option.Option<string>): Option.Option<string> => {
     const id: unknown = node.attrs[attribute]
-    return node.isBlock && Predicate.isString(id) && Str.isNonEmpty(id) ? Option.some(id) : inherited
+    return node.isBlock && Predicate.isString(id) && String.isNonEmpty(id) ? Option.some(id) : inherited
   }
 
   const leaf = (node: Node<any, any>, blockId: Option.Option<string>, pos: number, isInside: boolean): void => {
-    const text = Option.filter(leafText(node), Str.isNonEmpty)
+    const text = Option.filter(leafText(node), String.isNonEmpty)
     if (Option.isNone(text)) return
     const fill = () => add(blockId, pos, node.nodeSize, text.value)
     if (!node.isBlock) {

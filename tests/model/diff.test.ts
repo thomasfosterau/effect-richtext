@@ -5,13 +5,13 @@ import type { Node } from "@thomasfosterau/effect-richtext/Model"
 import { blockquote, doc, em, h1, h2, p, strong, tagsOf } from "@thomasfosterau/effect-richtext/TestBuilder"
 import ist from "../utils/ist.ts"
 
-function start(a: Node, b: Node) {
-  ist(Option.getOrUndefined(a.content.findDiffStart(b.content)), tagsOf(a).a)
+function start(left: Node, right: Node) {
+  ist(Option.getOrUndefined(left.content.findDiffStart(right.content)), tagsOf(left).a)
 }
 
-function end(a: Node, b: Node) {
-  const found = Option.getOrUndefined(a.content.findDiffEnd(b.content))
-  ist(found && found.a, tagsOf(a).a)
+function end(left: Node, right: Node) {
+  const found = Option.getOrUndefined(left.content.findDiffEnd(right.content))
+  ist(found && found.a, tagsOf(left).a)
 }
 
 describe("Fragment", () => {

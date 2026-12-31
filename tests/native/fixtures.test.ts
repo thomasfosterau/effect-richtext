@@ -7,8 +7,8 @@ import { assert, it as effectIt } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import type * as JsonSchema from "effect/JsonSchema"
-import * as Rec from "effect/Record"
-import * as S from "effect/Schema"
+import * as Record from "effect/Record"
+import * as Schema from "effect/Schema"
 import type * as Types from "effect/Types"
 import { describe, it } from "vite-plus/test"
 import type { NodeJSON } from "@thomasfosterau/effect-richtext/Model"
@@ -22,7 +22,7 @@ import { outcomeOf, type StepCase, stepCase } from "./steps.ts"
 const fixtures = "../../native/fixtures"
 const stepsDir = "native/fixtures/steps"
 
-const pretty = S.encodeSync(S.fromJsonString(S.Unknown, { space: 2 }))
+const pretty = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown, { space: 2 }))
 type Fixture =
   | SchemaManifest
   | NodeJSON
@@ -30,7 +30,7 @@ type Fixture =
   | JsonSchema.Document<"draft-2020-12">
   | { readonly reason: string; readonly doc: NodeJSON }
 const file = (value: Fixture): string => `${pretty(value)}\n`
-const parseCases = S.decodeUnknownSync(S.fromJsonString(S.Array(S.Unknown)))
+const parseCases = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Array(Schema.Unknown)))
 
 const schemas = { "kitchen-sink": schema, "test-builder": testSchema }
 
@@ -43,30 +43,33 @@ const stripRoles = ({ roles: _roles, content, marks, ...rest }: RenderNodeJSON):
 }
 
 describe("native fixtures", () => {
-  it.for(Rec.toEntries(schemas))("describes the %s schema", async ([name, described], { expect }) => {
+  it.for(Record.toEntries(schemas))("describes the %s schema", async ([name, described], { expect }) => {
     const json = manifest(described)
-    expect(S.decodeSync(SchemaManifest)(json)).toEqual(json)
+    expect(Schema.decodeSync(SchemaManifest)(json)).toEqual(json)
     await expect(file(json)).toMatchFileSnapshot(`${fixtures}/schemas/${name}.manifest.json`)
   })
 
   it("publishes the manifest format as JSON Schema", async ({ expect }) => {
-    await expect(file(S.toJsonSchemaDocument(SchemaManifest))).toMatchFileSnapshot(
+    await expect(file(Schema.toJsonSchemaDocument(SchemaManifest))).toMatchFileSnapshot(
       `${fixtures}/format/manifest.schema.json`
     )
   })
 
-  it.for(Rec.toEntries(documents))("writes the %s document and its render JSON", async ([name, json], { expect }) => {
-    const doc = schema.nodeFromJSONUnsafe(json)
-    doc.checkUnsafe()
-    // The stored JSON as `toJSON` writes it, with every attribute.
-    const stored = doc.toJSON()
-    const render = renderJSON(doc)
-    expect(stripRoles(render)).toEqual(stored)
-    await expect(file(stored)).toMatchFileSnapshot(`${fixtures}/docs/${name}.json`)
-    await expect(file(render)).toMatchFileSnapshot(`${fixtures}/docs/${name}.render.json`)
-  })
+  it.for(Record.toEntries(documents))(
+    "writes the %s document and its render JSON",
+    async ([name, json], { expect }) => {
+      const doc = schema.nodeFromJSONUnsafe(json)
+      doc.checkUnsafe()
+      // The stored JSON as `toJSON` writes it, with every attribute.
+      const stored = doc.toJSON()
+      const render = renderJSON(doc)
+      expect(stripRoles(render)).toEqual(stored)
+      await expect(file(stored)).toMatchFileSnapshot(`${fixtures}/docs/${name}.json`)
+      await expect(file(render)).toMatchFileSnapshot(`${fixtures}/docs/${name}.render.json`)
+    }
+  )
 
-  it.for(Rec.toEntries(invalid))("writes the invalid %s document", async ([name, { doc, reason }], { expect }) => {
+  it.for(Record.toEntries(invalid))("writes the invalid %s document", async ([name, { doc, reason }], { expect }) => {
     expect(() => schema.nodeFromJSONUnsafe(doc).checkUnsafe()).toThrow()
     await expect(file({ reason, doc })).toMatchFileSnapshot(`${fixtures}/docs/invalid/${name}.json`)
   })

@@ -3,7 +3,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Equal from "effect/Equal"
 import * as Hash from "effect/Hash"
 import * as Order from "effect/Order"
@@ -13,7 +13,7 @@ import { compareDeep } from "./comparedeep.ts"
 import type { AnySchema, MarkAttrs, MarkNames, MarkType } from "./schema.ts"
 
 // Mark sets are kept sorted by their type's rank in the schema.
-const byRank: Order.Order<Mark<any, any>> = (a, b) => Order.Number(a.type.rank, b.type.rank)
+const byRank: Order.Order<Mark<any, any>> = (left, right) => Order.Number(left.type.rank, right.type.rank)
 
 /**
  * A mark is a piece of information that can be attached to a node,
@@ -57,22 +57,22 @@ export class Mark<Sc extends AnySchema = AnySchema, out M extends MarkNames<Sc> 
     let copy: Array<Mk | this> = [],
       copying = false
     let placed = false
-    const startCopy = (i: number) => {
+    const startCopy = (index: number) => {
       if (!copying) {
-        copy = set.slice(0, i)
+        copy = set.slice(0, index)
         copying = true
       }
     }
     // Whether the set already holds this mark, or one that excludes it.
-    const unchanged = set.some((other, i) => {
+    const unchanged = set.some((other, index) => {
       if (this.eq(other)) return true
       if (this.type.excludes(other.type)) {
-        startCopy(i)
+        startCopy(index)
       } else if (other.type.excludes(this.type)) {
         return true
       } else {
         if (!placed && other.type.rank > this.type.rank) {
-          startCopy(i)
+          startCopy(index)
           copy.push(this)
           placed = true
         }
@@ -91,8 +91,8 @@ export class Mark<Sc extends AnySchema = AnySchema, out M extends MarkNames<Sc> 
    * mark is not in the set, the set itself is returned.
    */
   removeFromSet<Mk extends Mark<any, any>>(set: ReadonlyArray<Mk>): ReadonlyArray<Mk> {
-    const i = set.findIndex((mark) => this.eq(mark))
-    return i < 0 ? set : set.slice(0, i).concat(set.slice(i + 1))
+    const index = set.findIndex((mark) => this.eq(mark))
+    return index < 0 ? set : set.slice(0, index).concat(set.slice(index + 1))
   }
 
   /** Test whether this mark is in the given set of marks. */
@@ -128,21 +128,25 @@ export class Mark<Sc extends AnySchema = AnySchema, out M extends MarkNames<Sc> 
   }
 
   /** Test whether two sets of marks are identical. */
-  static sameSet(this: void, a: ReadonlyArray<Mark<any, any>>, b: ReadonlyArray<Mark<any, any>>): boolean {
-    if (a === b) return true
-    if (a.length !== b.length) return false
-    return a.every((mark, i) => mark.eq(b[i]))
+  static sameSet(
+    this: void,
+    firstMarks: ReadonlyArray<Mark<any, any>>,
+    secondMarks: ReadonlyArray<Mark<any, any>>
+  ): boolean {
+    if (firstMarks === secondMarks) return true
+    if (firstMarks.length !== secondMarks.length) return false
+    return firstMarks.every((mark, index) => mark.eq(secondMarks[index]))
   }
 
   /** Create a properly sorted mark set from nothing, a single mark, or an unsorted array of marks. */
   static setFrom<Mk extends Mark<any, any>>(marks?: Mk | ReadonlyArray<Mk>): ReadonlyArray<Mk> {
-    if (!marks || (Array.isArray(marks) && Arr.isReadonlyArrayEmpty(marks))) {
+    if (!marks || (globalThis.Array.isArray(marks) && Array.isReadonlyArrayEmpty(marks))) {
       // SAFETY: the empty set holds no mark of any other type.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
       return Mark.none as ReadonlyArray<Mk>
     }
     if (marks instanceof Mark) return [marks]
-    return Arr.sort(marks, byRank)
+    return Array.sort(marks, byRank)
   }
 
   /** The empty set of marks. */

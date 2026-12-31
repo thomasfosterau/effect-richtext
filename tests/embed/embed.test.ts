@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
 import * as HashMap from "effect/HashMap"
 import * as Option from "effect/Option"
-import * as P from "effect/Predicate"
+import * as Predicate from "effect/Predicate"
 import * as Ref from "effect/Ref"
 import { withBlockIds } from "@thomasfosterau/effect-richtext/BlockId"
 import {
@@ -91,10 +91,12 @@ const get = (embeds: Embeds, key: string): Resolution =>
   Option.getOrElse(HashMap.get(embeds, key), () => assert.fail(`no resolution for ${key}`))
 
 const transcluded = (resolution: Resolution) =>
-  P.isTagged(resolution, "Transcluded") ? resolution : assert.fail(`expected Transcluded, got ${resolution._tag}`)
+  Predicate.isTagged(resolution, "Transcluded")
+    ? resolution
+    : assert.fail(`expected Transcluded, got ${resolution._tag}`)
 
 const failure = (resolution: Resolution) =>
-  P.isTagged(resolution, "Failed") ? resolution.error : assert.fail(`expected Failed, got ${resolution._tag}`)
+  Predicate.isTagged(resolution, "Failed") ? resolution.error : assert.fail(`expected Failed, got ${resolution._tag}`)
 
 const failedTag = (resolution: Resolution) => failure(resolution)._tag
 
@@ -148,11 +150,11 @@ describe("resolving", () => {
   it.effect("transcludes a document, and refuses one that shows itself", () =>
     Effect.gen(function* () {
       const embeds = yield* resolveEmbeds(getLibrary("a"), { docId: "a" })
-      const b = transcluded(get(embeds, "transclusion:b"))
-      effectAssert.deepStrictEqual(b.title, Option.some("Doc b"))
-      effectAssert.strictEqual(b.content.childCount, 3)
+      const transcludedResult = transcluded(get(embeds, "transclusion:b"))
+      effectAssert.deepStrictEqual(transcludedResult.title, Option.some("Doc b"))
+      effectAssert.strictEqual(transcludedResult.content.childCount, 3)
       // b transcludes a, which is the document being shown.
-      effectAssert.strictEqual(failedTag(get(b.embeds, "transclusion:a")), "TransclusionCycle")
+      effectAssert.strictEqual(failedTag(get(transcludedResult.embeds, "transclusion:a")), "TransclusionCycle")
       const self = yield* resolveEmbeds(getLibrary("self"), { docId: "self" })
       effectAssert.strictEqual(failedTag(get(self, "transclusion:self")), "TransclusionCycle")
     }).pipe(withSource())
@@ -162,9 +164,9 @@ describe("resolving", () => {
     Effect.gen(function* () {
       // Without a docId, a → b → a is refused at the second a.
       const embeds = yield* resolveEmbeds(doc(transclusion("a")))
-      const a = transcluded(get(embeds, "transclusion:a"))
-      const b = transcluded(get(a.embeds, "transclusion:b"))
-      const error = failure(get(b.embeds, "transclusion:a"))
+      const firstTranscluded = transcluded(get(embeds, "transclusion:a"))
+      const secondTranscluded = transcluded(get(firstTranscluded.embeds, "transclusion:b"))
+      const error = failure(get(secondTranscluded.embeds, "transclusion:a"))
       effectAssert.deepStrictEqual(error, new TransclusionCycle({ docId: "a", path: ["a", "b", "a"] }))
     }).pipe(withSource())
   )
@@ -186,7 +188,7 @@ describe("resolving", () => {
         ...source,
         linkCard: (url) =>
           Effect.andThen(
-            Ref.update(calls, (n) => n + 1),
+            Ref.update(calls, (count) => count + 1),
             source.linkCard(url)
           )
       })
@@ -318,7 +320,7 @@ describe("EmbedView", () => {
         ...source,
         transclusion: (ref) =>
           ref.docId === "slow"
-            ? Effect.onInterrupt(Effect.never, () => Ref.update(interrupted, (n) => n + 1))
+            ? Effect.onInterrupt(Effect.never, () => Ref.update(interrupted, (count) => count + 1))
             : source.transclusion(ref)
       }
       const view = mount(transclusion("slow"), never)

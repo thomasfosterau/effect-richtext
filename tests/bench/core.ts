@@ -93,9 +93,9 @@ export const core: Lib<CoreTypes> = {
   fromJSON: (json) => schema.nodeFromJSONUnsafe(json),
   child: (node, index) => node.childUnsafe(index),
   inlineAt: (doc, pos) => doc.resolveUnsafe(pos).parent.inlineContent,
-  forEachText: (doc, f) =>
+  forEachText: (doc, transform) =>
     doc.descendants((node, pos) => {
-      if (node.isText) f(node.textContent, pos)
+      if (node.isText) transform(node.textContent, pos)
     }),
   mark: (name) => schema.marks[name].createUnsafe(),
 

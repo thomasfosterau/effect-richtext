@@ -64,14 +64,14 @@ function cut(doc: Node, cut: Node) {
 }
 
 function between(doc: Node, ...nodes: Array<string>) {
-  let i = 0
+  let index = 0
   doc.nodesBetween(tagsOf(doc).a, tagsOf(doc).b, (node, pos) => {
-    if (i === nodes.length) {
+    if (index === nodes.length) {
       assert.fail("More nodes iterated than listed (" + node.type.name + ")")
     }
     const compare = node.isTextNode() ? node.text : node.type.name
-    if (compare !== nodes[i++]) {
-      assert.fail("Expected " + showJson(nodes[i - 1]) + ", got " + showJson(compare))
+    if (compare !== nodes[index++]) {
+      assert.fail("Expected " + showJson(nodes[index - 1]) + ", got " + showJson(compare))
     }
     if (!node.isText && Option.getOrNull(doc.nodeAt(pos)) !== node) {
       assert.fail("Pos " + pos + " does not point at node " + node + " " + doc.nodeAt(pos))
@@ -161,9 +161,9 @@ describe("Node", () => {
 
   describe("textBetween", () => {
     it("works when passing a custom function as leafText", () => {
-      const d = doc(p("foo", img(), br()))
+      const taggedNode = doc(p("foo", img(), br()))
       ist(
-        d.textBetween(0, d.content.size, "", (node) => {
+        taggedNode.textBetween(0, taggedNode.content.size, "", (node) => {
           if (node.type.name === "image") return "<image>"
           if (node.type.name === "hard_break") return "<break>"
           return ""
@@ -173,23 +173,23 @@ describe("Node", () => {
     })
 
     it("works with leafText", () => {
-      const d = customSchema.nodes.doc.createCheckedUnsafe({}, [
+      const checked = customSchema.nodes.doc.createCheckedUnsafe({}, [
         customSchema.nodes.paragraph.createCheckedUnsafe({}, [
           customSchema.textUnsafe("Hello "),
           customSchema.nodes.contact.createCheckedUnsafe({ name: "Alice", email: "alice@example.com" })
         ])
       ])
-      ist(d.textBetween(0, d.content.size), "Hello Alice <alice@example.com>")
+      ist(checked.textBetween(0, checked.content.size), "Hello Alice <alice@example.com>")
     })
 
     it("should ignore leafText when passing a custom leafText", () => {
-      const d = customSchema.nodes.doc.createCheckedUnsafe({}, [
+      const checked = customSchema.nodes.doc.createCheckedUnsafe({}, [
         customSchema.nodes.paragraph.createCheckedUnsafe({}, [
           customSchema.textUnsafe("Hello "),
           customSchema.nodes.contact.createCheckedUnsafe({ name: "Alice", email: "alice@example.com" })
         ])
       ])
-      ist(d.textBetween(0, d.content.size, "", "<anonymous>"), "Hello <anonymous>")
+      ist(checked.textBetween(0, checked.content.size, "", "<anonymous>"), "Hello <anonymous>")
     })
 
     it("adds block separator around empty paragraphs", () => {
@@ -257,9 +257,9 @@ describe("Node", () => {
         image: { attrs: { src: { validate: "string" } } },
         text: {}
       }
-      const s = DocSchema.makeUnsafe({ nodes })
+      const docSchema = DocSchema.makeUnsafe({ nodes })
       ist.throws(
-        () => s.nodes.image.createUnsafe({ src: true }).checkUnsafe(),
+        () => docSchema.nodes.image.createUnsafe({ src: true }).checkUnsafe(),
         /Expected value of type string for attribute src on type image, got boolean/
       )
     })
@@ -287,7 +287,7 @@ describe("Node", () => {
     )
 
     it("checks attribute schemas", () => {
-      const s = DocSchema.makeUnsafe({
+      const docSchema = DocSchema.makeUnsafe({
         nodes: {
           doc: { content: Content.oneOrMore("heading") },
           heading: {
@@ -299,9 +299,15 @@ describe("Node", () => {
           text: {}
         }
       })
-      s.nodes.heading.createUnsafe({ level: 6 }).checkUnsafe()
-      ist.throws(() => s.nodes.heading.createUnsafe({ level: 7 }).checkUnsafe(), /Invalid value for attribute level/)
-      ist.throws(() => s.nodes.heading.createUnsafe({ level: 1.5 }).checkUnsafe(), /Invalid value for attribute level/)
+      docSchema.nodes.heading.createUnsafe({ level: 6 }).checkUnsafe()
+      ist.throws(
+        () => docSchema.nodes.heading.createUnsafe({ level: 7 }).checkUnsafe(),
+        /Invalid value for attribute level/
+      )
+      ist.throws(
+        () => docSchema.nodes.heading.createUnsafe({ level: 1.5 }).checkUnsafe(),
+        /Invalid value for attribute level/
+      )
     })
   })
 
@@ -389,23 +395,23 @@ describe("Node", () => {
 
   describe("Option accessors", () => {
     it("returns Options for absent children", () => {
-      const d = doc(p("a"), hr())
-      assert.isTrue(Option.isSome(d.firstChild))
-      assert.strictEqual(getSome(d.lastChild).type.name, "horizontal_rule")
+      const taggedNode = doc(p("a"), hr())
+      assert.isTrue(Option.isSome(taggedNode.firstChild))
+      assert.strictEqual(getSome(taggedNode.lastChild).type.name, "horizontal_rule")
       assert.isTrue(Option.isNone(hr().firstChild))
-      assert.isTrue(Option.isNone(d.maybeChild(2)))
-      assert.isTrue(Option.isNone(d.nodeAt(100)))
-      assert.isTrue(Option.isNone(d.childAfter(d.content.size).node))
-      assert.isTrue(Option.isNone(d.childBefore(0).node))
+      assert.isTrue(Option.isNone(taggedNode.maybeChild(2)))
+      assert.isTrue(Option.isNone(taggedNode.nodeAt(100)))
+      assert.isTrue(Option.isNone(taggedNode.childAfter(taggedNode.content.size).node))
+      assert.isTrue(Option.isNone(taggedNode.childBefore(0).node))
     })
 
     it.effect("fails with a PositionError for out-of-range children", () =>
       Effect.gen(function* () {
-        const d = doc(p("a"))
-        assert.strictEqual((yield* d.child(0)).type.name, "paragraph")
-        const err = yield* Effect.flip(d.child(1))
+        const taggedNode = doc(p("a"))
+        assert.strictEqual((yield* taggedNode.child(0)).type.name, "paragraph")
+        const err = yield* Effect.flip(taggedNode.child(1))
         assert.strictEqual(err._tag, "PositionError")
-        ist.throws(() => d.childUnsafe(1), /out of range/)
+        ist.throws(() => taggedNode.childUnsafe(1), /out of range/)
       })
     )
   })
@@ -477,18 +483,18 @@ describe("Node", () => {
 
     it.effect("decodes and encodes attributes whose schema transforms", () =>
       Effect.gen(function* () {
-        const s = DocSchema.makeUnsafe({
+        const docSchema = DocSchema.makeUnsafe({
           nodes: {
             doc: { content: Content.parse("stamp*") },
             stamp: { attrs: { at: { schema: Schema.Trim, default: "" } } },
             text: {}
           }
         })
-        const node = yield* s.nodeFromJSON({ type: "doc", content: [{ type: "stamp", attrs: { at: "  5 " } }] })
+        const node = yield* docSchema.nodeFromJSON({ type: "doc", content: [{ type: "stamp", attrs: { at: "  5 " } }] })
         const stamp = getSome(node.content.firstChild)
         assert.strictEqual("at" in stamp.attrs && stamp.attrs.at, "5")
         assert.deepStrictEqual(node.toJSON(), { type: "doc", content: [{ type: "stamp", attrs: { at: "5" } }] })
-        const bad = yield* Effect.flip(s.nodeFromJSON({ type: "stamp", attrs: { at: 5 } }))
+        const bad = yield* Effect.flip(docSchema.nodeFromJSON({ type: "stamp", attrs: { at: 5 } }))
         assert.strictEqual(bad._tag, "JSONError")
         ist.throws(() => schema.nodeFromJSONUnsafe({ type: "nope" }), /Unknown node type/)
       })
@@ -497,11 +503,11 @@ describe("Node", () => {
     it.effect("NodeFromJSON decodes and encodes nodes", () =>
       Effect.gen(function* () {
         const codec = NodeFromJSON(schema)
-        const d = doc(p("foo", em("bar"), img({ alt: "x" })), blockquote(p("q")))
-        const json = yield* Schema.encodeEffect(codec)(d)
-        assert.deepStrictEqual(json, d.toJSON())
+        const taggedNode = doc(p("foo", em("bar"), img({ alt: "x" })), blockquote(p("q")))
+        const json = yield* Schema.encodeEffect(codec)(taggedNode)
+        assert.deepStrictEqual(json, taggedNode.toJSON())
         const back = yield* Schema.decodeUnknownEffect(codec)(jsonRoundTrip(json))
-        ist(back, d, eq)
+        ist(back, taggedNode, eq)
         const para = yield* Schema.decodeEffect(codec)({
           type: "paragraph",
           content: [{ type: "text", text: "x" }]
@@ -516,9 +522,9 @@ describe("Node", () => {
     it.effect("DocFromJSON only accepts top-level nodes", () =>
       Effect.gen(function* () {
         const codec = DocFromJSON(schema)
-        const d = doc(p("foo"))
-        const back = yield* Schema.decodeEffect(codec)(d.toJSON())
-        ist(back, d, eq)
+        const taggedNode = doc(p("foo"))
+        const back = yield* Schema.decodeEffect(codec)(taggedNode.toJSON())
+        ist(back, taggedNode, eq)
         const err = yield* Effect.flip(Schema.decodeEffect(codec)(p("foo").toJSON()))
         assert.match(err.message, /Expected a doc node, got paragraph/)
       })

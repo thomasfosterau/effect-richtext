@@ -6,7 +6,7 @@
 import type * as Effect from "effect/Effect"
 import * as Predicate from "effect/Predicate"
 import * as Option from "effect/Option"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { attempt } from "../internal/attempt.ts"
 import { showJson } from "../internal/json.ts"
 import { isValidName, isValidQualifiedName } from "../internal/names.ts"
@@ -206,7 +206,7 @@ export class DOMSerializer<Sc extends AnySchema = AnySchema> {
    * Throws a `DOMSpecError` (as a defect) for invalid output specs.
    */
   serializeMark(mark: Mark<Sc, any>, inline: boolean, options: SerializeOptions = {}): Option.Option<RenderedSpec> {
-    return Option.map(Rec.get(this.marks, mark.type.name), (toDOM) =>
+    return Option.map(Record.get(this.marks, mark.type.name), (toDOM) =>
       renderSpecInner(docFor(options), toDOM(mark, inline), Option.none(), mark.attrs)
     )
   }
@@ -273,11 +273,11 @@ export class DOMSerializer<Sc extends AnySchema = AnySchema> {
   }
 }
 
-const isDOMSpecError = (u: unknown): u is DOMSpecError => u instanceof DOMSpecError
+const isDOMSpecError = (input: unknown): input is DOMSpecError => input instanceof DOMSpecError
 
 function gatherToDOM(obj: { readonly [name: string]: NodeType<any, any> | MarkType<any, any> }) {
   const result: { [name: string]: (value: any, inline: boolean) => DOMOutputSpec } = {}
-  Rec.toEntries(obj).forEach(([name, type]) => {
+  Record.toEntries(obj).forEach(([name, type]) => {
     // SAFETY: node and mark specs' `toDOM` share this shape; `inline` is ignored by node serializers.
     const spec: { readonly toDOM?: (value: any, inline: boolean) => DOMOutputSpec } = type.spec
     if (spec.toDOM) result[name] = spec.toDOM
@@ -311,7 +311,7 @@ function suspiciousAttributesInner(attrs: Attrs): ReadonlyArray<unknown> {
           value.forEach(scan)
         }
       } else {
-        Rec.values(value).forEach(scan)
+        Record.values(value).forEach(scan)
       }
     }
   }
@@ -374,7 +374,7 @@ function renderSpecInner(
   // Checked on `spec[1]` so that `attrs` keeps its `any` values.
   if (Predicate.isObjectOrArray(spec[1]) && attrs.nodeType == null && !Array.isArray(attrs)) {
     start = 2
-    Rec.toEntries<string, any>(attrs).forEach(([name, value]) => {
+    Record.toEntries<string, any>(attrs).forEach(([name, value]) => {
       if (value != null) {
         const sep = name.indexOf(" ")
         checkSpecName("attribute", sep > 0 ? name.slice(sep + 1) : name, sep > 0)
@@ -386,9 +386,9 @@ function renderSpecInner(
   }
   // A content hole must be the only child, so it ends the walk.
   let hole = false
-  spec.slice(start).forEach((child: DOMOutputSpec | 0, k) => {
+  spec.slice(start).forEach((child: DOMOutputSpec | 0, index) => {
     if (child === 0) {
-      if (start + k < spec.length - 1 || k > 0) {
+      if (start + index < spec.length - 1 || index > 0) {
         throw new DOMSpecError({ message: "Content hole must be the only child of its parent node" })
       }
       hole = true

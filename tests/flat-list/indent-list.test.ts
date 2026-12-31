@@ -5,8 +5,8 @@ import type { Node } from "@thomasfosterau/effect-richtext/Model"
 import { setupTestingEditor } from "./setup.ts"
 
 describe("indentList", () => {
-  const t = setupTestingEditor()
-  const markdown = t.markdown
+  const testingEditor = setupTestingEditor()
+  const markdown = testingEditor.markdown
 
   const indentList = createIndentListCommand()
   const strictIndentList = createIndentListCommand({
@@ -14,7 +14,7 @@ describe("indentList", () => {
   })
 
   it("can indent a list node and append it to the previous list node", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -26,7 +26,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -38,7 +38,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -52,7 +52,7 @@ describe("indentList", () => {
   })
 
   it("can indent multiple list nodes and append them to the previous list node", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -68,7 +68,7 @@ describe("indentList", () => {
   })
 
   it("should not wrap a paragraph with a new list node when it will bring a new visual bullet", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -85,7 +85,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -108,7 +108,7 @@ describe("indentList", () => {
   })
 
   it("can indent a paragraph and append it to the previous sibling list node", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -127,7 +127,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -151,7 +151,7 @@ describe("indentList", () => {
   })
 
   it("can only indent selected part when the selection across multiple depth of a nested lists", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1a
@@ -173,7 +173,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1a
@@ -209,7 +209,7 @@ describe("indentList", () => {
   })
 
   it("can indent multiple list nodes and append them to the previous list node", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -225,7 +225,7 @@ describe("indentList", () => {
   })
 
   it("can add ambitious indentations", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -239,9 +239,13 @@ describe("indentList", () => {
   })
 
   it("can add ambitious indentations at the start of the document", () => {
-    t.applyCommand(indentList, t.doc(t.bulletList(t.p("A<a>"))), t.doc(t.bulletList(t.bulletList(t.p("A<a>")))))
+    testingEditor.applyCommand(
+      indentList,
+      testingEditor.doc(testingEditor.bulletList(testingEditor.p("A<a>"))),
+      testingEditor.doc(testingEditor.bulletList(testingEditor.bulletList(testingEditor.p("A<a>"))))
+    )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - B<a>
@@ -257,7 +261,7 @@ describe("indentList", () => {
   })
 
   it("can split the list when necessary", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -279,7 +283,7 @@ describe("indentList", () => {
   })
 
   it("can keep attributes", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - [ ] A1
@@ -291,7 +295,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         1. A1
@@ -306,7 +310,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - [x] A1
@@ -324,7 +328,7 @@ describe("indentList", () => {
   })
 
   it("can keep the indentation of sub list nodes", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -346,44 +350,59 @@ describe("indentList", () => {
   })
 
   it("can move all collapsed content", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
-      t.doc(
-        t.bulletList(t.p("A1")),
-        t.bulletList(t.p("A2")),
-        t.collapsedToggleList(t.p("A3<a>"), t.bulletList(t.p("B1")), t.bulletList(t.p("B2")), t.bulletList(t.p("B3")))
+      testingEditor.doc(
+        testingEditor.bulletList(testingEditor.p("A1")),
+        testingEditor.bulletList(testingEditor.p("A2")),
+        testingEditor.collapsedToggleList(
+          testingEditor.p("A3<a>"),
+          testingEditor.bulletList(testingEditor.p("B1")),
+          testingEditor.bulletList(testingEditor.p("B2")),
+          testingEditor.bulletList(testingEditor.p("B3"))
+        )
       ),
-      t.doc(
-        t.bulletList(t.p("A1")),
-        t.bulletList(
-          t.p("A2"),
-          t.collapsedToggleList(t.p("A3<a>"), t.bulletList(t.p("B1")), t.bulletList(t.p("B2")), t.bulletList(t.p("B3")))
+      testingEditor.doc(
+        testingEditor.bulletList(testingEditor.p("A1")),
+        testingEditor.bulletList(
+          testingEditor.p("A2"),
+          testingEditor.collapsedToggleList(
+            testingEditor.p("A3<a>"),
+            testingEditor.bulletList(testingEditor.p("B1")),
+            testingEditor.bulletList(testingEditor.p("B2")),
+            testingEditor.bulletList(testingEditor.p("B3"))
+          )
         )
       )
     )
   })
 
   it("can expand a collapsed list node if something is indent into it", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
-      t.doc(
-        t.collapsedToggleList(t.p("A1"), t.bulletList(t.p("B1")), t.bulletList(t.p("B2")), t.bulletList(t.p("B3"))),
-        t.p("<a>")
+      testingEditor.doc(
+        testingEditor.collapsedToggleList(
+          testingEditor.p("A1"),
+          testingEditor.bulletList(testingEditor.p("B1")),
+          testingEditor.bulletList(testingEditor.p("B2")),
+          testingEditor.bulletList(testingEditor.p("B3"))
+        ),
+        testingEditor.p("<a>")
       ),
-      t.doc(
-        t.expandedToggleList(
-          t.p("A1"),
-          t.bulletList(t.p("B1")),
-          t.bulletList(t.p("B2")),
-          t.bulletList(t.p("B3")),
-          t.p("<a>")
+      testingEditor.doc(
+        testingEditor.expandedToggleList(
+          testingEditor.p("A1"),
+          testingEditor.bulletList(testingEditor.p("B1")),
+          testingEditor.bulletList(testingEditor.p("B2")),
+          testingEditor.bulletList(testingEditor.p("B3")),
+          testingEditor.p("<a>")
         )
       )
     )
   })
 
   it("can keep the indentation of sub list nodes when moving multiple list", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -403,7 +422,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -423,7 +442,7 @@ describe("indentList", () => {
   })
 
   it("can keep the indentation of siblings around the indented item", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -440,7 +459,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -459,7 +478,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -485,7 +504,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -504,7 +523,7 @@ describe("indentList", () => {
   })
 
   it("can indent a paragraph that not inside a list node", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -518,7 +537,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -542,37 +561,46 @@ describe("indentList", () => {
   })
 
   it("can accept custom positions", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createIndentListCommand({ from: 13, to: 17 }),
-      t.doc(
+      testingEditor.doc(
         /*0*/
-        t.bulletList(/*1*/ t.p("A1") /*5*/),
+        testingEditor.bulletList(/*1*/ testingEditor.p("A1") /*5*/),
         /*6*/
-        t.bulletList(/*7*/ t.p("A2<a>") /*11*/),
+        testingEditor.bulletList(/*7*/ testingEditor.p("A2<a>") /*11*/),
         /*12*/
-        t.bulletList(/*13*/ t.p("A3") /*17*/)
+        testingEditor.bulletList(/*13*/ testingEditor.p("A3") /*17*/)
         /*18*/
       ),
-      t.doc(t.bulletList(t.p("A1")), t.bulletList(t.p("A2"), t.bulletList(t.p("A3"))))
+      testingEditor.doc(
+        testingEditor.bulletList(testingEditor.p("A1")),
+        testingEditor.bulletList(testingEditor.p("A2"), testingEditor.bulletList(testingEditor.p("A3")))
+      )
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createIndentListCommand({ from: 10, to: 17 }),
-      t.doc(
+      testingEditor.doc(
         /*0*/
-        t.bulletList(/*1*/ t.p("A1") /*5*/),
+        testingEditor.bulletList(/*1*/ testingEditor.p("A1") /*5*/),
         /*6*/
-        t.bulletList(/*7*/ t.p("A2<a>") /*11*/),
+        testingEditor.bulletList(/*7*/ testingEditor.p("A2<a>") /*11*/),
         /*12*/
-        t.bulletList(/*13*/ t.p("A3") /*17*/)
+        testingEditor.bulletList(/*13*/ testingEditor.p("A3") /*17*/)
         /*18*/
       ),
-      t.doc(t.bulletList(t.p("A1"), t.bulletList(t.p("A2")), t.bulletList(t.p("A3"))))
+      testingEditor.doc(
+        testingEditor.bulletList(
+          testingEditor.p("A1"),
+          testingEditor.bulletList(testingEditor.p("A2")),
+          testingEditor.bulletList(testingEditor.p("A3"))
+        )
+      )
     )
   })
 
   it("can handle some complex nested lists", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       indentList,
       markdown`
         - A1
@@ -598,8 +626,8 @@ describe("indentList", () => {
   })
 
   const countSteps = (doc: Node<any>, expected: Node<any>) => {
-    t.add(doc)
-    const [applied, [tr]] = t.capture(createIndentListCommand())
+    testingEditor.add(doc)
+    const [applied, [tr]] = testingEditor.capture(createIndentListCommand())
     expect(applied).toBe(true)
     expect(tr.doc.toJSON()).toEqual(expected.toJSON())
     return tr.steps.length
@@ -733,9 +761,13 @@ describe("indentList", () => {
   })
 
   it("should not indent a block without a previous list sibling in strict mode", () => {
-    t.applyCommand(strictIndentList, t.doc(t.bulletList(t.p("A<a>"))), null)
+    testingEditor.applyCommand(
+      strictIndentList,
+      testingEditor.doc(testingEditor.bulletList(testingEditor.p("A<a>"))),
+      null
+    )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
       markdown`
         - B<a>
@@ -745,7 +777,7 @@ describe("indentList", () => {
       null
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
       markdown`
         X
@@ -755,7 +787,7 @@ describe("indentList", () => {
       null
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
       markdown`
         - A
@@ -764,7 +796,7 @@ describe("indentList", () => {
       null
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
       markdown`
         1. A<a>
@@ -773,7 +805,7 @@ describe("indentList", () => {
       null
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
       markdown`
         - [ ] A<a>
@@ -782,12 +814,24 @@ describe("indentList", () => {
       null
     )
 
-    t.applyCommand(strictIndentList, t.doc(t.expandedToggleList(t.p("B"), t.bulletList(t.p("C<a>")))), null)
+    testingEditor.applyCommand(
+      strictIndentList,
+      testingEditor.doc(
+        testingEditor.expandedToggleList(testingEditor.p("B"), testingEditor.bulletList(testingEditor.p("C<a>")))
+      ),
+      null
+    )
 
-    t.applyCommand(strictIndentList, t.doc(t.collapsedToggleList(t.p("B<a>"), t.bulletList(t.p("C")))), null)
+    testingEditor.applyCommand(
+      strictIndentList,
+      testingEditor.doc(
+        testingEditor.collapsedToggleList(testingEditor.p("B<a>"), testingEditor.bulletList(testingEditor.p("C")))
+      ),
+      null
+    )
 
     // A pre-existing hidden wrapper is left alone.
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
       markdown`
         - - B<a>
@@ -798,7 +842,7 @@ describe("indentList", () => {
   })
 
   it("should not indent multiple list nodes when the first one has no previous list sibling", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
       markdown`
         - A
@@ -808,7 +852,7 @@ describe("indentList", () => {
       null
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
       markdown`
         - A<a>
@@ -827,15 +871,15 @@ describe("indentList", () => {
 
           B2c
     `
-    t.add(before)
-    const [result, dispatched] = t.capture(strictIndentList)
+    testingEditor.add(before)
+    const [result, dispatched] = testingEditor.capture(strictIndentList)
     expect(result).toBe(false)
     expect(dispatched).toEqual([])
-    expect(t.editor.state.doc.toJSON()).toEqual(before.toJSON())
+    expect(testingEditor.editor.state.doc.toJSON()).toEqual(before.toJSON())
   })
 
   it("can indent list nodes into the previous list sibling in strict mode", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
       markdown`
         - A
@@ -847,7 +891,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
       markdown`
         - A
@@ -863,7 +907,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
       markdown`
         - A
@@ -878,7 +922,7 @@ describe("indentList", () => {
     )
 
     // A pre-existing hidden wrapper is left alone.
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
       markdown`
         - - B
@@ -900,7 +944,7 @@ describe("indentList", () => {
   })
 
   it("can keep attributes in strict mode", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
       markdown`
         1. A
@@ -912,7 +956,7 @@ describe("indentList", () => {
       `
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
       markdown`
         - [ ] A
@@ -927,51 +971,62 @@ describe("indentList", () => {
 
   it("can expand a collapsed list node if something is indent into it in strict mode", () => {
     // Same as without the option: the target toggle becomes expanded.
-    t.applyCommand(
+    testingEditor.applyCommand(
       strictIndentList,
-      t.doc(t.collapsedToggleList(t.p("A")), t.collapsedToggleList(t.p("B<a>"), t.bulletList(t.p("C")))),
-      t.doc(t.expandedToggleList(t.p("A"), t.collapsedToggleList(t.p("B<a>"), t.bulletList(t.p("C")))))
+      testingEditor.doc(
+        testingEditor.collapsedToggleList(testingEditor.p("A")),
+        testingEditor.collapsedToggleList(testingEditor.p("B<a>"), testingEditor.bulletList(testingEditor.p("C")))
+      ),
+      testingEditor.doc(
+        testingEditor.expandedToggleList(
+          testingEditor.p("A"),
+          testingEditor.collapsedToggleList(testingEditor.p("B<a>"), testingEditor.bulletList(testingEditor.p("C")))
+        )
+      )
     )
   })
 
   it("can accept custom positions in strict mode", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createIndentListCommand({ strict: true, from: 13, to: 17 }),
-      t.doc(
+      testingEditor.doc(
         /*0*/
-        t.bulletList(/*1*/ t.p("A1") /*5*/),
+        testingEditor.bulletList(/*1*/ testingEditor.p("A1") /*5*/),
         /*6*/
-        t.bulletList(/*7*/ t.p("A2") /*11*/),
+        testingEditor.bulletList(/*7*/ testingEditor.p("A2") /*11*/),
         /*12*/
-        t.bulletList(/*13*/ t.p("A3<a>") /*17*/)
+        testingEditor.bulletList(/*13*/ testingEditor.p("A3<a>") /*17*/)
         /*18*/
       ),
-      t.doc(t.bulletList(t.p("A1")), t.bulletList(t.p("A2"), t.bulletList(t.p("A3<a>"))))
+      testingEditor.doc(
+        testingEditor.bulletList(testingEditor.p("A1")),
+        testingEditor.bulletList(testingEditor.p("A2"), testingEditor.bulletList(testingEditor.p("A3<a>")))
+      )
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createIndentListCommand({ strict: true, from: 1, to: 5 }),
-      t.doc(
+      testingEditor.doc(
         /*0*/
-        t.bulletList(/*1*/ t.p("A1") /*5*/),
+        testingEditor.bulletList(/*1*/ testingEditor.p("A1") /*5*/),
         /*6*/
-        t.bulletList(/*7*/ t.p("A2") /*11*/),
+        testingEditor.bulletList(/*7*/ testingEditor.p("A2") /*11*/),
         /*12*/
-        t.bulletList(/*13*/ t.p("A3<a>") /*17*/)
+        testingEditor.bulletList(/*13*/ testingEditor.p("A3<a>") /*17*/)
         /*18*/
       ),
       null
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createIndentListCommand({ strict: true, from: 1, to: 11 }),
-      t.doc(
+      testingEditor.doc(
         /*0*/
-        t.bulletList(/*1*/ t.p("A1") /*5*/),
+        testingEditor.bulletList(/*1*/ testingEditor.p("A1") /*5*/),
         /*6*/
-        t.bulletList(/*7*/ t.p("A2") /*11*/),
+        testingEditor.bulletList(/*7*/ testingEditor.p("A2") /*11*/),
         /*12*/
-        t.bulletList(/*13*/ t.p("A3<a>") /*17*/)
+        testingEditor.bulletList(/*13*/ testingEditor.p("A3<a>") /*17*/)
         /*18*/
       ),
       null

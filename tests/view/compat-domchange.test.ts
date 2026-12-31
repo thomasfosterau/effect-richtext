@@ -26,12 +26,12 @@ import { findTextNode, flush, tempEditor } from "./compat-view.ts"
 const img = img_({ src: "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" })
 
 function setSel(aNode: Node, aOff: number, fNode?: Node, fOff = 0) {
-  const r = document.createRange(),
-    s = present(window.getSelection())
-  r.setEnd(fNode || aNode, fNode ? fOff : aOff)
-  r.setStart(aNode, aOff)
-  s.removeAllRanges()
-  s.addRange(r)
+  const range = document.createRange(),
+    selection = present(window.getSelection())
+  range.setEnd(fNode || aNode, fNode ? fOff : aOff)
+  range.setStart(aNode, aOff)
+  selection.removeAllRanges()
+  selection.addRange(range)
 }
 
 describe("DOM change", () => {

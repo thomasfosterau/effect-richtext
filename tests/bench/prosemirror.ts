@@ -79,9 +79,9 @@ export const prosemirror: Lib<ProseMirrorTypes> = {
   fromJSON: (json) => Node.fromJSON(schema, json),
   child: (node, index) => node.child(index),
   inlineAt: (doc, pos) => doc.resolve(pos).parent.inlineContent,
-  forEachText: (doc, f) =>
+  forEachText: (doc, transform) =>
     doc.descendants((node, pos) => {
-      if (node.isText) f(node.textContent, pos)
+      if (node.isText) transform(node.textContent, pos)
     }),
   mark: (name) => schema.marks[name].create(),
 

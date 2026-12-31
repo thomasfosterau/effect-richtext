@@ -2,7 +2,7 @@
 // failure prints the seed and the shrunk choices; pin each fixed counterexample
 // as a plain example test beside the codec's own suite.
 import { it } from "@effect/vitest"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Order from "effect/Order"
 import * as Schema from "effect/Schema"
@@ -150,17 +150,17 @@ describe("Transform laws", () => {
   it.prop(
     "a replace inverts, replays its steps, and is found by a diff",
     [Choices, Choices, Position, Position, Position, Position],
-    ([choices, sliceChoices, a, b, c, d]) => {
+    ([choices, sliceChoices, first, second, third, delta]) => {
       const doc = basicDoc(choices)
       const source = basicDoc(sliceChoices)
-      const [from, to] = Arr.sort([positionIn(doc, a), positionIn(doc, b)], Order.Number)
-      const [sliceFrom, sliceTo] = Arr.sort([positionIn(source, c), positionIn(source, d)], Order.Number)
+      const [from, to] = Array.sort([positionIn(doc, first), positionIn(doc, second)], Order.Number)
+      const [sliceFrom, sliceTo] = Array.sort([positionIn(source, third), positionIn(source, delta)], Order.Number)
       const tr = new Transform(doc).replaceUnsafe(from ?? 0, to ?? 0, source.sliceUnsafe(sliceFrom, sliceTo))
       tr.doc.checkUnsafe()
 
       const inverse = new Transform(tr.doc)
       tr.steps
-        .map((step, i) => step.invert(tr.docs[i] ?? doc))
+        .map((step, index) => step.invert(tr.docs[index] ?? doc))
         .reverse()
         .forEach((step) => inverse.stepUnsafe(step))
       ist(inverse.doc, doc, eq)
@@ -168,7 +168,7 @@ describe("Transform laws", () => {
       const replayed = new Transform(doc)
       tr.steps.forEach((step) => replayed.stepUnsafe(step))
       ist(replayed.doc, tr.doc, eq)
-      testDiff(doc, tr.doc, a % 2 === 0)
+      testDiff(doc, tr.doc, first % 2 === 0)
     },
     runs
   )
@@ -176,17 +176,17 @@ describe("Transform laws", () => {
   it.prop(
     "a diff turns any document into any other",
     [Choices, Choices, Schema.Boolean],
-    ([a, b, isWord]) => testDiff(listDoc(a), listDoc(b), isWord),
+    ([first, second, isWord]) => testDiff(listDoc(first), listDoc(second), isWord),
     runs
   )
 
   it.prop(
     "blockRange is symmetric in its two positions",
     [Choices, Position, Position],
-    ([choices, a, b]) => {
+    ([choices, first, second]) => {
       const doc = basicDoc(choices)
-      const $a = doc.resolveUnsafe(positionIn(doc, a))
-      const $b = doc.resolveUnsafe(positionIn(doc, b))
+      const $a = doc.resolveUnsafe(positionIn(doc, first))
+      const $b = doc.resolveUnsafe(positionIn(doc, second))
       assert.deepStrictEqual(rangeOf($a.blockRange($b, notDoc)), rangeOf($b.blockRange($a, notDoc)))
     },
     runs

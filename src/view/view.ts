@@ -4,9 +4,9 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as Cause from "effect/Cause"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
@@ -921,8 +921,8 @@ export class EditorView<Sc extends AnySchema = AnySchema, R = never, E = never> 
     this.listeners.forEach((listener) => {
       try {
         listener(update)
-      } catch (e) {
-        this.reportError(Cause.die(e))
+      } catch (error) {
+        this.reportError(Cause.die(error))
       }
     })
   }
@@ -937,15 +937,15 @@ export class EditorView<Sc extends AnySchema = AnySchema, R = never, E = never> 
     // Copy on write, so that listeners can unsubscribe while being notified.
     this.listeners = [...this.listeners, listener]
     return () => {
-      this.listeners = this.listeners.filter((l) => l !== listener)
+      this.listeners = this.listeners.filter((callback) => callback !== listener)
     }
   }
 
-  private withDispatching<A>(transactions: ReadonlyArray<Transaction<Sc>>, f: () => A): A {
+  private withDispatching<A>(transactions: ReadonlyArray<Transaction<Sc>>, transform: () => A): A {
     const prev = this.dispatching
     this.dispatching = Option.some(transactions)
     try {
-      return f()
+      return transform()
     } finally {
       this.dispatching = prev
     }
@@ -956,7 +956,7 @@ export class EditorView<Sc extends AnySchema = AnySchema, R = never, E = never> 
     const startDOM = this.domSelectionRange().focusNode
     if (!startDOM || !this.dom.contains(startDOM.nodeType == 1 ? startDOM : startDOM.parentNode)) {
       // Ignore selections outside the editor
-    } else if (this.someHandler("handleScrollToSelection", (f) => f(this))) {
+    } else if (this.someHandler("handleScrollToSelection", (transform) => transform(this))) {
       // Handled
     } else if (this.state.selection instanceof NodeSelection) {
       const target = this.docView.domAfterPos(this.state.selection.from)
@@ -967,7 +967,7 @@ export class EditorView<Sc extends AnySchema = AnySchema, R = never, E = never> 
   }
 
   private destroyPluginViews() {
-    Arr.reverse(this.pluginViews.splice(0)).forEach((view) => view.destroy?.())
+    Array.reverse(this.pluginViews.splice(0)).forEach((view) => view.destroy?.())
   }
 
   private updatePluginViews(prevState?: EditorState<Sc, R, E>) {
@@ -1018,26 +1018,26 @@ export class EditorView<Sc extends AnySchema = AnySchema, R = never, E = never> 
   ): Option.Option<NonNullable<EditorProps<Sc, R, E>[PropName]>>
   someProp<PropName extends keyof EditorProps<Sc, R, E>, Result>(
     propName: PropName,
-    f?: (value: NonNullable<EditorProps<Sc, R, E>[PropName]>) => Result
+    transform?: (value: NonNullable<EditorProps<Sc, R, E>[PropName]>) => Result
   ): Option.Option<Result> {
     const read = (props: EditorProps<Sc, R, E>) => {
       const prop = props && props[propName]
       // SAFETY: without `f`, the second overload returns the prop itself.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      return prop != null && (f ? f(prop) : (prop as Result))
+      return prop != null && (transform ? transform(prop) : (prop as Result))
     }
     let value = read(this._props)
     if (value) return Option.some(value)
     // Prop lookups run many times per keystroke, so these stay plain loops.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < this.directPlugins.length; i++) {
-      if ((value = read(this.directPlugins[i].props))) return Option.some(value)
+    for (let index = 0; index < this.directPlugins.length; index++) {
+      if ((value = read(this.directPlugins[index].props))) return Option.some(value)
     }
     const plugins = this.state.plugins
     if (plugins) {
       // oxlint-disable-next-line effect/imperative-loops
-      for (let i = 0; i < plugins.length; i++) {
-        if ((value = read(plugins[i].props))) return Option.some(value)
+      for (let index = 0; index < plugins.length; index++) {
+        if ((value = read(plugins[index].props))) return Option.some(value)
       }
     }
     return Option.none()
@@ -1051,9 +1051,9 @@ export class EditorView<Sc extends AnySchema = AnySchema, R = never, E = never> 
    */
   someHandler<PropName extends keyof EditorProps<Sc, R, E>>(
     propName: PropName,
-    f: (value: NonNullable<EditorProps<Sc, R, E>[PropName]>) => HandlerResult<any, any>
+    transform: (value: NonNullable<EditorProps<Sc, R, E>[PropName]>) => HandlerResult<any, any>
   ): boolean {
-    return Option.isSome(this.someProp(propName, (h) => this.runHandler(f(h))))
+    return Option.isSome(this.someProp(propName, (h) => this.runHandler(transform(h))))
   }
 
   /**
@@ -1431,7 +1431,7 @@ function computeDocDeco(view: EditorView<any, any, any>) {
         prop(view.state as EditorState<any>)
       : prop
     {
-      Rec.keys(value).forEach((attr) => {
+      Record.keys(value).forEach((attr) => {
         if (attr == "class") {
           attrs.class += " " + value[attr]
         } else if (attr == "style") {
@@ -1476,7 +1476,7 @@ function selectionContextChanged(sel1: Selection<any>, sel2: Selection<any>) {
 function buildNodeViews(view: EditorView<any, any, any>) {
   const result: NodeViewSet = Object.create(null)
   function add(obj: { readonly [name: string]: any }) {
-    Rec.keys(obj).forEach((prop) => {
+    Record.keys(obj).forEach((prop) => {
       if (!Object.prototype.hasOwnProperty.call(result, prop)) {
         result[prop] = obj[prop]
       }
@@ -1487,9 +1487,9 @@ function buildNodeViews(view: EditorView<any, any, any>) {
   return result
 }
 
-function changedNodeViews(a: NodeViewSet, b: NodeViewSet) {
-  const props = Rec.keys(a)
-  return props.some((prop) => a[prop] != b[prop]) || props.length != Rec.keys(b).length
+function changedNodeViews(left: NodeViewSet, right: NodeViewSet) {
+  const props = Record.keys(left)
+  return props.some((prop) => left[prop] != right[prop]) || props.length != Record.keys(right).length
 }
 
 // `node` and its parents, innermost first.

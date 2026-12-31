@@ -101,7 +101,7 @@ export class Slice<Sc extends AnySchema = AnySchema> implements Equal.Equal {
   toJSON(): SliceJSON {
     if (!this.content.size) return { content: [] }
     const json: Types.Mutable<SliceJSON> = {
-      content: this.content.content.map((n) => n.toJSON())
+      content: this.content.content.map((node) => node.toJSON())
     }
     if (this.openStart > 0) json.openStart = this.openStart
     if (this.openEnd > 0) json.openEnd = this.openEnd
@@ -119,7 +119,7 @@ export class Slice<Sc extends AnySchema = AnySchema> implements Equal.Equal {
     if (json.content != null && !Array.isArray(json.content)) {
       throw new JSONError({ message: "Invalid input for Slice.fromJSON" })
     }
-    const nodes = (json.content ?? []).map((n: unknown) => schema.nodeFromJSONUnsafe(n))
+    const nodes = (json.content ?? []).map((node: unknown) => schema.nodeFromJSONUnsafe(node))
     return new Slice(Fragment.fromArray(nodes), openStart, openEnd)
   }
 
@@ -137,9 +137,9 @@ export class Slice<Sc extends AnySchema = AnySchema> implements Equal.Equal {
 
 // How many nodes deep the first (or last) edge of a fragment can be opened.
 function openDepth(fragment: Fragment<any, any>, last: boolean, openIsolating: boolean): number {
-  const n = fragment.content[last ? fragment.content.length - 1 : 0]
-  if (!n || n.isLeaf || (!openIsolating && n.type.spec.isolating)) return 0
-  return 1 + openDepth(n.content, last, openIsolating)
+  const contentEntry = fragment.content[last ? fragment.content.length - 1 : 0]
+  if (!contentEntry || contentEntry.isLeaf || (!openIsolating && contentEntry.type.spec.isolating)) return 0
+  return 1 + openDepth(contentEntry.content, last, openIsolating)
 }
 
 function removeRange<Sc extends AnySchema>(content: Fragment<Sc>, from: number, to: number): Fragment<Sc> {
@@ -327,8 +327,8 @@ function replaceTwoWay<Sc extends AnySchema>(
 function prepareSliceForReplace<Sc extends AnySchema>(slice: Slice<Sc>, $along: ResolvedPos<Sc>) {
   const extra = $along.depth - slice.openStart,
     parent = $along.node(extra)
-  const node = Array.from({ length: extra }, (_, i) => i).reduceRight(
-    (inner, i) => $along.node(i).copy(Fragment.from(inner)),
+  const node = Array.from({ length: extra }, (_, index) => index).reduceRight(
+    (inner, index) => $along.node(index).copy(Fragment.from(inner)),
     parent.copy(slice.content)
   )
   return {

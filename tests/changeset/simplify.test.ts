@@ -23,8 +23,8 @@ const testSimplify = (changes: ReadonlyArray<Range>, node: Node<any>, expected: 
     node
   )
   assert.deepStrictEqual<unknown>(
-    simplified.map(({ fromA, fromB, toA, toB }, i) =>
-      expected[i]?.length === 4 ? [fromA, toA, fromB, toB] : [fromB, toB]
+    simplified.map(({ fromA, fromB, toA, toB }, index) =>
+      expected[index]?.length === 4 ? [fromA, toA, fromB, toB] : [fromB, toB]
     ),
     expected
   )

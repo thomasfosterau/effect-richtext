@@ -14,8 +14,11 @@ function get(expr: string) {
 }
 
 function match(expr: string, types: string) {
-  const ts = types ? types.split(" ").map((t) => schema.nodes[t]) : []
-  const end = ts.reduce<ContentMatch | null>((m, t) => m && m.matchType(t), get(expr))
+  const ts = types ? types.split(" ").map((part) => schema.nodes[part]) : []
+  const end = ts.reduce<ContentMatch | null>(
+    (accumulated, nodeType) => accumulated && accumulated.matchType(nodeType),
+    get(expr)
+  )
   return end ? end.validEnd : false
 }
 
@@ -34,14 +37,18 @@ function fill(expr: string, before: Node, after: Node, result: Node | null) {
 
 function fill3(expr: string, before: Node, mid: Node, after: Node, left: Node | null, right?: Node) {
   const content = get(expr)
-  const a = present(content.matchFragment(before.content)).fillBefore(mid.content)
-  const b =
-    a && present(content.matchFragment(before.content.append(a).append(mid.content))).fillBefore(after.content, true)
+  const firstFragment = present(content.matchFragment(before.content)).fillBefore(mid.content)
+  const secondFragment =
+    firstFragment &&
+    present(content.matchFragment(before.content.append(firstFragment).append(mid.content))).fillBefore(
+      after.content,
+      true
+    )
   if (left) {
-    ist(a, left.content, eq)
-    ist(b, present(right).content, eq)
+    ist(firstFragment, left.content, eq)
+    ist(secondFragment, present(right).content, eq)
   } else {
-    ist(!b)
+    ist(!secondFragment)
   }
 }
 

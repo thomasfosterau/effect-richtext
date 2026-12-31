@@ -10,7 +10,7 @@ import * as Exit from "effect/Exit"
 import * as Option from "effect/Option"
 import * as Result from "effect/Result"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import type * as Types from "effect/Types"
 import type { AnySchema, Mark, MarkJSON, ModelError, Node, NodeJSON } from "../Model.ts"
 import { type SelectionError, StateError } from "./errors.ts"
@@ -163,7 +163,7 @@ export class Configuration<Sc extends AnySchema> {
   }
 }
 
-const isStateError = (u: unknown): u is StateError => u instanceof StateError
+const isStateError = (input: unknown): input is StateError => input instanceof StateError
 
 // EditorState's algorithms (create, apply, filter, reconfigure, fromJSON) are
 // written once, as generators that yield a plugin hook's result when it is
@@ -178,7 +178,7 @@ type Steps<A> = Generator<unknown, A>
 
 // A hook's result is an Effect to yield. Its channels are left to the run
 // that resolves it (`Run`), so they are not tracked at the yield.
-const isHookEffect = (u: unknown): u is Effect.Effect<unknown> => Effect.isEffect(u)
+const isHookEffect = (input: unknown): input is Effect.Effect<unknown> => Effect.isEffect(input)
 
 class Call {
   constructor(readonly steps: Steps<unknown>) {}
@@ -215,8 +215,8 @@ class Run<E, R> {
   }
 
   // A yielded Effect is a plugin hook's result, so its channels are E and R.
-  private isHookEffect(u: unknown): u is Effect.Effect<unknown, E, R> {
-    return Effect.isEffect(u)
+  private isHookEffect(input: unknown): input is Effect.Effect<unknown, E, R> {
+    return Effect.isEffect(input)
   }
 }
 
@@ -225,8 +225,8 @@ class Run<E, R> {
 const resume = <E, R>(run: Run<E, R>): Effect.Effect<unknown, E | StateError, R> => {
   const advanced = Result.try(() => run.advance())
   if (Result.isFailure(advanced)) {
-    const e = advanced.failure
-    return isStateError(e) ? Effect.fail(e) : Effect.die(e)
+    const failure = advanced.failure
+    return isStateError(failure) ? Effect.fail(failure) : Effect.die(failure)
   }
   const step = advanced.success
   if (step.done) return Effect.succeed(step.value)
@@ -386,7 +386,7 @@ export class EditorState<Sc extends AnySchema = AnySchema, R = never, E = never>
 
   /** Apply the given transaction to produce a new state. */
   apply(tr: Transaction<Sc>): Effect.Effect<EditorState<Sc, R, E>, E | StateError, R> {
-    return Effect.map(this.applyTransaction(tr), (r) => r.state)
+    return Effect.map(this.applyTransaction(tr), (applyResult) => applyResult.state)
   }
 
   /**
@@ -454,9 +454,9 @@ export class EditorState<Sc extends AnySchema = AnySchema, R = never, E = never>
    */
   toJSON(pluginFields?: Record<string, AnyPlugin> | string | number): EditorStateJSON {
     const result: Types.Mutable<EditorStateJSON> = { doc: this.doc.toJSON(), selection: this.selection.toJSON() }
-    if (Option.isSome(this.storedMarks)) result.storedMarks = this.storedMarks.value.map((m) => m.toJSON())
+    if (Option.isSome(this.storedMarks)) result.storedMarks = this.storedMarks.value.map((mark) => mark.toJSON())
     if (Predicate.isObjectOrArray(pluginFields)) {
-      Rec.toEntries(pluginFields).forEach(([prop, plugin]) => {
+      Record.toEntries(pluginFields).forEach(([prop, plugin]) => {
         if (prop === "doc" || prop === "selection") {
           throw new StateError({ message: "The JSON fields `doc` and `selection` are reserved" })
         }
@@ -526,7 +526,7 @@ export class EditorState<Sc extends AnySchema = AnySchema, R = never, E = never>
             const marks: Array<Mark<Sc>> = []
             const stored: Array<unknown> = data.storedMarks
             // oxlint-disable-next-line effect/imperative-loops
-            for (const m of stored) marks.push(yield config.schema.markFromJSON(m))
+            for (const match of stored) marks.push(yield config.schema.markFromJSON(match))
             instance.slots.storedMarks = Option.some(marks)
           } else {
             instance.slots.storedMarks = Option.none()
@@ -579,9 +579,9 @@ function* filterSteps<Sc extends AnySchema>(
   const plugins = state.config.plugins
   // Yields inside the loop, which a callback can't.
   // oxlint-disable-next-line effect/imperative-loops
-  for (let i = 0; i < plugins.length; i++) {
-    if (i === ignore) continue
-    const plugin = plugins[i],
+  for (let index = 0; index < plugins.length; index++) {
+    if (index === ignore) continue
+    const plugin = plugins[index],
       filter = plugin.spec.filterTransaction
     if (filter) {
       const ok = filter.call(plugin, tr, state)
@@ -612,26 +612,30 @@ function* applySteps<Sc extends AnySchema, R, E>(
   for (;;) {
     let haveNew = false
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < plugins.length; i++) {
-      const plugin = plugins[i],
+    for (let index = 0; index < plugins.length; index++) {
+      const plugin = plugins[index],
         append = plugin.spec.appendTransaction
       if (append) {
-        const n = seen.length ? seen[i].n : 0,
-          oldState = seen.length ? seen[i].state : state
+        const count = seen.length ? seen[index].n : 0,
+          oldState = seen.length ? seen[index].state : state
         const appended =
-          n < trs.length ? append.call(plugin, n ? trs.slice(n) : trs, oldState, newState) : Option.none()
+          count < trs.length ? append.call(plugin, count ? trs.slice(count) : trs, oldState, newState) : Option.none()
         const next: Option.Option<Transaction<Sc>> = isHookEffect(appended) ? yield appended : appended
-        if (Option.isSome(next) && (yield new Call(filterSteps(newState, next.value, i)))) {
+        if (Option.isSome(next) && (yield new Call(filterSteps(newState, next.value, index)))) {
           const tr = next.value
           tr.setMeta("appendedTransaction", rootTr)
           if (!seen.length) {
-            seen.push(...plugins.map((_, j) => (j < i ? { state: newState, n: trs.length } : { state, n: 0 })))
+            seen.push(
+              ...plugins.map((_, innerIndex) =>
+                innerIndex < index ? { state: newState, n: trs.length } : { state, n: 0 }
+              )
+            )
           }
           trs.push(tr)
           newState = yield new Call(applyInnerSteps(newState, tr))
           haveNew = true
         }
-        if (seen.length) seen[i] = { state: newState, n: trs.length }
+        if (seen.length) seen[index] = { state: newState, n: trs.length }
       }
     }
     if (!haveNew) return { state: newState, transactions: trs }
@@ -648,8 +652,8 @@ function* applyInnerSteps<Sc extends AnySchema, R, E>(
     fields = state.config.fields
   // Yields inside the loop, which a callback can't.
   // oxlint-disable-next-line effect/imperative-loops
-  for (let i = 0; i < fields.length; i++) {
-    const field = fields[i]
+  for (let index = 0; index < fields.length; index++) {
+    const field = fields[index]
     const value = field.apply.call(field.self, tr, state.slots[field.name], state, newInstance)
     newInstance.slots[field.name] = isHookEffect(value) ? yield value : value
   }

@@ -73,8 +73,8 @@ describe("Node", () => {
       ))
 
     it("can include parents", () => {
-      const d = doc(blockquote(p("fo<a>o"), p("bar<b>")))
-      const slice = d.slice(tagsOf(d).a, tagsOf(d).b, true)
+      const docResult = doc(blockquote(p("fo<a>o"), p("bar<b>")))
+      const slice = docResult.slice(tagsOf(docResult).a, tagsOf(docResult).b, true)
       ist(slice.toString(), '<blockquote(paragraph("o"), paragraph("bar"))>(2,2)')
     })
   })

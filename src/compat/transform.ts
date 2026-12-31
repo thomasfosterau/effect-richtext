@@ -64,7 +64,7 @@ export {
   TransformError
 }
 
-const nullable = <A>(o: Option.Option<A>): any => wrap(Option.getOrNull(o))
+const nullable = <A>(option: Option.Option<A>): any => wrap(Option.getOrNull(option))
 
 // -----------------------------------------------------------------------------
 // Mapping
@@ -133,13 +133,13 @@ export class Mapping implements Mappable {
   }
 
   /** Finds the offset of the step map that mirrors the map at the given offset, in this mapping. */
-  getMirror(n: number): number | undefined {
-    return Option.getOrUndefined(this[CORE].getMirror(n))
+  getMirror(count: number): number | undefined {
+    return Option.getOrUndefined(this[CORE].getMirror(count))
   }
 
   /** @internal */
-  setMirror(n: number, m: number): void {
-    this[CORE].setMirror(n, m)
+  setMirror(count: number, size: number): void {
+    this[CORE].setMirror(count, size)
   }
 
   /** Append the inverse of the given mapping to this one. */
@@ -254,9 +254,9 @@ export abstract class Step {
       T.Step.jsonID(id, {
         fromJSONUnsafe: (schema, json) => stepClass.fromJSON(wrap(schema), json)[CORE]
       })
-    } catch (e) {
+    } catch (error) {
       // SAFETY: the core throws its `Error`s.
-      throw new RangeError((e as Error).message, { cause: e })
+      throw new RangeError((error as Error).message, { cause: error })
     }
     // SAFETY: step classes are constructors, and ProseMirror sets `jsonID` on their prototype.
     const cls = stepClass as typeof stepClass & { readonly prototype: { jsonID?: string } }
@@ -302,9 +302,9 @@ abstract class CoreStep extends Step {
     const core = this[CORE]
     try {
       return fromCoreResult(callBase(core, "apply", [doc[CORE]]))
-    } catch (e) {
-      if (isModelError(e)) return new StepResult(null, e.message)
-      throw e
+    } catch (error) {
+      if (isModelError(error)) return new StepResult(null, error.message)
+      throw error
     }
   }
 
@@ -664,7 +664,7 @@ class MarkSetStep extends CoreStep {
 
   /** The grouped steps. */
   get steps(): ReadonlyArray<Step> {
-    return this[CORE].steps.map((s) => wrap(s))
+    return this[CORE].steps.map((step) => wrap(step))
   }
 }
 
@@ -764,12 +764,15 @@ export interface NodeTypeWithAttrs {
   attrs?: Attrs | null
 }
 
-const wrapperToCore = (w: NodeTypeWithAttrs): any => ({ type: w.type[CORE], ...(w.attrs && { attrs: w.attrs }) })
+const wrapperToCore = (nodeTypeWithAttrs: NodeTypeWithAttrs): any => ({
+  type: nodeTypeWithAttrs.type[CORE],
+  ...(nodeTypeWithAttrs.attrs && { attrs: nodeTypeWithAttrs.attrs })
+})
 
 const wrappersToCore = (wrappers: ReadonlyArray<NodeTypeWithAttrs>): any => wrappers.map(wrapperToCore)
 
 const typesAfterToCore = (types: ReadonlyArray<NodeTypeWithAttrs | null | undefined> | undefined): any =>
-  types?.map((w) => Option.map(Option.fromNullishOr(w), wrapperToCore))
+  types?.map((type) => Option.map(Option.fromNullishOr(type), wrapperToCore))
 
 /**
  * Try to find a target depth to which the content in the given range
@@ -794,7 +797,10 @@ export const findWrapping = (
   innerRange: NodeRange = range
 ): Array<{ type: NodeType; attrs: Attrs | null }> | null => {
   const found = Option.getOrNull(T.findWrapping(range[CORE], nodeType[CORE], attrs ?? undefined, innerRange[CORE]))
-  return found && found.map((w) => ({ type: wrap(w.type), attrs: w.attrs ?? null }))
+  return (
+    found &&
+    found.map((nodeTypeWithAttrs) => ({ type: wrap(nodeTypeWithAttrs.type), attrs: nodeTypeWithAttrs.attrs ?? null }))
+  )
 }
 
 /**

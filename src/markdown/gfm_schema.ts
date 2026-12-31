@@ -4,7 +4,7 @@
  *
  * @since 0.11.0
  */
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import { readIntegerAttribute } from "../internal/integer.ts"
 import { Content, DocSchema, markSpec, type Node, nodeSpec, Role } from "../Model.ts"
 import { marks as markdownMarks, nodes as markdownNodes } from "./schema.ts"
@@ -17,7 +17,7 @@ import { marks as markdownMarks, nodes as markdownNodes } from "./schema.ts"
  */
 export type ColumnAlignment = "left" | "center" | "right"
 
-const ColumnAlignment = S.Literals(["left", "center", "right"])
+const ColumnAlignment = Schema.Literals(["left", "center", "right"])
 
 /**
  * Whether a value is a column alignment.
@@ -25,18 +25,18 @@ const ColumnAlignment = S.Literals(["left", "center", "right"])
  * @since 0.11.0
  * @category guards
  */
-export const isColumnAlignment = S.is(ColumnAlignment)
+export const isColumnAlignment = Schema.is(ColumnAlignment)
 
 const cellAttrs = {
-  colspan: { schema: S.Int, default: 1 },
-  rowspan: { schema: S.Int, default: 1 },
+  colspan: { schema: Schema.Int, default: 1 },
+  rowspan: { schema: Schema.Int, default: 1 },
   // Stored documents use `null`, as prosemirror-tables does.
   // SAFETY: widens the literal `null` default to the attribute's type.
   // oxlint-disable-next-line effect/prefer-option-over-null
-  colwidth: { schema: S.NullOr(S.Array(S.Finite)), default: null as ReadonlyArray<number> | null },
+  colwidth: { schema: Schema.NullOr(Schema.Array(Schema.Finite)), default: null as ReadonlyArray<number> | null },
   // SAFETY: as above.
   // oxlint-disable-next-line effect/prefer-option-over-null
-  align: { schema: S.NullOr(ColumnAlignment), default: null as ColumnAlignment | null }
+  align: { schema: Schema.NullOr(ColumnAlignment), default: null as ColumnAlignment | null }
 }
 
 const cellDOMAttrs = (node: Node<any>) => ({
@@ -95,7 +95,7 @@ export const gfmNodes = {
   task_item: nodeSpec({
     content: Content.oneOrMore("block"),
     defining: true,
-    attrs: { checked: { schema: S.Boolean, default: false } },
+    attrs: { checked: { schema: Schema.Boolean, default: false } },
     roles: [
       Role.play(Role.taskItem, {
         set: ({ isChecked }) => ({ checked: isChecked }),
@@ -131,7 +131,7 @@ export const gfmNodes = {
     inline: true,
     group: "inline",
     atom: true,
-    attrs: { label: { schema: S.String } },
+    attrs: { label: { schema: Schema.String } },
     roles: [Role.play(Role.footnoteReference)],
     parseDOM: [
       {
@@ -149,7 +149,7 @@ export const gfmNodes = {
     content: Content.oneOrMore("block"),
     group: "block",
     defining: true,
-    attrs: { label: { schema: S.String } },
+    attrs: { label: { schema: Schema.String } },
     roles: [Role.play(Role.footnoteDefinition)],
     parseDOM: [
       {

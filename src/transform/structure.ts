@@ -4,7 +4,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
 import {
@@ -79,7 +79,7 @@ export const liftTarget = <Sc extends AnySchema>(range: NodeRange<Sc>): Option.O
 // The depths from `from` down to just above `to`, deepest first.
 /** @internal */
 export const depthsAbove = (from: number, to: number): ReadonlyArray<number> =>
-  Array.from({ length: Math.max(0, from - to) }, (_, i) => from - i)
+  globalThis.Array.from({ length: Math.max(0, from - to) }, (_, index) => from - index)
 
 /** @internal */
 export function lift(tr: Transform<any>, range: NodeRange<any>, target: number): void {
@@ -93,10 +93,10 @@ export function lift(tr: Transform<any>, range: NodeRange<any>, target: number):
   let before: Fragment<any> = Fragment.empty,
     openStart = 0,
     splitBefore = false
-  depthsAbove(depth, target).forEach((d) => {
-    if (splitBefore || $from.index(d) > 0) {
+  depthsAbove(depth, target).forEach((delta) => {
+    if (splitBefore || $from.index(delta) > 0) {
       splitBefore = true
-      before = Fragment.from($from.node(d).copy(before))
+      before = Fragment.from($from.node(delta).copy(before))
       openStart++
     } else {
       start--
@@ -105,10 +105,10 @@ export function lift(tr: Transform<any>, range: NodeRange<any>, target: number):
   let after: Fragment<any> = Fragment.empty,
     openEnd = 0,
     splitAfter = false
-  depthsAbove(depth, target).forEach((d) => {
-    if (splitAfter || $to.afterUnsafe(d + 1) < $to.end(d)) {
+  depthsAbove(depth, target).forEach((delta) => {
+    if (splitAfter || $to.afterUnsafe(delta + 1) < $to.end(delta)) {
       splitAfter = true
-      after = Fragment.from($to.node(d).copy(after))
+      after = Fragment.from($to.node(delta).copy(after))
       openEnd++
     } else {
       end++
@@ -258,8 +258,8 @@ function replaceNewlines(tr: Transform<any>, node: Node<any>, pos: number, mapFr
   const linebreak: NodeType<any, any> = replacement.value
   node.forEach((child, offset) => {
     if (child.isTextNode()) {
-      Array.from(child.text.matchAll(/\r?\n|\r/g)).forEach((m) => {
-        const start = tr.mapping.slice(mapFrom).map(pos + 1 + offset + m.index)
+      globalThis.Array.from(child.text.matchAll(/\r?\n|\r/g)).forEach((match) => {
+        const start = tr.mapping.slice(mapFrom).map(pos + 1 + offset + match.index)
         tr.replaceWithUnsafe(start, start + 1, linebreak.createUnsafe())
       })
     }
@@ -331,7 +331,7 @@ export function canSplit<Sc extends AnySchema>(
   typesAfter: ReadonlyArray<Option.Option<NodeTypeWithAttrs<Sc>>> = []
 ): boolean {
   // The type after the split at index `i` of `typesAfter`, if given.
-  const typeAt = (i: number) => Option.flatten(Arr.get(typesAfter, i))
+  const typeAt = (position: number) => Option.flatten(Array.get(typesAfter, position))
   const $pos = doc.resolveUnsafe(pos),
     base = $pos.depth - depth
   const innerType = Option.getOrElse(typeAt(typesAfter.length - 1), () => $pos.parent)
@@ -342,17 +342,17 @@ export function canSplit<Sc extends AnySchema>(
     !innerType.type.validContent($pos.parent.content.cutByIndex($pos.index(), $pos.parent.childCount))
   )
     return false
-  const splittable = depthsAbove($pos.depth - 1, base).every((d) => {
-    const node = $pos.node(d),
-      index = $pos.index(d),
-      i = d - base - 1
+  const splittable = depthsAbove($pos.depth - 1, base).every((delta) => {
+    const node = $pos.node(delta),
+      index = $pos.index(delta),
+      difference = delta - base - 1
     if (node.type.spec.isolating) return false
     const cut: Fragment<any> = node.content.cutByIndex(index, node.childCount)
-    const overrideChild: Option.Option<AnyWrapper> = typeAt(i + 1)
+    const overrideChild: Option.Option<AnyWrapper> = typeAt(difference + 1)
     const rest = Option.isSome(overrideChild)
       ? cut.replaceChild(0, overrideChild.value.type.createUnsafe(overrideChild.value.attrs))
       : cut
-    const after = Option.getOrElse(typeAt(i), () => node)
+    const after = Option.getOrElse(typeAt(difference), () => node)
     return node.canReplace(index + 1, node.childCount) && after.type.validContent(rest)
   })
   if (!splittable) return false
@@ -372,13 +372,13 @@ export function split(
   let before: Fragment<any> = Fragment.empty,
     after: Fragment<any> = Fragment.empty
   const base = $pos.depth - depth
-  depthsAbove($pos.depth, base).forEach((d) => {
-    before = Fragment.from($pos.node(d).copy(before))
-    const typeAfter = Option.flatten(Arr.get(typesAfter, d - base - 1))
+  depthsAbove($pos.depth, base).forEach((delta) => {
+    before = Fragment.from($pos.node(delta).copy(before))
+    const typeAfter = Option.flatten(Array.get(typesAfter, delta - base - 1))
     after = Fragment.from(
       Option.isSome(typeAfter)
         ? typeAfter.value.type.createUnsafe(typeAfter.value.attrs, after)
-        : $pos.node(d).copy(after)
+        : $pos.node(delta).copy(after)
     )
   })
   tr.stepUnsafe(new ReplaceStep(pos, pos, new Slice(before.append(after), depth, depth), true))
@@ -398,20 +398,25 @@ export function canJoin<Sc extends AnySchema>(doc: Node<Sc>, pos: number): boole
   return joinable($pos.nodeBefore, $pos.nodeAfter) && $pos.parent.canReplace(index, index + 1)
 }
 
-function canAppendWithSubstitutedLinebreaks(a: Node<any>, b: Node<any>): boolean {
-  if (!b.content.size) a.type.compatibleContent(b.type)
-  const linebreakReplacement = a.type.schema.linebreakReplacement
-  const textType: NodeType<any, any> = a.type.schema.nodes.text
-  const end = b.content.content.reduce<Option.Option<ContentMatch>>((match, child) => {
+function canAppendWithSubstitutedLinebreaks(left: Node<any>, right: Node<any>): boolean {
+  if (!right.content.size) left.type.compatibleContent(right.type)
+  const linebreakReplacement = left.type.schema.linebreakReplacement
+  const textType: NodeType<any, any> = left.type.schema.nodes.text
+  const end = right.content.content.reduce<Option.Option<ContentMatch>>((match, child) => {
     const type = Option.contains(linebreakReplacement, child.type) ? textType : child.type
-    if (Option.isNone(match) || !a.type.allowsMarks(child.marks)) return Option.none()
+    if (Option.isNone(match) || !left.type.allowsMarks(child.marks)) return Option.none()
     return match.value.matchType(type)
-  }, a.contentMatchAtUnsafe(a.childCount).some)
+  }, left.contentMatchAtUnsafe(left.childCount).some)
   return Option.exists(end, (match) => match.validEnd)
 }
 
-function joinable(a: Option.Option<Node<any>>, b: Option.Option<Node<any>>): boolean {
-  return Option.isSome(a) && Option.isSome(b) && !a.value.isLeaf && canAppendWithSubstitutedLinebreaks(a.value, b.value)
+function joinable(left: Option.Option<Node<any>>, right: Option.Option<Node<any>>): boolean {
+  return (
+    Option.isSome(left) &&
+    Option.isSome(right) &&
+    !left.value.isLeaf &&
+    canAppendWithSubstitutedLinebreaks(left.value, right.value)
+  )
 }
 
 /**
@@ -424,28 +429,28 @@ function joinable(a: Option.Option<Node<any>>, b: Option.Option<Node<any>>): boo
  */
 export function joinPoint<Sc extends AnySchema>(doc: Node<Sc>, pos: number, dir = -1): Option.Option<number> {
   const $pos = doc.resolveUnsafe(pos)
-  const search = (d: number, at: number): Option.Option<number> => {
+  const search = (delta: number, at: number): Option.Option<number> => {
     let before: Option.Option<Node<any>>, after: Option.Option<Node<any>>
-    let index = $pos.index(d)
-    if (d === $pos.depth) {
+    let index = $pos.index(delta)
+    if (delta === $pos.depth) {
       before = $pos.nodeBefore
       after = $pos.nodeAfter
     } else if (dir > 0) {
-      before = Option.some($pos.node(d + 1))
+      before = Option.some($pos.node(delta + 1))
       index++
-      after = Arr.get($pos.node(d).content.content, index)
+      after = Array.get($pos.node(delta).content.content, index)
     } else {
-      before = Arr.get($pos.node(d).content.content, index - 1)
-      after = Option.some($pos.node(d + 1))
+      before = Array.get($pos.node(delta).content.content, index - 1)
+      after = Option.some($pos.node(delta + 1))
     }
     if (
       Option.exists(before, (node) => !node.isTextblock) &&
       joinable(before, after) &&
-      $pos.node(d).canReplace(index, index + 1)
+      $pos.node(delta).canReplace(index, index + 1)
     )
       return Option.some(at)
-    if (d === 0) return Option.none()
-    return search(d - 1, dir < 0 ? $pos.beforeUnsafe(d) : $pos.afterUnsafe(d))
+    if (delta === 0) return Option.none()
+    return search(delta - 1, dir < 0 ? $pos.beforeUnsafe(delta) : $pos.afterUnsafe(delta))
   }
   return search($pos.depth, pos)
 }
@@ -499,18 +504,18 @@ export const insertPoint = <Sc extends AnySchema>(
   // innermost first, stopping at one that it isn't at the edge of.
   let fits = false
   if ($pos.parentOffset === 0) {
-    const found = Arr.findFirst(depthsAbove($pos.depth - 1, -1), (d) => {
-      const index = $pos.index(d)
-      fits = $pos.node(d).canReplaceWith(index, index, nodeType)
+    const found = Array.findFirst(depthsAbove($pos.depth - 1, -1), (delta) => {
+      const index = $pos.index(delta)
+      fits = $pos.node(delta).canReplaceWith(index, index, nodeType)
       return fits || index > 0
     })
     if (Option.isSome(found)) return fits ? Option.some($pos.beforeUnsafe(found.value + 1)) : Option.none()
   }
   if ($pos.parentOffset === $pos.parent.content.size) {
-    const found = Arr.findFirst(depthsAbove($pos.depth - 1, -1), (d) => {
-      const index = $pos.indexAfter(d)
-      fits = $pos.node(d).canReplaceWith(index, index, nodeType)
-      return fits || index < $pos.node(d).childCount
+    const found = Array.findFirst(depthsAbove($pos.depth - 1, -1), (delta) => {
+      const index = $pos.indexAfter(delta)
+      fits = $pos.node(delta).canReplaceWith(index, index, nodeType)
+      return fits || index < $pos.node(delta).childCount
     })
     if (Option.isSome(found)) return fits ? Option.some($pos.afterUnsafe(found.value + 1)) : Option.none()
   }
@@ -530,22 +535,22 @@ export function dropPoint<Sc extends AnySchema>(doc: Node<Sc>, pos: number, slic
   const $pos = doc.resolveUnsafe(pos)
   if (!slice.content.size) return Option.some(pos)
   // The content inside the slice's open start.
-  const content = Array.from({ length: slice.openStart }).reduce<Fragment<any>>(
+  const content = globalThis.Array.from({ length: slice.openStart }).reduce<Fragment<any>>(
     (inner) => inner.content[0].content,
     slice.content
   )
   // First look for a place the content fits as is, then (for a closed
   // slice) for one where it fits once wrapped.
   const passes = slice.openStart === 0 && slice.size ? [1, 2] : [1]
-  return Arr.findFirst(passes, (pass) =>
-    Arr.findFirst(depthsAbove($pos.depth, -1), (d) => {
-      const bias = d === $pos.depth ? 0 : $pos.pos <= ($pos.start(d + 1) + $pos.end(d + 1)) / 2 ? -1 : 1
-      const insertPos = $pos.index(d) + (bias > 0 ? 1 : 0)
-      const parent = $pos.node(d)
+  return Array.findFirst(passes, (pass) =>
+    Array.findFirst(depthsAbove($pos.depth, -1), (delta) => {
+      const bias = delta === $pos.depth ? 0 : $pos.pos <= ($pos.start(delta + 1) + $pos.end(delta + 1)) / 2 ? -1 : 1
+      const insertPos = $pos.index(delta) + (bias > 0 ? 1 : 0)
+      const parent = $pos.node(delta)
       const fits =
         pass === 1 ? parent.canReplace(insertPos, insertPos, content) : fitsWrapped(parent, insertPos, content)
       return fits
-        ? Option.some(bias === 0 ? $pos.pos : bias < 0 ? $pos.beforeUnsafe(d + 1) : $pos.afterUnsafe(d + 1))
+        ? Option.some(bias === 0 ? $pos.pos : bias < 0 ? $pos.beforeUnsafe(delta + 1) : $pos.afterUnsafe(delta + 1))
         : Option.none()
     })
   )

@@ -2,9 +2,9 @@
 // array of integers, and `generateDoc` turns it into a valid document by
 // walking each node's content expression. Shrinking the array shrinks the
 // document: an exhausted array ends every node as early as its content allows.
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
-import * as R from "effect/Record"
+import * as Record from "effect/Record"
 import * as Schema from "effect/Schema"
 import type { ContentMatch, Mark, MarkType, Node, NodeType } from "@thomasfosterau/effect-richtext/Model"
 import { Fragment } from "@thomasfosterau/effect-richtext/Model"
@@ -49,11 +49,11 @@ export interface GenerateOptions {
 class Reader {
   private index = 0
   constructor(private readonly choices: ReadonlyArray<number>) {}
-  /** The next choice below `n`; 0 once the choices run out. */
-  pick: Pick = (n) => {
+  /** The next choice below `count`; 0 once the choices run out. */
+  pick: Pick = (count) => {
     const choice = this.choices[this.index] ?? 0
     this.index = Math.min(this.index + 1, this.choices.length)
-    return n <= 0 ? 0 : choice % n
+    return count <= 0 ? 0 : choice % count
   }
 }
 
@@ -61,7 +61,9 @@ const allowed = (options: GenerateOptions, type: NodeType<any>): boolean =>
   !(options.exclude ?? []).includes(type.name) && (!type.hasRequiredAttrs() || options.attrs?.[type.name] !== undefined)
 
 const textOf = (read: Reader, options: GenerateOptions): string => {
-  const text = Arr.makeBy(1 + read.pick(6), () => options.alphabet[read.pick(options.alphabet.length)] ?? "a").join("")
+  const text = Array.makeBy(1 + read.pick(6), () => options.alphabet[read.pick(options.alphabet.length)] ?? "a").join(
+    ""
+  )
   if (options.noEdgeSpaces !== true) return text
   const trimmed = text.trim()
   return trimmed === "" ? "a" : trimmed
@@ -73,7 +75,7 @@ const marksFor = (
   options: GenerateOptions,
   onText: boolean
 ): ReadonlyArray<Mark<any>> =>
-  R.values<string, MarkType<any>>(parent.schema.marks)
+  Record.values<string, MarkType<any>>(parent.schema.marks)
     .filter(
       (type) =>
         parent.allowsMarkType(type) &&
@@ -109,7 +111,7 @@ const nextChild = (
   // Stop where the content may end, when the choices say so.
   const mustContinue = options.nonEmptyTextblocks === true && type.isTextblock && count === 0
   if (match.validEnd && !mustContinue && read.pick(4) === 0) return Option.none()
-  return Option.flatMap(Arr.get(edges, read.pick(edges.length)), (edge) => {
+  return Option.flatMap(Array.get(edges, read.pick(edges.length)), (edge) => {
     const child = edge.type.isText
       ? Option.some<Node<any>>(type.schema.textUnsafe(textOf(read, options), marksFor(type, read, options, true)))
       : Option.map(fill(edge.type, depth + 1, read, options), (node) =>
@@ -146,23 +148,23 @@ function contentOf(
 
 const trimInline = (children: ReadonlyArray<Node<any>>, options: GenerateOptions): ReadonlyArray<Node<any>> => {
   const inner = (node: Node<any>) => (options.innerOnly ?? []).includes(node.type.name)
-  const trimmed = Arr.dropWhile(Arr.reverse(Arr.dropWhile(Arr.reverse(children), inner)), inner)
+  const trimmed = Array.dropWhile(Array.reverse(Array.dropWhile(Array.reverse(children), inner)), inner)
   const outer = (nodes: ReadonlyArray<Node<any>>): ReadonlyArray<Mark<any>> =>
     Option.match(
-      Arr.findFirst(nodes, (node) => !inner(node)),
+      Array.findFirst(nodes, (node) => !inner(node)),
       { onNone: () => [], onSome: (node) => node.marks }
     )
-  return Arr.match(trimmed, {
+  return Array.match(trimmed, {
     onEmpty: () =>
-      Option.match(Arr.head(children), {
+      Option.match(Array.head(children), {
         onNone: () => [],
         onSome: (first) => (options.nonEmptyTextblocks === true ? [first.type.schema.textUnsafe("a")] : [])
       }),
     onNonEmpty: (nodes) =>
-      nodes.map((node, i) => {
+      nodes.map((node, index) => {
         if (!inner(node)) return node
-        const after = outer(nodes.slice(i + 1))
-        const shared = outer(Arr.reverse(nodes.slice(0, i))).filter(
+        const after = outer(nodes.slice(index + 1))
+        const shared = outer(Array.reverse(nodes.slice(0, index))).filter(
           (mark) => mark.isInSet(after) && mark.type.spec.code !== true
         )
         return node.mark(shared)

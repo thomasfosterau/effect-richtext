@@ -87,15 +87,20 @@ export class TableMap {
 
   /** The rectangle covered by the cell at `pos`. */
   findCell(pos: number): Rect {
-    for (let i = 0; i < this.map.length; i++) {
-      const curPos = this.map[i]
+    for (let index = 0; index < this.map.length; index++) {
+      const curPos = this.map[index]
       if (curPos !== pos) continue
-      const left = i % this.width
-      const top = (i / this.width) | 0
+      const left = index % this.width
+      const top = (index / this.width) | 0
       let right = left + 1
       let bottom = top + 1
-      for (let j = 1; right < this.width && this.map[i + j] === curPos; j++) right++
-      for (let j = 1; bottom < this.height && this.map[i + this.width * j] === curPos; j++) bottom++
+      for (let innerIndex = 1; right < this.width && this.map[index + innerIndex] === curPos; innerIndex++) right++
+      for (
+        let innerIndex = 1;
+        bottom < this.height && this.map[index + this.width * innerIndex] === curPos;
+        innerIndex++
+      )
+        bottom++
       return { left, top, right, bottom }
     }
     throw noCell(pos)
@@ -120,9 +125,9 @@ export class TableMap {
   }
 
   /** The rectangle spanning the two given cells. */
-  rectBetween(a: number, b: number): Rect {
-    const ra = this.findCell(a)
-    const rb = this.findCell(b)
+  rectBetween(left: number, right: number): Rect {
+    const ra = this.findCell(left)
+    const rb = this.findCell(right)
     return {
       left: Math.min(ra.left, rb.left),
       top: Math.min(ra.top, rb.top),
@@ -155,9 +160,9 @@ export class TableMap {
 
   /** The position at which the cell at `row` and `col` starts, or would start. */
   positionAt(row: number, col: number, table: Node<any>): number {
-    for (let i = 0, rowStart = 0; ; i++) {
-      const rowEnd = rowStart + table.childUnsafe(i).nodeSize
-      if (i === row) {
+    for (let position = 0, rowStart = 0; ; position++) {
+      const rowEnd = rowStart + table.childUnsafe(position).nodeSize
+      if (position === row) {
         let index = col + row * this.width
         const rowEndIndex = (row + 1) * this.width
         // Skip past cells from previous rows (via rowspan)
@@ -193,23 +198,23 @@ function computeMap(table: Node<any>): TableMap {
   for (let row = 0, pos = 0; row < height; row++) {
     const rowNode = table.childUnsafe(row)
     pos++
-    for (let i = 0; ; i++) {
+    for (let index = 0; ; index++) {
       while (mapPos < map.length && map[mapPos] !== 0) mapPos++
-      if (i === rowNode.childCount) break
-      const cellNode = rowNode.childUnsafe(i)
+      if (index === rowNode.childCount) break
+      const cellNode = rowNode.childUnsafe(index)
       const { colspan, rowspan, colwidth } = cellAttrs(cellNode)
-      for (let h = 0; h < rowspan; h++) {
-        if (h + row >= height) {
-          problems.push({ type: "overlong_rowspan", pos, n: rowspan - h })
+      for (let step = 0; step < rowspan; step++) {
+        if (step + row >= height) {
+          problems.push({ type: "overlong_rowspan", pos, n: rowspan - step })
           break
         }
-        const start = mapPos + h * width
-        for (let w = 0; w < colspan; w++) {
-          if (map[start + w] === 0) map[start + w] = pos
-          else problems.push({ type: "collision", row, pos, n: colspan - w })
-          const colW = colwidth?.[w]
+        const start = mapPos + step * width
+        for (let weight = 0; weight < colspan; weight++) {
+          if (map[start + weight] === 0) map[start + weight] = pos
+          else problems.push({ type: "collision", row, pos, n: colspan - weight })
+          const colW = colwidth?.[weight]
           if (colW) {
-            const widthIndex = ((start + w) % width) * 2
+            const widthIndex = ((start + weight) % width) * 2
             const prev = colWidths[widthIndex]
             if (prev === undefined || (prev !== colW && colWidths[widthIndex + 1] === 1)) {
               colWidths[widthIndex] = colW
@@ -236,8 +241,8 @@ function computeMap(table: Node<any>): TableMap {
   // between rows, fix up the cells whose width doesn't match the
   // computed one.
   let badWidths = false
-  for (let i = 0; !badWidths && i < colWidths.length; i += 2) {
-    if (colWidths[i] !== undefined && (colWidths[i + 1] ?? 0) < height) badWidths = true
+  for (let index = 0; !badWidths && index < colWidths.length; index += 2) {
+    if (colWidths[index] !== undefined && (colWidths[index + 1] ?? 0) < height) badWidths = true
   }
   if (badWidths) problems.unshift(...findBadColWidths(width, map, colWidths, table))
 
@@ -252,16 +257,16 @@ function findWidth(table: Node<any>): number {
     const rowNode = table.childUnsafe(row)
     let rowWidth = 0
     if (hasRowSpan) {
-      for (let j = 0; j < row; j++) {
-        const prevRow = table.childUnsafe(j)
-        for (let i = 0; i < prevRow.childCount; i++) {
-          const cell = prevRow.childUnsafe(i)
-          if (j + cell.attrs.rowspan > row) rowWidth += cell.attrs.colspan
+      for (let innerIndex = 0; innerIndex < row; innerIndex++) {
+        const prevRow = table.childUnsafe(innerIndex)
+        for (let index = 0; index < prevRow.childCount; index++) {
+          const cell = prevRow.childUnsafe(index)
+          if (innerIndex + cell.attrs.rowspan > row) rowWidth += cell.attrs.colspan
         }
       }
     }
-    for (let i = 0; i < rowNode.childCount; i++) {
-      const cell = rowNode.childUnsafe(i)
+    for (let index = 0; index < rowNode.childCount; index++) {
+      const cell = rowNode.childUnsafe(index)
       rowWidth += cell.attrs.colspan
       if (cell.attrs.rowspan > 1) hasRowSpan = true
     }
@@ -279,18 +284,18 @@ function findBadColWidths(
 ): Array<Problem> {
   const problems: Array<Problem> = []
   const seen = new Set<number>()
-  for (let i = 0; i < map.length; i++) {
-    const pos = map[i]
+  for (let index = 0; index < map.length; index++) {
+    const pos = map[index]
     if (seen.has(pos)) continue
     seen.add(pos)
     const attrs = cellAttrs(cellAt(table, pos))
     let updated: Array<number> | undefined
-    for (let j = 0; j < attrs.colspan; j++) {
-      const col = (i + j) % width
+    for (let innerIndex = 0; innerIndex < attrs.colspan; innerIndex++) {
+      const col = (index + innerIndex) % width
       const colWidth = colWidths[col * 2]
-      if (colWidth !== undefined && (!attrs.colwidth || attrs.colwidth[j] !== colWidth)) {
+      if (colWidth !== undefined && (!attrs.colwidth || attrs.colwidth[innerIndex] !== colWidth)) {
         updated ??= freshColWidth(attrs)
-        updated[j] = colWidth
+        updated[innerIndex] = colWidth
       }
     }
     if (updated) problems.unshift({ type: "colwidth mismatch", pos, colwidth: updated })

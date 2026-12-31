@@ -18,8 +18,8 @@ import { schema as tableSchema } from "./tables/build.ts"
 
 const standalone = Html.makeDocument()
 
-const parseManyAttributes = (n: number) => {
-  const attrs = Array.from({ length: n }, (_, i) => ` a${i}="${i}"`).join("")
+const parseManyAttributes = (count: number) => {
+  const attrs = Array.from({ length: count }, (_, index) => ` a${index}="${index}"`).join("")
   const div = standalone.createElement("div")
   div.innerHTML = `<p${attrs}>x</p>`
   ist(div.querySelector("p")?.attributes.length, 1024)
@@ -136,13 +136,13 @@ describe("the stock schemas' URL policy", () => {
 
 describe("Markdown link destinations", () => {
   it("escapes characters that would end or reopen the destination", () => {
-    const d = markdownSchema.nodeUnsafe("doc", undefined, [
+    const node = markdownSchema.nodeUnsafe("doc", undefined, [
       markdownSchema.nodeUnsafe("paragraph", undefined, [
         markdownSchema.textUnsafe("a", [markdownSchema.markUnsafe("link", { href: "/x y)<b>\\" })]),
         markdownSchema.nodeUnsafe("image", { src: "/i (1).png" })
       ])
     ])
-    const text = defaultMarkdownSerializer.serializeUnsafe(d)
+    const text = defaultMarkdownSerializer.serializeUnsafe(node)
     ist(text, "[a](/x%20y\\)\\<b\\>\\\\)![](/i%20\\(1\\).png)")
     const back = defaultMarkdownParser.parseUnsafe(text)
     ist(back.toString(), 'doc(paragraph(link("a"), image))')
@@ -150,12 +150,12 @@ describe("Markdown link destinations", () => {
 
   it("doesn't write an autolink that would break out of its brackets", () => {
     const href = "https://x/a>b"
-    const d = markdownSchema.nodeUnsafe("doc", undefined, [
+    const node = markdownSchema.nodeUnsafe("doc", undefined, [
       markdownSchema.nodeUnsafe("paragraph", undefined, [
         markdownSchema.textUnsafe(href, [markdownSchema.markUnsafe("link", { href })])
       ])
     ])
-    ist(defaultMarkdownSerializer.serializeUnsafe(d), "[https://x/a>b](https://x/a\\>b)")
+    ist(defaultMarkdownSerializer.serializeUnsafe(node), "[https://x/a>b](https://x/a\\>b)")
   })
 })
 
@@ -167,15 +167,15 @@ describe("the standalone HTML parser's bounds", () => {
   })
 
   it("keeps at most maxAttributes attributes", () => {
-    const d = Html.makeDocument({ maxAttributes: 2 })
-    const div = d.createElement("div")
+    const document = Html.makeDocument({ maxAttributes: 2 })
+    const div = document.createElement("div")
     div.innerHTML = '<p a="1" b="2" c="3">x</p>'
     ist(div.innerHTML, '<p a="1" b="2">x</p>')
   })
 
   it("stops nesting at maxDepth", () => {
-    const d = Html.makeDocument({ maxDepth: 3 })
-    const inert = d.implementation.createHTMLDocument("")
+    const document = Html.makeDocument({ maxDepth: 3 })
+    const inert = document.implementation.createHTMLDocument("")
     inert.body.innerHTML = "<span><span><span><span>x</span></span></span></span>"
     ist(inert.body.innerHTML, "<span><span><span><span></span>x</span></span></span>")
   })
@@ -200,10 +200,10 @@ const stored = (colspan: number) => ({
 
 describe("table cell spans", () => {
   it("reads an out-of-range or fractional span from HTML as 1", () => {
-    const d = parseTable(
+    const data = parseTable(
       '<table><tr><td colspan="100000000" rowspan="1.5"><p>x</p></td><td colspan="0"><p>y</p></td></tr></table>'
     )
-    const table = d.childUnsafe(0)
+    const table = data.childUnsafe(0)
     ist(TableMap.get(table).width, 2)
     table.descendants((node) => {
       if ("colspan" in node.attrs) {

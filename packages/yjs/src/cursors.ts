@@ -1,7 +1,7 @@
 // After y-prosemirror's cursor plugin (MIT, Kevin Jahns)
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import { type EditorState, Plugin, PluginKey } from "@thomasfosterau/effect-richtext/State"
 import { Decoration, type DecorationAttrs, DecorationSet, type EditorView } from "@thomasfosterau/effect-richtext/View"
 import type { Awareness } from "y-protocols/awareness"
@@ -16,10 +16,10 @@ import { toAbsolute, toRelative } from "./positions.ts"
  * @since 0.1.0
  * @category models
  */
-export const CursorUser = S.Struct({
-  name: S.String,
+export const CursorUser = Schema.Struct({
+  name: Schema.String,
   /** A six-digit hexadecimal colour, such as `#30bced`. */
-  color: S.String.check(S.isPattern(/^#[0-9a-fA-F]{6}$/))
+  color: Schema.String.check(Schema.isPattern(/^#[0-9a-fA-F]{6}$/))
 })
 
 /**
@@ -68,18 +68,18 @@ const defaultSelection = (user: CursorUser): DecorationAttrs => ({
   style: `background-color: ${user.color}70`
 })
 
-const Id = S.optionalKey(S.NullOr(S.Struct({ client: S.Int, clock: S.Int })))
-const Position = S.Struct({
+const Id = Schema.optionalKey(Schema.NullOr(Schema.Struct({ client: Schema.Int, clock: Schema.Int })))
+const Position = Schema.Struct({
   type: Id,
   item: Id,
-  tname: S.optionalKey(S.NullOr(S.String)),
-  assoc: S.optionalKey(S.Finite)
-}).check(S.makeFilter(({ type, item, tname }) => type != null || item != null || tname != null))
+  tname: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  assoc: Schema.optionalKey(Schema.Finite)
+}).check(Schema.makeFilter(({ type, item, tname }) => type != null || item != null || tname != null))
 
 // What the other clients send, so checked before it is used.
-const decodeCursor = S.decodeUnknownOption(S.Struct({ anchor: Position, head: Position }))
-const decodeUser = S.decodeUnknownOption(CursorUser)
-const decodeName = S.decodeUnknownOption(S.Struct({ name: S.String }))
+const decodeCursor = Schema.decodeUnknownOption(Schema.Struct({ anchor: Position, head: Position }))
+const decodeUser = Schema.decodeUnknownOption(CursorUser)
+const decodeName = Schema.decodeUnknownOption(Schema.Struct({ name: Schema.String }))
 
 const userOf = (user: unknown, clientId: number): CursorUser =>
   Option.getOrElse(decodeUser(user), () => ({
@@ -144,7 +144,7 @@ export const cursors = (awareness: Awareness, options: CursorsOptions = {}): Plu
   const draw = (state: EditorState<any, any, any>): DecorationSet =>
     DecorationSet.create(
       state.doc,
-      Arr.flatMap(Arr.fromIterable(awareness.getStates()), ([clientId, shared]) =>
+      Array.flatMap(Array.fromIterable(awareness.getStates()), ([clientId, shared]) =>
         clientId === awareness.clientID ? [] : decorationsOf(state, clientId, shared)
       )
     )

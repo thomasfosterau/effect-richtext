@@ -1,8 +1,8 @@
 // Ported from prosemirror-tables (MIT, Marijn Haverbeke and others).
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
-import * as Rec from "effect/Record"
-import * as S from "effect/Schema"
+import * as Record from "effect/Record"
+import * as Schema from "effect/Schema"
 import {
   type AnySchema,
   type AttributeSpec,
@@ -70,14 +70,14 @@ export const defaultMaxCellSpan = 1000
  */
 export type TableRole = "table" | "row" | "cell" | "header_cell"
 
-const spanSchema = (max: number) => S.Int.check(S.isBetween({ minimum: 1, maximum: max }))
+const spanSchema = (max: number) => Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: max }))
 
 const makeCellAttrs = (maxSpan: number) => ({
   colspan: { schema: spanSchema(maxSpan), default: 1 },
   rowspan: { schema: spanSchema(maxSpan), default: 1 },
   // Stored documents use `null` for "no widths", as prosemirror-tables does.
   // SAFETY: widens the literal `null` default to the attribute's type.
-  colwidth: { schema: S.NullOr(S.Array(S.Finite)), default: null as ReadonlyArray<number> | null }
+  colwidth: { schema: Schema.NullOr(Schema.Array(Schema.Finite)), default: null as ReadonlyArray<number> | null }
 })
 
 const tableSpec = nodeSpec({
@@ -124,14 +124,15 @@ const readSpan = (dom: HTMLElement, name: string, max: number): number => {
 
 const getCellAttrs = (dom: HTMLElement, extra: Readonly<Record<string, CellAttributeSpec>>, maxSpan: number): Attrs => {
   const widthAttr = dom.getAttribute("data-colwidth")
-  const widths = widthAttr && /^\d+(,\d+)*$/.test(widthAttr) ? widthAttr.split(",").map((s) => Number(s)) : undefined
+  const widths =
+    widthAttr && /^\d+(,\d+)*$/.test(widthAttr) ? widthAttr.split(",").map((part) => Number(part)) : undefined
   const colspan = readSpan(dom, "colspan", maxSpan)
   return {
     colspan,
     rowspan: readSpan(dom, "rowspan", maxSpan),
     colwidth: widths && widths.length === colspan ? widths : null,
-    ...Rec.filter(
-      Rec.map(extra, (spec) => spec.getFromDOM?.(dom)),
+    ...Record.filter(
+      Record.map(extra, (spec) => spec.getFromDOM?.(dom)),
       (value) => value != null
     )
   }
@@ -143,7 +144,7 @@ const setCellAttrs = (node: Node<any>, extra: Readonly<Record<string, CellAttrib
   if (node.attrs.colspan !== 1) attrs.colspan = node.attrs.colspan
   if (node.attrs.rowspan !== 1) attrs.rowspan = node.attrs.rowspan
   if (node.attrs.colwidth) attrs["data-colwidth"] = node.attrs.colwidth.join(",")
-  for (const [name, spec] of Rec.toEntries(extra)) spec.setDOMAttr?.(node.attrs[name], attrs)
+  for (const [name, spec] of Record.toEntries(extra)) spec.setDOMAttr?.(node.attrs[name], attrs)
   return attrs
 }
 
@@ -163,7 +164,7 @@ export const tableNodes = <const Refs extends string, const Group extends string
   const maxSpan = options.maxCellSpan ?? defaultMaxCellSpan
   const attrs = {
     ...makeCellAttrs(maxSpan),
-    ...Rec.map(extra, ({ getFromDOM: _get, setDOMAttr: _set, ...spec }): AttributeSpec => spec)
+    ...Record.map(extra, ({ getFromDOM: _get, setDOMAttr: _set, ...spec }): AttributeSpec => spec)
   }
   const cell = (tag: "td" | "th", tableRole: "cell" | "header_cell") => ({
     content: options.cellContent,
@@ -207,7 +208,8 @@ const tableRoles: ReadonlyArray<TableRole> = ["table", "row", "cell", "header_ce
  *
  * @internal
  */
-export const typeHasRole = (type: NodeType<any, any>, role: TableRole): boolean => Rec.has(type.roles, roles[role].id)
+export const typeHasRole = (type: NodeType<any, any>, role: TableRole): boolean =>
+  Record.has(type.roles, roles[role].id)
 
 /**
  * Whether a node plays a table role (see `typeHasRole`).
@@ -232,7 +234,7 @@ export const tableNodeTypes = <Sc extends AnySchema>(schema: Sc): TableNodeTypes
   }
   const result: Partial<Record<TableRole, NodeType<Sc, any>>> = {}
   tableRoles.forEach((role) =>
-    Option.map(Arr.head(Role.typesOf(schema, roles[role]).nodes), (type) => (result[role] = type))
+    Option.map(Array.head(Role.typesOf(schema, roles[role]).nodes), (type) => (result[role] = type))
   )
   // SAFETY: a schema with tables has a node type for every role.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
@@ -247,7 +249,7 @@ export const tableNodeTypes = <Sc extends AnySchema>(schema: Sc): TableNodeTypes
  * @internal
  */
 export const roleOf = (node: Node<any>): Option.Option<TableRole> =>
-  Arr.findFirst(tableRoles, (role) => hasRole(node, role))
+  Array.findFirst(tableRoles, (role) => hasRole(node, role))
 
 /**
  * Whether a node is a table cell or header cell.

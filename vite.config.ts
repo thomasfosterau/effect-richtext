@@ -1,7 +1,7 @@
 import { recommended } from "@effect/tsgo/oxlint-presets"
 import effect from "@enfect/oxlint"
 import { svelte } from "@sveltejs/vite-plugin-svelte"
-import * as R from "effect/Record"
+import * as Record from "effect/Record"
 import { defineConfig } from "vite-plus"
 import { playwright } from "vite-plus/test/browser-playwright"
 
@@ -157,8 +157,6 @@ export default defineConfig({
       // Fires on every `as`, including the narrowings the DOM types require;
       // casts are covered by the two assertion rules below.
       "effect/casting-awareness": "off",
-      // Not adopted yet: the code imports Effect modules under their full names.
-      "effect/prefer-namespace-imports": "off",
 
       // `@effect/tsgo`'s preset warns on these; they have no sites left.
       "effecttsgo/any-unknown-in-error-context": "error",
@@ -204,10 +202,12 @@ export default defineConfig({
             "ist",
             "getSome",
             "applyCommand",
+            "testingEditor.applyCommand",
+            "expectStateToEqual",
             "badEffect",
             "rebase",
             "rebaseAll",
-            "s.conv",
+            "dummyServer.conv",
             "expectTags",
             "fill3",
             "parseWith",
@@ -251,6 +251,31 @@ export default defineConfig({
       "jsdoc/check-tag-names": ["error", { definedTags: ["category"] }]
     },
     overrides: [
+      // An `identifier` names a schema's JSON Schema definition, and a check's
+      // replaces that of the schema it is on (`NodeJSON.paragraph`), so these
+      // checks have none.
+      {
+        files: [
+          "src/BlockId.ts",
+          "src/UrlPolicy.ts",
+          "src/changeset/change.ts",
+          "src/model/json_schema.ts",
+          "packages/yjs/src/cursors.ts"
+        ],
+        rules: { "effect/require-filter-metadata": "off" }
+      },
+      // `NodeJSON`, `StepJSON` and `SelectionJSON` are the interfaces of what
+      // `toJSON` returns, so the schemas that check them have a suffix.
+      {
+        files: ["src/collab/authority.ts", "src/model/json.ts", "src/state/selection.ts", "src/transform/step.ts"],
+        rules: { "effect/avoid-schema-suffix": "off", "effect/require-schema-type-alias": "off" }
+      },
+      // `EditorObserver.make` observes a view for the length of a scope; it is not a
+      // service, and the rule matches the `make` name alone.
+      {
+        files: ["src/Reactive.ts"],
+        rules: { "effect/no-service-constructor-imports": "off" }
+      },
       {
         files: ["scripts/verify-release-artifact.ts"],
         rules: {
@@ -268,7 +293,7 @@ export default defineConfig({
           "effect/no-length-comparison": "off",
           "effect/no-runtime-typeof": "off",
           "effect/no-unsafe-dictionary-type": "off",
-          "effect/prefer-arr-match": "off",
+          "effect/prefer-array-match": "off",
           "effect/prefer-effect-is": "off",
           "effect/prefer-option-over-null": "off",
           "effect/use-command-executor-service": "off",
@@ -335,6 +360,8 @@ export default defineConfig({
                 "ist",
                 "getSome",
                 "applyCommand",
+                "testingEditor.applyCommand",
+                "expectStateToEqual",
                 "badEffect",
                 "expectTags",
                 "fill3",
@@ -536,7 +563,7 @@ export default defineConfig({
         rules: {
           "effect/imperative-loops": "off",
           "effect/no-length-comparison": "off",
-          "effect/prefer-arr-match": "off",
+          "effect/prefer-array-match": "off",
           "effect/prefer-match-over-switch": "off",
           "effect/avoid-untagged-errors": "off",
           "effect/avoid-expect-in-if": "off",
@@ -966,7 +993,7 @@ export default defineConfig({
         // https://tsdown.dev/options/dependencies#deps-resolvedepsubpath
         resolveDepSubpath: true
       },
-      entry: R.fromEntries(entries.map((entry) => [entry, `src/${entry}.ts`])),
+      entry: Record.fromEntries(entries.map((entry) => [entry, `src/${entry}.ts`])),
       unbundle: true,
       format: "esm",
       platform: "neutral",

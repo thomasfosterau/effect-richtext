@@ -4,9 +4,9 @@
  *
  * @internal
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
-import * as R from "effect/Record"
+import * as Record from "effect/Record"
 import { type AnySchema, type Attrs, Mark, type Node } from "../Model.ts"
 import { compareDeep } from "../model/comparedeep.ts"
 import { AttrStep } from "./attr_step.ts"
@@ -21,14 +21,14 @@ export interface AttrChange {
 }
 
 /**
- * The attributes that `b` has other values for.
+ * The attributes that `right` has other values for.
  *
  * @internal
  */
-export const changedAttrs = (a: Node<any>, b: Node<any>): ReadonlyArray<AttrChange> => {
-  const attrsA: Attrs = a.attrs
-  const attrsB: Attrs = b.attrs
-  return R.keys(attrsB)
+export const changedAttrs = (left: Node<any>, right: Node<any>): ReadonlyArray<AttrChange> => {
+  const attrsA: Attrs = left.attrs
+  const attrsB: Attrs = right.attrs
+  return Record.keys(attrsB)
     .filter((name) => !compareDeep(attrsA[name], attrsB[name]))
     .map((name) => ({ name, value: attrsB[name] }))
 }
@@ -48,15 +48,20 @@ interface Visitor<Sc extends AnySchema> {
 
 // Text is split into nodes by its marks, so the children of `a` and `b`
 // needn't line up: step through both, one shared stretch at a time.
-const visitBoth = <Sc extends AnySchema>(a: Node<Sc>, b: Node<Sc>, start: number, visitor: Visitor<Sc>): void => {
+const visitBoth = <Sc extends AnySchema>(
+  firstNode: Node<Sc>,
+  secondNode: Node<Sc>,
+  start: number,
+  visitor: Visitor<Sc>
+): void => {
   let pos = start
   let indexA = 0
   let indexB = 0
   let endA = start
   let endB = start
-  while (indexA < a.childCount && indexB < b.childCount) {
-    const childA = a.childUnsafe(indexA)
-    const childB = b.childUnsafe(indexB)
+  while (indexA < firstNode.childCount && indexB < secondNode.childCount) {
+    const childA = firstNode.childUnsafe(indexA)
+    const childB = secondNode.childUnsafe(indexB)
     if (endA === pos) endA += childA.nodeSize
     if (endB === pos) endB += childB.nodeSize
     const to = Math.min(endA, endB)
@@ -84,7 +89,10 @@ const markSteps = <Sc extends AnySchema>(
   let open: ReadonlyArray<number> = []
   segments.forEach((segment) => {
     open = marksOf(segment).map((mark) => {
-      const index = Arr.findFirst(open, (i) => steps[i].to === segment.from && steps[i].mark.eq(mark))
+      const index = Array.findFirst(
+        open,
+        (position) => steps[position].to === segment.from && steps[position].mark.eq(mark)
+      )
       if (Option.isNone(index)) return steps.push(make(segment.from, segment.to, mark)) - 1
       steps[index.value] = make(steps[index.value].from, segment.to, mark)
       return index.value
@@ -104,15 +112,15 @@ const hasRepeatedType = ({ marksB }: Segment<any>): boolean =>
   marksB.some((mark, index) => index > 0 && marksB[index - 1].type === mark.type)
 
 /**
- * The steps that give the nodes and text of `a` the marks and attributes
- * they have in `b`.
+ * The steps that give the nodes and text of `left` the marks and attributes
+ * they have in `right`.
  *
  * @internal
  */
-export const markupSteps = <Sc extends AnySchema>(a: Node<Sc>, b: Node<Sc>): ReadonlyArray<Step<Sc>> => {
+export const markupSteps = <Sc extends AnySchema>(left: Node<Sc>, right: Node<Sc>): ReadonlyArray<Step<Sc>> => {
   const attributes: Array<Step<Sc>> = []
   const segments: Array<Segment<Sc>> = []
-  visitBoth(a, b, 0, {
+  visitBoth(left, right, 0, {
     node: (nodeA, nodeB, pos) => {
       attributes.push(...changedAttrs(nodeA, nodeB).map(({ name, value }) => new AttrStep<Sc>(pos, name, value)))
     },
@@ -135,6 +143,6 @@ export const markupSteps = <Sc extends AnySchema>(a: Node<Sc>, b: Node<Sc>): Rea
       ({ marksA, marksB }) => without(marksB, marksA),
       (from, to, mark) => new AddMarkStep(from, to, mark)
     ),
-    ...ordered.map(({ from, to }) => new ReplaceStep(from, to, b.sliceUnsafe(from, to)))
+    ...ordered.map(({ from, to }) => new ReplaceStep(from, to, right.sliceUnsafe(from, to)))
   ]
 }

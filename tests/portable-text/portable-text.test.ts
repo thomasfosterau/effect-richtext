@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as Schema from "effect/Schema"
 import { gfmSchema } from "@thomasfosterau/effect-richtext/Markdown"
 import { type AnySchema, Content, DocSchema, type Node, Role } from "@thomasfosterau/effect-richtext/Model"
@@ -79,7 +79,7 @@ const encode = <Sc extends AnySchema>(doc: Node<Sc>, given?: PortableText.Portab
 const keyless = (value: any): any => {
   if (Array.isArray(value)) return value.map(keyless)
   const fields: any = value
-  return Predicate.isObject(value) ? Rec.map(Rec.remove(fields, "_key"), keyless) : value
+  return Predicate.isObject(value) ? Record.map(Record.remove(fields, "_key"), keyless) : value
 }
 
 const keysOf = (objects: PortableText.PortableTextBlock["children"]): ReadonlyArray<unknown> =>
@@ -195,8 +195,11 @@ describe("PortableText.codec", () => {
     Effect.gen(function* () {
       const { doc, paragraph } = studio.nodes
       const bold = studio.marks.comment.createUnsafe({ thread: "t" })
-      const p = (key?: string) => paragraph.createUnsafe({ id: key ?? null }, studio.textUnsafe("a", [bold]))
-      const written = yield* encode(doc.createUnsafe({}, [p("b1"), p(), p("x"), p("x")]), options)
+      const predicate = (key?: string) => paragraph.createUnsafe({ id: key ?? null }, studio.textUnsafe("a", [bold]))
+      const written = yield* encode(
+        doc.createUnsafe({}, [predicate("b1"), predicate(), predicate("x"), predicate("x")]),
+        options
+      )
       assert.deepStrictEqual(
         written.map(({ _key, children, markDefs }) => [_key, keysOf(children), keysOf(markDefs)]),
         [
@@ -250,7 +253,7 @@ describe("PortableText.codec", () => {
     Effect.gen(function* () {
       const { blockquote, bullet_list, doc, footnote_reference, heading, horizontal_rule, list_item, paragraph } =
         gfmSchema.nodes
-      const p = paragraph.createUnsafe({}, gfmSchema.textUnsafe("a"))
+      const createUnsafeResult = paragraph.createUnsafe({}, gfmSchema.textUnsafe("a"))
       const fails = (node: any, message: RegExp) =>
         Effect.map(Effect.flip(encode(doc.createUnsafe({}, node))), (failure) => assert.match(failure, message))
       yield* fails(
@@ -258,7 +261,10 @@ describe("PortableText.codec", () => {
         /can't hold a h1.*\n.*\["content"\]\[0\]\["content"\]\[0\]/
       )
       yield* fails(blockquote.createUnsafe({}, horizontal_rule.createUnsafe()), /can't hold a horizontal_rule/)
-      yield* fails(bullet_list.createUnsafe({}, list_item.createUnsafe({}, [p, p])), /only one block of text/)
+      yield* fails(
+        bullet_list.createUnsafe({}, list_item.createUnsafe({}, [createUnsafeResult, createUnsafeResult])),
+        /only one block of text/
+      )
       yield* fails(paragraph.createUnsafe({}, footnote_reference.createUnsafe({ label: "a" })), /no inline object/)
     })
   )

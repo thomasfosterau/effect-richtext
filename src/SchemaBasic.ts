@@ -9,7 +9,7 @@
  * @since 0.1.0
  */
 import * as Option from "effect/Option"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import {
   Content,
   DocSchema,
@@ -56,9 +56,9 @@ export const imageSpec = (policy: UrlPolicy = {}) => {
   return nodeSpec({
     inline: true,
     attrs: {
-      src: S.String,
-      alt: { schema: S.NullOr(S.String), default: null },
-      title: { schema: S.NullOr(S.String), default: null }
+      src: Schema.String,
+      alt: { schema: Schema.NullOr(Schema.String), default: null },
+      title: { schema: Schema.NullOr(Schema.String), default: null }
     },
     group: "inline",
     draggable: true,
@@ -114,8 +114,8 @@ export const imageSpec = (policy: UrlPolicy = {}) => {
 export const linkSpec = (policy: UrlPolicy = {}) =>
   markSpec({
     attrs: {
-      href: S.String,
-      title: { schema: S.NullOr(S.String), default: null }
+      href: Schema.String,
+      title: { schema: Schema.NullOr(Schema.String), default: null }
     },
     inclusive: false,
     roles: [
@@ -189,7 +189,7 @@ export const nodes = {
    * number 1 to 6. Parsed and serialized as `<h1>` to `<h6>` elements.
    */
   heading: nodeSpec({
-    attrs: { level: { schema: S.Int.check(S.isBetween({ minimum: 1, maximum: 6 })), default: 1 } },
+    attrs: { level: { schema: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 6 })), default: 1 } },
     content: Content.zeroOrMore("inline"),
     group: "block",
     defining: true,
@@ -278,7 +278,7 @@ export const marks = {
       { tag: "i" },
       { tag: "em" },
       { style: "font-style=italic" },
-      { style: "font-style=normal", clearMark: (m) => m.type.name === "em" }
+      { style: "font-style=normal", clearMark: (mark) => mark.type.name === "em" }
     ],
     toDOM() {
       return emDOM
@@ -294,7 +294,7 @@ export const marks = {
       // content will be inexplicably wrapped in `<b>` tags with a
       // font-weight normal.
       { tag: "b", getAttrs: (node: HTMLElement) => node.style.fontWeight !== "normal" },
-      { style: "font-weight=400", clearMark: (m) => m.type.name === "strong" },
+      { style: "font-weight=400", clearMark: (mark) => mark.type.name === "strong" },
       { style: "font-weight", getAttrs: (value: string) => /^(bold(er)?|[5-9]\d{2,})$/.test(value) }
     ],
     toDOM() {

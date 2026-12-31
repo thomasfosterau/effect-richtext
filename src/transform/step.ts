@@ -7,7 +7,7 @@ import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
 import * as Result from "effect/Result"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import * as SchemaGetter from "effect/SchemaGetter"
 import * as SchemaIssue from "effect/SchemaIssue"
 import { attempt } from "../internal/attempt.ts"
@@ -206,17 +206,18 @@ export const applyStep = <Sc extends AnySchema>(step: Step<Sc>, doc: Node<Sc>): 
   failOnModelError(() => step.apply(doc))
 
 /**
- * Run `f`, converting a model error it throws to a failed result and
+ * Run `transform`, converting a model error it throws to a failed result and
  * rethrowing anything else unchanged.
  */
-const failOnModelError = <Sc extends AnySchema>(f: () => StepResult<Sc>): StepResult<Sc> =>
-  Result.getOrElse(Result.try(f), (e) => {
-    if (isModelError(e)) return StepResult.fail<Sc>(e.message)
-    throw e
+const failOnModelError = <Sc extends AnySchema>(transform: () => StepResult<Sc>): StepResult<Sc> =>
+  Result.getOrElse(Result.try(transform), (entry) => {
+    if (isModelError(entry)) return StepResult.fail<Sc>(entry.message)
+    throw entry
   })
 
-const StepJSONSchema = S.declare(
-  (u: unknown): u is StepJSON => Predicate.isObjectOrArray(u) && "stepType" in u && Predicate.isString(u.stepType),
+const StepJSONSchema = Schema.declare(
+  (input: unknown): input is StepJSON =>
+    Predicate.isObjectOrArray(input) && "stepType" in input && Predicate.isString(input.stepType),
   { title: "StepJSON" }
 )
 
@@ -228,14 +229,15 @@ const StepJSONSchema = S.declare(
  * @since 0.1.0
  * @category schemas
  */
-export const StepFromJSON = <Sc extends AnySchema>(schema: Sc): S.Codec<Step<Sc>, StepJSON> => {
-  const target = S.declare((u: unknown): u is Step<Sc> => u instanceof Step, { title: "Step" })
+export const StepFromJSON = <Sc extends AnySchema>(schema: Sc): Schema.Codec<Step<Sc>, StepJSON> => {
+  const target = Schema.declare((input: unknown): input is Step<Sc> => input instanceof Step, { title: "Step" })
   return StepJSONSchema.pipe(
-    S.decodeTo(target, {
+    Schema.decodeTo(target, {
       decode: SchemaGetter.transformEffect((json: StepJSON) =>
         Effect.try({
           try: () => Step.fromJSONUnsafe(schema, json),
-          catch: (e) => new SchemaIssue.InvalidValue({ message: Predicate.isError(e) ? e.message : String(e) }, json)
+          catch: (entry) =>
+            new SchemaIssue.InvalidValue({ message: Predicate.isError(entry) ? entry.message : String(entry) }, json)
         })
       ),
       encode: SchemaGetter.transform((step: Step<Sc>) => step.toJSON())

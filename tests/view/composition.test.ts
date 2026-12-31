@@ -1,5 +1,5 @@
 // Ported from prosemirror-view/test/webtest-composition.ts (MIT, Marijn Haverbeke and others)
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import { describe, it } from "@effect/vitest"
 import * as Option from "effect/Option"
 import type { EditorState } from "@thomasfosterau/effect-richtext/State"
@@ -37,12 +37,12 @@ function compose(pm: EditorView, start: () => Text, update: ((node: Text) => voi
   const sel = present(document.getSelection())
   const node = start()
   // -1 checks the state before the first update.
-  Arr.range(-1, update.length - 1).forEach((i) => {
-    if (i >= 0) update[i](node)
+  Array.range(-1, update.length - 1).forEach((index) => {
+    if (index >= 0) update[index](node)
     const { focusNode, focusOffset } = sel
     flush(pm)
 
-    if (options.cancel && i == update.length - 1) {
+    if (options.cancel && index == update.length - 1) {
       ist(!hasCompositionNode(pm))
     } else {
       ist(node.parentNode && pm.dom.contains(node.parentNode))
@@ -66,8 +66,8 @@ function wordDeco(state: EditorState) {
     deco: Decoration[] = []
   state.doc.descendants((node, pos) => {
     if (node.isText) {
-      Array.from(node.textContent.matchAll(re)).forEach((m) => {
-        deco.push(Decoration.inline(pos + m.index, pos + m.index + m[0].length, { class: "word" }))
+      globalThis.Array.from(node.textContent.matchAll(re)).forEach((match) => {
+        deco.push(Decoration.inline(pos + match.index, pos + match.index + match[0].length, { class: "word" }))
       })
     }
   })
@@ -82,15 +82,15 @@ function widgets(positions: number[], sides: number[]) {
   return new Plugin({
     state: {
       init(state) {
-        const deco = positions.map((p, i) =>
+        const deco = positions.map((position, index) =>
           Decoration.widget(
-            p,
+            position,
             () => {
-              const s = document.createElement("var")
-              s.textContent = "×"
-              return s
+              const element = document.createElement("var")
+              element.textContent = "×"
+              return element
             },
-            { side: sides[i] }
+            { side: sides[index] }
           )
         )
         return DecorationSet.create(present(state.doc), deco)
@@ -113,7 +113,7 @@ describe("EditorView composition", () => {
     compose(
       pm,
       () => edit(present(pm.dom.firstChild).appendChild(document.createTextNode("a"))),
-      [(n) => edit(n, "b"), (n) => edit(n, "c")],
+      [(text) => edit(text, "b"), (text) => edit(text, "c")],
       { node: true }
     )
     ist(pm.state.doc, doc(p("abc")), eq)
@@ -121,7 +121,10 @@ describe("EditorView composition", () => {
 
   it("supports composition at end of block", () => {
     const pm = requireFocus(tempEditor({ doc: doc(p("foo")) }))
-    compose(pm, () => edit(getSome(findTextNode(pm.dom, "foo"))), [(n) => edit(n, "!"), (n) => edit(n, "?")])
+    compose(pm, () => edit(getSome(findTextNode(pm.dom, "foo"))), [
+      (text) => edit(text, "!"),
+      (text) => edit(text, "?")
+    ])
     ist(pm.state.doc, doc(p("foo!?")), eq)
   })
 
@@ -130,7 +133,7 @@ describe("EditorView composition", () => {
     compose(
       pm,
       () => edit(present(pm.dom.firstChild).appendChild(document.createTextNode("!"))),
-      [(n) => edit(n, "?")],
+      [(text) => edit(text, "?")],
       {
         node: true
       }
@@ -143,10 +146,10 @@ describe("EditorView composition", () => {
     compose(
       pm,
       () => {
-        const p = present(pm.dom.firstChild)
-        return edit(p.insertBefore(document.createTextNode("!"), p.firstChild))
+        const childNode = present(pm.dom.firstChild)
+        return edit(childNode.insertBefore(document.createTextNode("!"), childNode.firstChild))
       },
-      [(n) => edit(n, "?")],
+      [(text) => edit(text, "?")],
       { node: true }
     )
     ist(pm.state.doc, doc(p("!?foo")), eq)
@@ -155,44 +158,55 @@ describe("EditorView composition", () => {
   it("supports composition inside existing text", () => {
     const pm = requireFocus(tempEditor({ doc: doc(p("foo")) }))
     compose(pm, () => edit(getSome(findTextNode(pm.dom, "foo"))), [
-      (n) => edit(n, "x", 1),
-      (n) => edit(n, "y", 2),
-      (n) => edit(n, "z", 3)
+      (text) => edit(text, "x", 1),
+      (text) => edit(text, "y", 2),
+      (text) => edit(text, "z", 3)
     ])
     ist(pm.state.doc, doc(p("fxyzoo")), eq)
   })
 
   it("can deal with Android-style newline-after-composition", () => {
     const pm = requireFocus(tempEditor({ doc: doc(p("abcdef")) }))
-    compose(pm, () => edit(getSome(findTextNode(pm.dom, "abcdef"))), [(n) => edit(n, "x", 3), (n) => edit(n, "y", 4)], {
-      end: (n: Text) => {
-        const line = pm.dom.appendChild(document.createElement("div"))
-        line.textContent = "def"
-        n.nodeValue = "abcxy"
-        present(document.getSelection()).collapse(line, 0)
+    compose(
+      pm,
+      () => edit(getSome(findTextNode(pm.dom, "abcdef"))),
+      [(text) => edit(text, "x", 3), (text) => edit(text, "y", 4)],
+      {
+        end: (text: Text) => {
+          const line = pm.dom.appendChild(document.createElement("div"))
+          line.textContent = "def"
+          text.nodeValue = "abcxy"
+          present(document.getSelection()).collapse(line, 0)
+        }
       }
-    })
+    )
     ist(pm.state.doc, doc(p("abcxy"), p("def")), eq)
   })
 
   it("handles replacement of existing words", () => {
     const pm = requireFocus(tempEditor({ doc: doc(p("one two three")) }))
     compose(pm, () => edit(getSome(findTextNode(pm.dom, "one two three")), "five", 4, 7), [
-      (n) => edit(n, "seven", 4, 8),
-      (n) => edit(n, "zero", 4, 9)
+      (text) => edit(text, "seven", 4, 8),
+      (text) => edit(text, "zero", 4, 9)
     ])
     ist(pm.state.doc, doc(p("one zero three")), eq)
   })
 
   it("handles composition inside marks", () => {
     const pm = requireFocus(tempEditor({ doc: doc(p("one ", em("two"))) }))
-    compose(pm, () => edit(getSome(findTextNode(pm.dom, "two")), "o"), [(n) => edit(n, "o"), (n) => edit(n, "w")])
+    compose(pm, () => edit(getSome(findTextNode(pm.dom, "two")), "o"), [
+      (text) => edit(text, "o"),
+      (text) => edit(text, "w")
+    ])
     ist(pm.state.doc, doc(p("one ", em("twooow"))), eq)
   })
 
   it("handles composition in a mark that has multiple children", () => {
     const pm = requireFocus(tempEditor({ doc: doc(p("one ", em("two", strong(" three")))) }))
-    compose(pm, () => edit(getSome(findTextNode(pm.dom, "two")), "o"), [(n) => edit(n, "o"), (n) => edit(n, "w")])
+    compose(pm, () => edit(getSome(findTextNode(pm.dom, "two")), "o"), [
+      (text) => edit(text, "o"),
+      (text) => edit(text, "w")
+    ])
     ist(pm.state.doc, doc(p("one ", em("twooow", strong(" three")))), eq)
   })
 
@@ -202,7 +216,7 @@ describe("EditorView composition", () => {
     compose(
       pm,
       () => edit(present(pm.dom.firstChild).appendChild(document.createTextNode("")), "a"),
-      [(n) => edit(n, "b"), (n) => edit(n, "c")],
+      [(text) => edit(text, "b"), (text) => edit(text, "c")],
       { node: true }
     )
     ist(pm.state.doc, doc(p(em("abc"))), eq)
@@ -215,7 +229,7 @@ describe("EditorView composition", () => {
     compose(
       pm,
       () => edit(emNode.insertBefore(document.createTextNode(""), emNode.querySelector("strong")), "o"),
-      [(n) => edit(n, "o"), (n) => edit(n, "w")],
+      [(text) => edit(text, "o"), (text) => edit(text, "w")],
       { node: true }
     )
     ist(pm.state.doc, doc(p("one ", em("two", code("oow"), strong(" three")))), eq)
@@ -223,25 +237,33 @@ describe("EditorView composition", () => {
 
   it("doesn't get interrupted by changes in decorations", () => {
     const pm = requireFocus(tempEditor({ doc: doc(p("foo ...")), plugins: [wordHighlighter] }))
-    compose(pm, () => edit(getSome(findTextNode(pm.dom, " ..."))), [(n) => edit(n, "hi", 1, 4)])
+    compose(pm, () => edit(getSome(findTextNode(pm.dom, " ..."))), [(text) => edit(text, "hi", 1, 4)])
     ist(pm.state.doc, doc(p("foo hi")), eq)
   })
 
   it("works inside highlighted text", () => {
     const pm = requireFocus(tempEditor({ doc: doc(p("one two")), plugins: [wordHighlighter] }))
-    compose(pm, () => edit(getSome(findTextNode(pm.dom, "one")), "x"), [(n) => edit(n, "y"), (n) => edit(n, ".")])
+    compose(pm, () => edit(getSome(findTextNode(pm.dom, "one")), "x"), [
+      (text) => edit(text, "y"),
+      (text) => edit(text, ".")
+    ])
     ist(pm.state.doc, doc(p("onexy. two")), eq)
   })
 
   it("can handle compositions spanning multiple nodes", () => {
     const pm = requireFocus(tempEditor({ doc: doc(p("one two")), plugins: [wordHighlighter] }))
-    compose(pm, () => edit(getSome(findTextNode(pm.dom, "two")), "a"), [(n) => edit(n, "b"), (n) => edit(n, "c")], {
-      end: (n: Text) => {
-        present(present(n.parentNode).previousSibling).remove()
-        present(present(n.parentNode).previousSibling).remove()
-        return edit(n, "xyzone ", 0)
+    compose(
+      pm,
+      () => edit(getSome(findTextNode(pm.dom, "two")), "a"),
+      [(text) => edit(text, "b"), (text) => edit(text, "c")],
+      {
+        end: (text: Text) => {
+          present(present(text.parentNode).previousSibling).remove()
+          present(present(text.parentNode).previousSibling).remove()
+          return edit(text, "xyzone ", 0)
+        }
       }
-    })
+    )
     ist(pm.state.doc, doc(p("xyzone twoabc")), eq)
   })
 
@@ -250,10 +272,10 @@ describe("EditorView composition", () => {
     compose(
       pm,
       () => {
-        const p = present(pm.dom.firstChild)
-        return edit(p.insertBefore(document.createTextNode("a"), p.lastChild))
+        const childNode = present(pm.dom.firstChild)
+        return edit(childNode.insertBefore(document.createTextNode("a"), childNode.lastChild))
       },
-      [(n) => edit(n, "b", 0, 1)],
+      [(text) => edit(text, "b", 0, 1)],
       {
         end: () => {
           ist(pm.dom.querySelectorAll("var").length, 2)
@@ -299,9 +321,9 @@ describe("EditorView composition", () => {
   it("doesn't cancel composition when a change happens elsewhere", () => {
     const pm = requireFocus(tempEditor({ doc: doc(p("one"), p("two"), p("three")) }))
     compose(pm, () => edit(getSome(findTextNode(pm.dom, "two")), "x", 0), [
-      (n) => edit(n, "y", 1),
+      (text) => edit(text, "y", 1),
       () => pm.dispatchUnsafe(pm.state.tr.insertTextUnsafe("!", 2, 3)),
-      (n) => edit(n, "z", 2)
+      (text) => edit(text, "z", 2)
     ])
     ist(pm.state.doc, doc(p("o!e"), p("xyztwo"), p("three")), eq)
   })
@@ -335,7 +357,7 @@ describe("EditorView composition", () => {
       target.nodeValue = "one A five"
       present(document.getSelection()).collapse(target, 5)
       return target
-    }, [(n) => edit(n, "B", 4, 5), (n) => edit(n, "C", 4, 5)])
+    }, [(text) => edit(text, "B", 4, 5), (text) => edit(text, "C", 4, 5)])
     ist(pm.state.doc, doc(p("one C five")), eq)
   })
 })

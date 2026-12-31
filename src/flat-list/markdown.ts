@@ -1,6 +1,6 @@
 // Flat lists in Markdown: a run of sibling list nodes is one Markdown list.
 import * as Option from "effect/Option"
-import * as P from "effect/Predicate"
+import * as Predicate from "effect/Predicate"
 import type { List, ListItem } from "@thomasfosterau/effect-document/Markdown"
 import type { MarkdownNode, MarkdownSerializerState, NodeSerializer, ParseRules } from "../Markdown.ts"
 import type { Node } from "../Model.ts"
@@ -16,7 +16,7 @@ function ordinal(parent: Node<any, any>, index: number): number {
     first--
   }
   const start = parent.childUnsafe(first).attrs.order
-  return (P.isNumber(start) ? start : 1) + index - first
+  return (Predicate.isNumber(start) ? start : 1) + index - first
 }
 
 function marker(node: Node<any, any>, parent: Node<any, any>, index: number): string {
@@ -79,9 +79,9 @@ function writeItem(state: MarkdownSerializerState<any>, node: Node<any, any>, in
   const prevTight = state.inTightList
   state.inTightList = true
   state.wrapBlock(indent, Option.some(first), node, () =>
-    node.forEach((child, _, i) => {
-      if (i > 0 && isListNode(child)) state.flushClose(1)
-      state.render(child, node, i)
+    node.forEach((child, _, index) => {
+      if (index > 0 && isListNode(child)) state.flushClose(1)
+      state.render(child, node, index)
     })
   )
   state.inTightList = prevTight
@@ -94,7 +94,7 @@ const itemAttrs = (item: ListItem, parent: Option.Option<MarkdownNode>) => {
   const list = Option.filter(parent, (node): node is List => node.type === "list" && node.ordered)
   if (Option.isNone(list)) return { kind: "bullet", order: null }
   const start = list.value.children[0] === item ? list.value.start : Option.none()
-  return { kind: "ordered", order: Option.getOrNull(Option.filter(start, (n) => n > 1)) }
+  return { kind: "ordered", order: Option.getOrNull(Option.filter(start, (count) => count > 1)) }
 }
 
 /**

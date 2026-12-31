@@ -66,10 +66,10 @@ export const updateColumnsOnResize = (
   let totalWidth = 0
   let fixedWidth = true
   let nextDOM = colgroup.firstElementChild
-  for (let i = 0, col = 0; i < row.value.childCount; i++) {
-    const { colspan, colwidth } = cellAttrs(row.value.childUnsafe(i))
-    for (let j = 0; j < colspan; j++, col++) {
-      const hasWidth = overrideCol === col ? overrideValue : colwidth?.[j]
+  for (let index = 0, col = 0; index < row.value.childCount; index++) {
+    const { colspan, colwidth } = cellAttrs(row.value.childUnsafe(index))
+    for (let innerIndex = 0; innerIndex < colspan; innerIndex++, col++) {
+      const hasWidth = overrideCol === col ? overrideValue : colwidth?.[innerIndex]
       const cssWidth = hasWidth ? hasWidth + "px" : ""
       totalWidth += hasWidth || defaultCellMinWidth
       if (!hasWidth) fixedWidth = false

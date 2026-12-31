@@ -1,10 +1,10 @@
 // The shared format, after y-prosemirror (MIT, Kevin Jahns): a node is an XML
 // element whose attributes are the node's, a run of text nodes is an XML text
 // whose formats are the marks. Unlike y-prosemirror, elements carry marks too.
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as Result from "effect/Result"
 import { encodeAny, toBase64 } from "lib0/buffer"
 import { equalityDeep } from "lib0/function"
@@ -19,18 +19,18 @@ export type Element = Y.XmlElement<Record<string, any>>
 export type Mapping = WeakMap<Y.AbstractType<any>, Node<any>>
 
 /** An element, or a run of adjacent texts, which hold one run of text nodes between them. */
-export type SharedChild = Element | Y.XmlHook | Arr.NonEmptyReadonlyArray<Y.XmlText>
+export type SharedChild = Element | Y.XmlHook | Array.NonEmptyReadonlyArray<Y.XmlText>
 
 /** A node other than text, or a run of text nodes. */
-export type NodeChild = Node<any> | Arr.NonEmptyReadonlyArray<Node<any>>
+export type NodeChild = Node<any> | Array.NonEmptyReadonlyArray<Node<any>>
 
 type Entries = Record<string, unknown>
 
-export const isRun = <C>(child: C): child is Extract<C, ReadonlyArray<any>> => Array.isArray(child)
+export const isRun = <C>(child: C): child is Extract<C, ReadonlyArray<any>> => globalThis.Array.isArray(child)
 
-const runs = <A>(items: ReadonlyArray<A>, isText: (item: A) => boolean): ReadonlyArray<A | Arr.NonEmptyArray<A>> => {
-  const result: Array<A | Arr.NonEmptyArray<A>> = []
-  let run = Option.none<Arr.NonEmptyArray<A>>()
+const runs = <A>(items: ReadonlyArray<A>, isText: (item: A) => boolean): ReadonlyArray<A | Array.NonEmptyArray<A>> => {
+  const result: Array<A | Array.NonEmptyArray<A>> = []
+  let run = Option.none<Array.NonEmptyArray<A>>()
   items.forEach((item) => {
     if (!isText(item)) {
       run = Option.none()
@@ -38,7 +38,7 @@ const runs = <A>(items: ReadonlyArray<A>, isText: (item: A) => boolean): Readonl
     } else if (Option.isSome(run)) {
       run.value.push(item)
     } else {
-      const started: Arr.NonEmptyArray<A> = [item]
+      const started: Array.NonEmptyArray<A> = [item]
       run = Option.some(started)
       result.push(started)
     }
@@ -65,8 +65,8 @@ const hashOfJSON = (json: unknown): string => {
   const bytes = digest(encodeAny(json))
   return toBase64(
     bytes.slice(6).reduce(
-      (folded, byte, i) => {
-        folded[i % 6] ^= byte
+      (folded, byte, index) => {
+        folded[index % 6] ^= byte
         return folded
       },
       bytes.slice(0, 6)
@@ -87,7 +87,7 @@ const markEntry = (mark: Mark<any>): readonly [string, Entries] => {
 /** The name of the mark type a format holds a mark of. */
 export const markName = (key: string): string => overlapping.exec(key)?.[1] ?? key
 
-export const markEntries = (marks: ReadonlyArray<Mark<any>>): Entries => Rec.fromEntries(marks.map(markEntry))
+export const markEntries = (marks: ReadonlyArray<Mark<any>>): Entries => Record.fromEntries(marks.map(markEntry))
 
 // An attribute left out reads as its default, so only a null default may be.
 const defaultsToNull = (type: NodeType<any>, name: string): boolean => {
@@ -99,8 +99,8 @@ const defaultsToNull = (type: NodeType<any>, name: string): boolean => {
 export const elementEntries = (node: Node<any>): Entries => {
   const { attrs = {} } = node.copy(Fragment.empty).toJSON()
   return {
-    ...Rec.filter(attrs, (value, name) => value !== null || !defaultsToNull(node.type, name)),
-    ...Rec.mapKeys(markEntries(node.marks), (key) => elementMarkPrefix + key)
+    ...Record.filter(attrs, (value, name) => value !== null || !defaultsToNull(node.type, name)),
+    ...Record.mapKeys(markEntries(node.marks), (key) => elementMarkPrefix + key)
   }
 }
 
@@ -121,7 +121,7 @@ const messageOf = (error: unknown): string =>
   Predicate.hasProperty(error, "message") ? String(error.message) : String(error)
 
 const readMarks = (reader: Reader, entries: Entries): ReadonlyArray<Mark<any>> => {
-  const marks = Arr.flatMap(Rec.toEntries(entries), ([key, attrs]) =>
+  const marks = Array.flatMap(Record.toEntries(entries), ([key, attrs]) =>
     Result.match(
       Result.try(() => reader.schema.markFromJSONUnsafe({ type: markName(key), attrs })),
       {
@@ -160,13 +160,13 @@ const readElement = (reader: Reader, element: Element): Option.Option<Node<any>>
   if (Option.isSome(known)) return known
   const content = readContent(reader, element)
   const entries: Entries = element.getAttributes()
-  const attrs = Rec.filter(entries, (value, key) => !isMark(value, key))
-  const marks = Rec.filter(entries, isMark)
+  const attrs = Record.filter(entries, (value, key) => !isMark(value, key))
+  const marks = Record.filter(entries, isMark)
   const node = Result.try(() =>
     reader.schema.nodeFromJSONUnsafe({ type: element.nodeName, attrs }).mark(
       readMarks(
         reader,
-        Rec.mapKeys(marks, (key) => key.slice(elementMarkPrefix.length))
+        Record.mapKeys(marks, (key) => key.slice(elementMarkPrefix.length))
       )
     )
   ).pipe(
@@ -186,7 +186,7 @@ const readElement = (reader: Reader, element: Element): Option.Option<Node<any>>
 /** Read the nodes a fragment holds, reusing those that `mapping` has. */
 export const readContent = (reader: Reader, fragment: Y.XmlFragment): Fragment<any> =>
   Fragment.fromArray(
-    Arr.flatMap(fragment.toArray(), (child) => {
+    Array.flatMap(fragment.toArray(), (child) => {
       if (child instanceof Y.XmlText) return readText(reader, child)
       if (child instanceof Y.XmlElement) return Option.toArray(readElement(reader, child))
       reader.onInvalid(child, new YjsError({ message: "Y.XmlHook is not supported" }))
@@ -206,14 +206,14 @@ const createText = (nodes: ReadonlyArray<Node<any>>): Y.XmlText => {
 
 const createElement = (node: Node<any>, mapping: Mapping): Element => {
   const element: Element = new Y.XmlElement(node.type.name)
-  Rec.toEntries(elementEntries(node)).forEach(([key, value]) => element.setAttribute(key, value))
+  Record.toEntries(elementEntries(node)).forEach(([key, value]) => element.setAttribute(key, value))
   element.insert(0, createChildren(nodeChildren(node), mapping))
   mapping.set(element, node)
   return element
 }
 
 export const createChildren = (children: ReadonlyArray<NodeChild>, mapping: Mapping): Array<Y.XmlElement | Y.XmlText> =>
-  Arr.map(children, (child) => (isRun(child) ? createText(child) : createElement(child, mapping)))
+  Array.map(children, (child) => (isRun(child) ? createText(child) : createElement(child, mapping)))
 
 // -----------------------------------------------------------------------------
 // Comparing
@@ -235,11 +235,12 @@ const joinRuns = (delta: ReadonlyArray<TextRun>): ReadonlyArray<TextRun> =>
   }, [])
 
 const equalText = (texts: ReadonlyArray<Y.XmlText>, nodes: ReadonlyArray<Node<any>>): boolean => {
-  const delta = joinRuns(Arr.flatMap(texts, (text): ReadonlyArray<TextRun> => text.toDelta()))
+  const delta = joinRuns(Array.flatMap(texts, (text): ReadonlyArray<TextRun> => text.toDelta()))
   return (
     delta.length === nodes.length &&
     delta.every(
-      (run, i) => run.insert === nodes[i].textContent && equalityDeep(run.attributes ?? {}, markEntries(nodes[i].marks))
+      (run, index) =>
+        run.insert === nodes[index].textContent && equalityDeep(run.attributes ?? {}, markEntries(nodes[index].marks))
     )
   )
 }
@@ -250,7 +251,7 @@ const equalElement = (element: Element, node: Node<any>, mapping: Mapping): bool
   if (!equalityDeep(element.getAttributes(), elementEntries(node))) return false
   const shared = sharedChildren(element)
   const nodes = nodeChildren(node)
-  return shared.length === nodes.length && shared.every((child, i) => equalChild(child, nodes[i], mapping))
+  return shared.length === nodes.length && shared.every((child, index) => equalChild(child, nodes[index], mapping))
 }
 
 /** Whether shared content holds exactly the given nodes. */

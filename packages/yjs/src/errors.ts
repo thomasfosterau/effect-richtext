@@ -1,4 +1,4 @@
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 
 /**
  * Shared content that doesn't fit the document schema, or plugins that
@@ -8,6 +8,6 @@ import * as S from "effect/Schema"
  * @since 0.1.0
  * @category errors
  */
-export class YjsError extends S.TaggedError<YjsError, { readonly brand: unique symbol }>()("YjsError", {
-  message: S.String
+export class YjsError extends Schema.TaggedError<YjsError, { readonly brand: unique symbol }>()("YjsError", {
+  message: Schema.String
 }) {}

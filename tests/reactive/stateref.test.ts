@@ -24,8 +24,8 @@ import ist from "../utils/ist.ts"
 import { collect } from "./helpers.ts"
 import { getSome } from "../utils/option.ts"
 
-const stateFor = <const P extends ReadonlyArray<Plugin<any, any, any>> = readonly []>(d: Node<any>, plugins?: P) =>
-  EditorState.createUnsafe({ doc: d, selection: selFor(d), ...(plugins && { plugins }) })
+const stateFor = <const P extends ReadonlyArray<Plugin<any, any, any>> = readonly []>(node: Node<any>, plugins?: P) =>
+  EditorState.createUnsafe({ doc: node, selection: selFor(node), ...(plugins && { plugins }) })
 
 class Step extends Context.Service<Step, { readonly step: number }>()("test/Step") {}
 class Boom extends Schema.TaggedError<Boom, { readonly brand: unique symbol }>()("Boom", {}) {}
@@ -33,11 +33,12 @@ class Boom extends Schema.TaggedError<Boom, { readonly brand: unique symbol }>()
 const countPlugin = new Plugin({
   state: {
     init: () => 0,
-    apply: (_tr: Transaction, n: number) => Effect.map(Effect.service(Step), (s) => n + s.step)
+    apply: (_tr: Transaction, count: number) => Effect.map(Effect.service(Step), (state) => count + state.step)
   }
 })
 
-const wordCount = (s: EditorState<any, any, any>) => s.doc.textContent.split(/\s+/).filter(Boolean).length
+const wordCount = (editorState: EditorState<any, any, any>) =>
+  editorState.doc.textContent.split(/\s+/).filter(Boolean).length
 
 describe("StateRef", () => {
   it.effect("holds the state and applies dispatched transactions", () =>
@@ -48,7 +49,7 @@ describe("StateRef", () => {
       ref.dispatchUnsafe(ref.state.getUnsafe().tr.insertTextUnsafe("?"))
       const seen = yield* Fiber.join(states)
       assert.deepStrictEqual(
-        seen.map((s) => s.doc.textContent),
+        seen.map((editorState) => editorState.doc.textContent),
         ["foo", "foo!", "foo!?"]
       )
       ist((yield* ref.state.get).doc, doc(p("foo!?")), eq)
@@ -96,6 +97,7 @@ describe("StateRef", () => {
       const state2 = ref.state.getUnsafe()
       yield* ref.dispatch(state2.tr.setSelectionUnsafe(TextSelection.createUnsafe(state2.doc, 2)))
       yield* ref.dispatch(ref.state.getUnsafe().tr.insertTextUnsafe("x"))
+
       return { docs, selections }
     }).pipe(
       Effect.scoped,
@@ -106,7 +108,7 @@ describe("StateRef", () => {
           ist(ds[0], doc(p("foo")), eq)
           ist(ds[1], doc(p("fxoo")), eq)
           assert.deepStrictEqual(
-            (yield* Fiber.join(selections)).map((s) => s.head),
+            (yield* Fiber.join(selections)).map((selection) => selection.head),
             [1, 2, 3]
           )
         })
@@ -120,13 +122,14 @@ describe("StateRef", () => {
       const counts = yield* collect(ref.select(wordCount))
       const lengths = yield* collect(
         ref.select(
-          (s) => s.doc.textContent,
-          (a, b) => a.length === b.length
+          (editorState) => editorState.doc.textContent,
+          (left, right) => left.length === right.length
         )
       )
       yield* ref.dispatch(ref.state.getUnsafe().tr.insertTextUnsafe("s")) // same word count
       yield* ref.dispatch(ref.state.getUnsafe().tr.insertTextUnsafe(" three"))
       yield* ref.dispatch(ref.state.getUnsafe().tr.insertTextUnsafe("!"))
+
       ist(ref.state.getUnsafe().doc.textContent, "one twos three!")
       return { counts, lengths }
     }).pipe(
@@ -155,8 +158,11 @@ describe("StateRef", () => {
       ist(ref.state.getUnsafe().doc, doc(p("f", strong("x"), "oo"), h1("bar")), eq)
       ist(yield* ref.execute(wrapIn(schema.nodes.blockquote)))
       ist(ref.state.getUnsafe().doc, doc(blockquote(p("f", strong("x"), "oo")), h1("bar")), eq)
-      const s = ref.state.getUnsafe()
-      yield* ref.dispatch(s.tr.setSelectionUnsafe(TextSelection.createUnsafe(s.doc, s.doc.content.size - 2)))
+      const editorState = ref.state.getUnsafe()
+      yield* ref.dispatch(
+        editorState.tr.setSelectionUnsafe(TextSelection.createUnsafe(editorState.doc, editorState.doc.content.size - 2))
+      )
+
       return { strongActive, inHeading, inBlockquote, canLift }
     }).pipe(
       Effect.scoped,
@@ -173,8 +179,12 @@ describe("StateRef", () => {
 
   it.effect("runs plugins with the captured context", () =>
     Effect.gen(function* () {
-      const d = doc(p("a<a>"))
-      const state = yield* EditorState.create({ doc: d, selection: selFor(d), plugins: [countPlugin] })
+      const taggedNode = doc(p("a<a>"))
+      const state = yield* EditorState.create({
+        doc: taggedNode,
+        selection: selFor(taggedNode),
+        plugins: [countPlugin]
+      })
       const ref = yield* StateRef.make(state)
       // `dispatch` requires nothing: the context was captured by `make`.
       const dispatch: Effect.Effect<void, StateFailure> = ref.dispatch(ref.state.getUnsafe().tr.insertTextUnsafe("b"))
@@ -215,8 +225,8 @@ describe("StateRef", () => {
       const next = stateFor(doc(p("b")))
       yield* ref.set(next)
       ist(ref.state.getUnsafe(), next)
-      const [, d] = yield* Fiber.join(docs)
-      ist(d, doc(p("b")), eq)
+      const [, node] = yield* Fiber.join(docs)
+      ist(node, doc(p("b")), eq)
     }).pipe(Effect.scoped)
   )
 

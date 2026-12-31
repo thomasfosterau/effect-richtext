@@ -1,5 +1,5 @@
 // Tables as an extension for `/Extensions`' editors.
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import { defineCommands, defineKeymap, defineNodeSpec, definePlugin, union } from "../Extensions.ts"
@@ -68,11 +68,15 @@ export const insertTable =
     Effect.suspend(() => {
       const types = tableNodeTypes(state.schema)
       const row = (cell: typeof types.cell) =>
-        Option.map(Option.all(Array.from({ length: cols }, () => cell.createAndFillOption())), (cells) =>
+        Option.map(Option.all(globalThis.Array.from({ length: cols }, () => cell.createAndFillOption())), (cells) =>
           types.row.createUnsafe(undefined, cells)
         )
       const table = Option.map(
-        Option.all(Array.from({ length: rows }, (_, i) => row(header && i === 0 ? types.header_cell : types.cell))),
+        Option.all(
+          globalThis.Array.from({ length: rows }, (_, index) =>
+            row(header && index === 0 ? types.header_cell : types.cell)
+          )
+        ),
         (content) => types.table.createUnsafe(undefined, content)
       )
       if (Option.isNone(table) || rows < 1 || cols < 1) return Effect.succeed(false)
@@ -80,7 +84,7 @@ export const insertTable =
       const tr = state.tr.replaceSelectionWith(table.value)
       // Put the cursor in the new table's first cell.
       let tablePos = -1
-      Option.map(Arr.last(tr.mapping.maps), (map) =>
+      Option.map(Array.last(tr.mapping.maps), (map) =>
         map.forEach((_from, _to, newFrom, newTo) =>
           tr.doc.nodesBetween(newFrom, newTo, (node, pos) => {
             if (node === table.value) tablePos = pos

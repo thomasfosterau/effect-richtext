@@ -1,4 +1,4 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import type { EditorViewLike } from "./plugin.ts"
 import type { EditorState } from "./state.ts"
@@ -23,12 +23,12 @@ export type SyncCommand = (
  * @internal
  */
 export const fromSync =
-  (f: SyncCommand): Command =>
+  (syncCommand: SyncCommand): Command =>
   (state, dispatch, view) =>
     Effect.suspend(() => {
       const dispatched: Array<Transaction<any>> = []
-      const result = f(state, dispatch && ((tr) => dispatched.push(tr)), view)
-      return dispatch && Arr.isReadonlyArrayNonEmpty(dispatched)
+      const result = syncCommand(state, dispatch && ((tr) => dispatched.push(tr)), view)
+      return dispatch && Array.isReadonlyArrayNonEmpty(dispatched)
         ? Effect.as(Effect.forEach(dispatched, dispatch, { discard: true, concurrency: 1 }), result)
         : Effect.succeed(result)
     })

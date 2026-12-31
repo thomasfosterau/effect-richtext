@@ -1,9 +1,9 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as HashSet from "effect/HashSet"
 import * as Match from "effect/Match"
 import * as Option from "effect/Option"
-import * as P from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Predicate from "effect/Predicate"
+import * as Record from "effect/Record"
 import type { DOMOutputSpec } from "../Model.ts"
 import type { AccentKind, MathNode, SpaceWidth, Variant } from "./ast.ts"
 import { row } from "./ast.ts"
@@ -66,7 +66,7 @@ const alphabets = {
  * @category rendering
  */
 export const styledChar = (char: string, variant: Variant): string => {
-  if (variant === "normal" || Array.from(char).length !== 1) return char
+  if (variant === "normal" || globalThis.Array.from(char).length !== 1) return char
   const alphabet: Alphabet = alphabets[variant]
   return Option.getOrElse(lookup(alphabet.holes, char), () => {
     const code = char.charCodeAt(0)
@@ -80,7 +80,7 @@ export const styledChar = (char: string, variant: Variant): string => {
 }
 
 const styledText = (text: string, variant: Variant): string =>
-  Arr.map(Array.from(text), (char) => styledChar(char, variant)).join("")
+  Array.map(globalThis.Array.from(text), (char) => styledChar(char, variant)).join("")
 
 // Operators whose scripts go under and over them in display maths.
 const largeOperators = HashSet.make(
@@ -102,12 +102,12 @@ const largeOperators = HashSet.make(
 )
 
 const hasLimits = (node: MathNode): boolean =>
-  (P.isTagged(node, "Operator") && HashSet.has(largeOperators, node.op)) ||
-  (P.isTagged(node, "Identifier") && HashSet.has(largeOperators, node.name))
+  (Predicate.isTagged(node, "Operator") && HashSet.has(largeOperators, node.op)) ||
+  (Predicate.isTagged(node, "Identifier") && HashSet.has(largeOperators, node.name))
 
 // A function name as an operator, so its scripts can move.
 const limitBase = (node: MathNode, variant: Option.Option<Variant>): DOMOutputSpec =>
-  P.isTagged(node, "Identifier")
+  Predicate.isTagged(node, "Identifier")
     ? ["mo", { movablelimits: "true", form: "prefix" }, node.name]
     : toMathMLSpec(node, variant)
 
@@ -124,47 +124,57 @@ const fence = (char: string, form: "prefix" | "postfix"): ReadonlyArray<DOMOutpu
  */
 export const toMathMLSpec = (node: MathNode, variant: Option.Option<Variant> = Option.none()): DOMOutputSpec => {
   const inner = (child: MathNode) => toMathMLSpec(child, variant)
-  const styled = (text: string) => Option.match(variant, { onNone: () => text, onSome: (v) => styledText(text, v) })
+  const styled = (text: string) =>
+    Option.match(variant, { onNone: () => text, onSome: (value) => styledText(text, value) })
   return Match.valueTags(node, {
-    Identifier: (n): DOMOutputSpec => {
-      const name = styled(n.name)
-      const upright = Option.exists(variant, (v) => v === "normal") && Array.from(name).length === 1
+    Identifier: (identifier): DOMOutputSpec => {
+      const name = styled(identifier.name)
+      const upright = Option.exists(variant, (value) => value === "normal") && globalThis.Array.from(name).length === 1
       return upright ? ["mi", { mathvariant: "normal" }, name] : ["mi", name]
     },
-    Num: (n): DOMOutputSpec => ["mn", styled(n.value)],
-    Operator: (n): DOMOutputSpec => ["mo", n.op],
-    Text: (n): DOMOutputSpec => ["mtext", n.text],
-    Space: (n): DOMOutputSpec => ["mspace", { width: spaceWidths[n.width] }],
-    Row: (n): DOMOutputSpec => ["mrow", ...Arr.map(n.children, inner)],
-    Frac: (n): DOMOutputSpec => ["mfrac", inner(n.num), inner(n.den)],
-    Sqrt: (n): DOMOutputSpec => ["msqrt", inner(n.body)],
-    Root: (n): DOMOutputSpec => ["mroot", inner(n.body), inner(n.index)],
-    Sub: (n): DOMOutputSpec =>
-      hasLimits(n.base) ? ["munder", limitBase(n.base, variant), inner(n.sub)] : ["msub", inner(n.base), inner(n.sub)],
-    Sup: (n): DOMOutputSpec =>
-      hasLimits(n.base) ? ["mover", limitBase(n.base, variant), inner(n.sup)] : ["msup", inner(n.base), inner(n.sup)],
-    SubSup: (n): DOMOutputSpec =>
-      hasLimits(n.base)
-        ? ["munderover", limitBase(n.base, variant), inner(n.sub), inner(n.sup)]
-        : ["msubsup", inner(n.base), inner(n.sub), inner(n.sup)],
-    Accent: (n): DOMOutputSpec => [
+    Num: (num): DOMOutputSpec => ["mn", styled(num.value)],
+    Operator: (operator): DOMOutputSpec => ["mo", operator.op],
+    Text: (text): DOMOutputSpec => ["mtext", text.text],
+    Space: (space): DOMOutputSpec => ["mspace", { width: spaceWidths[space.width] }],
+    Row: (value): DOMOutputSpec => ["mrow", ...Array.map(value.children, inner)],
+    Frac: (frac): DOMOutputSpec => ["mfrac", inner(frac.num), inner(frac.den)],
+    Sqrt: (sqrt): DOMOutputSpec => ["msqrt", inner(sqrt.body)],
+    Root: (root): DOMOutputSpec => ["mroot", inner(root.body), inner(root.index)],
+    Sub: (sub): DOMOutputSpec =>
+      hasLimits(sub.base)
+        ? ["munder", limitBase(sub.base, variant), inner(sub.sub)]
+        : ["msub", inner(sub.base), inner(sub.sub)],
+    Sup: (sup): DOMOutputSpec =>
+      hasLimits(sup.base)
+        ? ["mover", limitBase(sup.base, variant), inner(sup.sup)]
+        : ["msup", inner(sup.base), inner(sup.sup)],
+    SubSup: (subSup): DOMOutputSpec =>
+      hasLimits(subSup.base)
+        ? ["munderover", limitBase(subSup.base, variant), inner(subSup.sub), inner(subSup.sup)]
+        : ["msubsup", inner(subSup.base), inner(subSup.sub), inner(subSup.sup)],
+    Accent: (accent): DOMOutputSpec => [
       "mover",
       { accent: "true" },
-      inner(n.base),
-      ["mo", { stretchy: "false" }, accents[n.accent]]
+      inner(accent.base),
+      ["mo", { stretchy: "false" }, accents[accent.accent]]
     ],
-    Fenced: (n): DOMOutputSpec => ["mrow", ...fence(n.open, "prefix"), inner(n.body), ...fence(n.close, "postfix")],
-    Matrix: (n): DOMOutputSpec => {
-      const [open, close] = matrixFences[n.kind]
+    Fenced: (value): DOMOutputSpec => [
+      "mrow",
+      ...fence(value.open, "prefix"),
+      inner(value.body),
+      ...fence(value.close, "postfix")
+    ],
+    Matrix: (matrix): DOMOutputSpec => {
+      const [open, close] = matrixFences[matrix.kind]
       const table = [
         "mtable",
-        n.kind === "cases" ? { columnalign: "left" } : {},
-        ...Arr.map(n.rows, (cells) => ["mtr", ...Arr.map(cells, (cell) => ["mtd", inner(cell)])])
+        matrix.kind === "cases" ? { columnalign: "left" } : {},
+        ...Array.map(matrix.rows, (cells) => ["mtr", ...Array.map(cells, (cell) => ["mtd", inner(cell)])])
       ]
       return ["mrow", ...fence(open, "prefix"), table, ...fence(close, "postfix")]
     },
-    Styled: (n) => toMathMLSpec(n.body, Option.some(n.variant)),
-    Unparsed: (n): DOMOutputSpec => ["merror", ["mtext", n.tex]]
+    Styled: (value) => toMathMLSpec(value.body, Option.some(value.variant)),
+    Unparsed: (unparsed): DOMOutputSpec => ["merror", ["mtext", unparsed.tex]]
   })
 }
 
@@ -184,7 +194,7 @@ export const mathToDOM = (node: MathNode, display: "inline" | "block"): DOMOutpu
 
 const widthOf = (width: Option.Option<string>): SpaceWidth =>
   Option.getOrElse(
-    Arr.findFirst(Rec.toEntries(spaceWidths), ([, value]) => Option.contains(width, value)).pipe(
+    Array.findFirst(Record.toEntries(spaceWidths), ([, value]) => Option.contains(width, value)).pipe(
       Option.map(([name]) => name)
     ),
     (): SpaceWidth => "thin"
@@ -192,7 +202,7 @@ const widthOf = (width: Option.Option<string>): SpaceWidth =>
 
 const accentOf = (char: string): Option.Option<AccentKind> =>
   Option.map(
-    Arr.findFirst(Rec.toEntries(accents), ([, value]) => value === char),
+    Array.findFirst(Record.toEntries(accents), ([, value]) => value === char),
     ([name]) => name
   )
 
@@ -201,11 +211,12 @@ const isFence = (element: Element): boolean =>
   (element.getAttribute("fence") === "true" || /^[([{|‖⟨⌊⌈)\]}⟩⌋⌉]$/.test(element.textContent ?? ""))
 
 const matrixKindOf = (open: string, close: string) =>
-  Arr.findFirst(Rec.toEntries(matrixFences), ([, [o, c]]) => o === open && c === close).pipe(
-    Option.map(([name]) => name)
-  )
+  Array.findFirst(
+    Record.toEntries(matrixFences),
+    ([, [output, character]]) => output === open && character === close
+  ).pipe(Option.map(([name]) => name))
 
-const children = (element: Element): Array<MathNode> => Arr.map(Array.from(element.children), fromMathML)
+const children = (element: Element): Array<MathNode> => Array.map(globalThis.Array.from(element.children), fromMathML)
 
 const nth = (element: Element, index: number): MathNode =>
   Option.match(Option.fromNullishOr(element.children[index]), {
@@ -222,36 +233,39 @@ const fencedMatrix = (open: string, close: string, middle: ReadonlyArray<Element
 
 // `( … )` around a body: a matrix when the body is one table, otherwise a fenced row.
 const fenced = (kids: ReadonlyArray<Element>): Option.Option<MathNode> =>
-  Option.flatMap(Option.all([Arr.head(kids), Arr.last(kids)]), ([first, last]) => {
+  Option.flatMap(Option.all([Array.head(kids), Array.last(kids)]), ([first, last]) => {
     if (kids.length < 2 || !isFence(first) || !isFence(last)) return Option.none()
     const open = first.textContent ?? ""
     const close = last.textContent ?? ""
     const middle = kids.slice(1, -1)
     return Option.orElse(fencedMatrix(open, close, middle), () =>
-      Option.some<MathNode>({ _tag: "Fenced", open, close, body: one(Arr.map(middle, fromMathML)) })
+      Option.some<MathNode>({ _tag: "Fenced", open, close, body: one(Array.map(middle, fromMathML)) })
     )
   })
 
 // `{` then a table, with no closing fence: `cases`.
 const cases = (kids: ReadonlyArray<Element>): Option.Option<MathNode> =>
-  Option.flatMap(Option.all([Arr.head(kids), Arr.last(kids)]), ([first, last]) =>
+  Option.flatMap(Option.all([Array.head(kids), Array.last(kids)]), ([first, last]) =>
     kids.length === 2 && isFence(first) && first.textContent === "{" && last.localName === "mtable"
       ? Option.some<MathNode>({ _tag: "Matrix", kind: "cases", rows: tableRows(last) })
       : Option.none()
   )
 
 const fromRow = (element: Element): MathNode => {
-  const kids = Array.from(element.children)
+  const kids = globalThis.Array.from(element.children)
   return Option.getOrElse(
     Option.orElse(fenced(kids), () => cases(kids)),
-    () => one(Arr.map(kids, fromMathML))
+    () => one(Array.map(kids, fromMathML))
   )
 }
 
 const tableRows = (table: Element): ReadonlyArray<ReadonlyArray<MathNode>> =>
-  Arr.map(
-    Arr.filter(Array.from(table.children), (tr) => tr.localName === "mtr" || tr.localName === "mlabeledtr"),
-    (tr) => Arr.map(Array.from(tr.children), (td) => one(children(td)))
+  Array.map(
+    Array.filter(
+      globalThis.Array.from(table.children),
+      (tr) => tr.localName === "mtr" || tr.localName === "mlabeledtr"
+    ),
+    (tr) => Array.map(globalThis.Array.from(tr.children), (td) => one(children(td)))
   )
 
 const scripts = (element: Element): MathNode => {
@@ -292,7 +306,7 @@ export const fromMathML = (element: Element): MathNode => {
   return Match.value(element.localName).pipe(
     Match.whenOr("math", "semantics", () => fromRoot(element)),
     Match.when("mi", (): MathNode =>
-      element.getAttribute("mathvariant") === "normal" && Array.from(text).length === 1
+      element.getAttribute("mathvariant") === "normal" && globalThis.Array.from(text).length === 1
         ? { _tag: "Styled", variant: "normal", body: { _tag: "Identifier", name: text } }
         : { _tag: "Identifier", name: text }
     ),
@@ -314,14 +328,14 @@ export const fromMathML = (element: Element): MathNode => {
 }
 
 const fromRoot = (element: Element): MathNode => {
-  const annotation = Arr.findFirst(
-    Array.from(element.querySelectorAll("annotation")),
+  const annotation = Array.findFirst(
+    globalThis.Array.from(element.querySelectorAll("annotation")),
     (el) => el.getAttribute("encoding") === texEncoding
   )
   if (Option.isSome(annotation)) return parseTexLenient(annotation.value.textContent ?? "")
-  const body = Arr.filter(
-    Array.from(element.children),
+  const body = Array.filter(
+    globalThis.Array.from(element.children),
     (el) => el.localName !== "annotation" && el.localName !== "annotation-xml"
   )
-  return one(Arr.map(body, fromMathML))
+  return one(Array.map(body, fromMathML))
 }

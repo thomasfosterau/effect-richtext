@@ -4,7 +4,7 @@
  *
  * @internal
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
 import type { EditorState } from "../State.ts"
@@ -129,14 +129,14 @@ export type ScrollPos = {
 export function storeScrollPos(view: AnyView): ScrollPos {
   const rect = view.dom.getBoundingClientRect(),
     startY = Math.max(0, rect.top)
-  const x = (rect.left + rect.right) / 2
+  const quotient = (rect.left + rect.right) / 2
   // Probe every 5 pixels down the middle of the editor.
-  const probes = Array.from(
+  const probes = globalThis.Array.from(
     { length: Math.max(0, Math.ceil((Math.min(innerHeight, rect.bottom) - startY - 1) / 5)) },
-    (_, k) => startY + 1 + k * 5
+    (_, index) => startY + 1 + index * 5
   )
-  const ref: ScrollPos["ref"] = Arr.findFirst(probes, (y) => {
-    const dom = view.root.elementFromPoint(x, y)
+  const ref: ScrollPos["ref"] = Array.findFirst(probes, (probe) => {
+    const dom = view.root.elementFromPoint(quotient, probe)
     if (!dom || dom == view.dom || !view.dom.contains(dom)) return Option.none()
     const localRect = dom.getBoundingClientRect()
     return localRect.top >= startY - 20 ? Option.some({ dom, top: localRect.top }) : Option.none()
@@ -226,7 +226,7 @@ function findOffsetInNode(node: Element, coords: { top: number; left: number }):
     rowTop = coords.top
   let firstBelow: Option.Option<{ readonly node: ChildNode; readonly coords: { left: number; top: number } }> =
     Option.none()
-  Array.from(node.childNodes).forEach((child, childIndex) => {
+  globalThis.Array.from(node.childNodes).forEach((child, childIndex) => {
     childRects(child).forEach((rect) => {
       if (rect.top <= rowBot && rect.bottom >= rowTop) {
         rowBot = Math.max(rect.bottom, rowBot)
@@ -283,20 +283,20 @@ function findOffsetInNode(node: Element, coords: { top: number; left: number }):
 
 // The client rectangles of an element or text node.
 function childRects(child: ChildNode): ReadonlyArray<DOMRect> {
-  if (isElt(child)) return Array.from(child.getClientRects())
-  return isText(child) ? Array.from(textRange(child).getClientRects()) : []
+  if (isElt(child)) return globalThis.Array.from(child.getClientRects())
+  return isText(child) ? globalThis.Array.from(textRange(child).getClientRects()) : []
 }
 
 function findOffsetInText(node: Text, coords: { top: number; left: number }): DOMOffset {
   const range = document.createRange()
-  const offset = Arr.findFirst(
-    Array.from({ length: node.data.length }, (_, i) => i),
-    (i) => {
-      range.setEnd(node, i + 1)
-      range.setStart(node, i)
+  const offset = Array.findFirst(
+    globalThis.Array.from({ length: node.data.length }, (_, index) => index),
+    (index) => {
+      range.setEnd(node, index + 1)
+      range.setStart(node, index)
       const rect = singleRect(range, 1)
       return rect.top != rect.bottom && inRect(coords, rect)
-        ? Option.some(i + (coords.left >= (rect.left + rect.right) / 2 ? 1 : 0))
+        ? Option.some(index + (coords.left >= (rect.left + rect.right) / 2 ? 1 : 0))
         : Option.none()
     }
   )
@@ -378,12 +378,12 @@ function elementFromPoint(element: Element, coords: { top: number; left: number 
   if (!len || box.top >= box.bottom) return element
   // Start near the child the point is proportionally at, and wrap around.
   const startI = Math.max(0, Math.min(len - 1, Math.floor((len * (coords.top - box.top)) / (box.bottom - box.top)) - 2))
-  const found = Arr.findFirst(
-    Arr.makeBy(len, (k) => element.childNodes[(startI + k) % len]),
+  const found = Array.findFirst(
+    Array.makeBy(len, (index) => element.childNodes[(startI + index) % len]),
     (child) =>
       isElt(child)
         ? Option.map(
-            Arr.findFirst(Array.from(child.getClientRects()), (rect) => inRect(coords, rect)),
+            Array.findFirst(globalThis.Array.from(child.getClientRects()), (rect) => inRect(coords, rect)),
             (rect) => elementFromPoint(child, coords, rect)
           )
         : Option.none()
@@ -410,7 +410,7 @@ export function posAtCoords(
   }
   // Safari's caretRangeFromPoint returns nonsense when on a draggable element
   if (browser.safari) {
-    if (ancestors(elt).some((p) => isElt(p) && p.draggable)) caret = Option.none()
+    if (ancestors(elt).some((ancestor) => isElt(ancestor) && ancestor.draggable)) caret = Option.none()
   }
   elt = targetKludge(elt, coords)
   if (Option.isSome(caret)) {
@@ -483,7 +483,7 @@ function singleRect(target: Element | Range, bias: number): DOMRect {
     const first = rects[bias < 0 ? 0 : rects.length - 1]
     if (nonZero(first)) return first
   }
-  return Array.prototype.find.call(rects, nonZero) || target.getBoundingClientRect()
+  return globalThis.Array.prototype.find.call(rects, nonZero) || target.getBoundingClientRect()
 }
 
 const BIDI = /[֐-״؀-ۿ܀-ࢬ]/
@@ -585,23 +585,23 @@ function skipIgnoredForCoords(node: ChildNode): Option.Option<ChildNode> {
 
 function flattenV(rect: DOMRect, left: boolean): Rect {
   if (rect.width == 0) return rect
-  const x = left ? rect.left : rect.right
-  return { top: rect.top, bottom: rect.bottom, left: x, right: x }
+  const rectLeft = left ? rect.left : rect.right
+  return { top: rect.top, bottom: rect.bottom, left: rectLeft, right: rectLeft }
 }
 
 function flattenH(rect: DOMRect, top: boolean): Rect {
   if (rect.height == 0) return rect
-  const y = top ? rect.top : rect.bottom
-  return { top: y, bottom: y, left: rect.left, right: rect.right }
+  const rectTop = top ? rect.top : rect.bottom
+  return { top: rectTop, bottom: rectTop, left: rect.left, right: rect.right }
 }
 
-function withFlushedState<T>(view: AnyView, state: EditorState<any, any, any>, f: () => T): T {
+function withFlushedState<T>(view: AnyView, state: EditorState<any, any, any>, transform: () => T): T {
   const viewState = view.state,
     active = view.root.activeElement
   if (viewState != state) view.updateState(state)
   if (active != view.dom) view.focus()
   try {
-    return f()
+    return transform()
   } finally {
     if (viewState != state) view.updateState(viewState)
     if (active != view.dom && active && isElt(active)) active.focus()
@@ -625,7 +625,7 @@ function endOfTextblockVertical(view: AnyView, state: EditorState<any, any, any>
     }
     const dom = blockDOM(view.docView.domFromPos($pos.pos, dir == "up" ? -1 : 1).node)
     const coords = coordsAtPos(view, $pos.pos, 1)
-    return !Array.from(dom.childNodes).some((child) =>
+    return !globalThis.Array.from(dom.childNodes).some((child) =>
       childRects(child).some(
         (box) =>
           box.bottom > box.top + 1 &&

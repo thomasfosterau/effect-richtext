@@ -53,7 +53,8 @@ function type(view: EditorView<any, any, any>, text: string) {
   Array.from(text).forEach((ch) => {
     const { from, to } = view.state.selection
     const deflt = () => view.state.tr.insertTextUnsafe(ch, from, to)
-    if (!view.someHandler("handleTextInput", (f) => f(view, from, to, ch, deflt))) view.dispatchUnsafe(deflt())
+    if (!view.someHandler("handleTextInput", (transform) => transform(view, from, to, ch, deflt)))
+      view.dispatchUnsafe(deflt())
   })
 }
 
@@ -82,8 +83,8 @@ const allRules = [
   codeBlockRule
 ]
 
-const editor = (d: ReturnType<typeof doc>, rules: ReadonlyArray<InputRule<any, any>> = allRules) =>
-  tempEditor({ doc: d, plugins: [inputRules({ rules })] })
+const editor = (taggedNode: ReturnType<typeof doc>, rules: ReadonlyArray<InputRule<any, any>> = allRules) =>
+  tempEditor({ doc: taggedNode, plugins: [inputRules({ rules })] })
 
 const undo = (view: EditorView<any, any, any>) => Effect.runSync(undoInputRule(view.state, view.dispatch))
 
@@ -309,7 +310,7 @@ describe("inputRules", () => {
     const view = editor(doc(p("foo<a>")))
     view.input.composing = true
     try {
-      ist(!view.someHandler("handleTextInput", (f) => f(view, 4, 4, "-", () => view.state.tr)))
+      ist(!view.someHandler("handleTextInput", (transform) => transform(view, 4, 4, "-", () => view.state.tr)))
     } finally {
       view.input.composing = false
     }
@@ -320,6 +321,7 @@ describe("inputRules (Effect handlers)", () => {
   const counterRule = new InputRule(/\+\+$/, (state, _match, start, end) =>
     Effect.gen(function* () {
       const counter = yield* Counter
+
       return Option.some(state.tr.insertTextUnsafe(String(counter.step), start, end))
     })
   )
@@ -334,10 +336,10 @@ describe("inputRules (Effect handlers)", () => {
 
   it.effect("runs effectful rules with the view's context", () =>
     Effect.gen(function* () {
-      const d = doc(p("a<a>"))
+      const taggedNode = doc(p("a<a>"))
       const state = yield* EditorState.create({
-        doc: d,
-        selection: selFor(d),
+        doc: taggedNode,
+        selection: selFor(taggedNode),
         plugins: [inputRules({ rules: [counterRule] })]
       })
       const view = yield* EditorView.make(workspace(), { state })
@@ -352,10 +354,10 @@ describe("inputRules (Effect handlers)", () => {
   it.effect("continues with later rules when an effect produces None", () =>
     Effect.gen(function* () {
       const none = new InputRule(/--$/, () => Effect.succeedNone)
-      const d = doc(p("<a>"))
+      const taggedNode = doc(p("<a>"))
       const state = EditorState.createUnsafe({
-        doc: d,
-        selection: selFor(d),
+        doc: taggedNode,
+        selection: selFor(taggedNode),
         plugins: [inputRules({ rules: [none, emDash] })]
       })
       const view = yield* EditorView.make(workspace(), { state })
@@ -367,10 +369,10 @@ describe("inputRules (Effect handlers)", () => {
   it.effect("reports failing rules and inserts the text", () =>
     Effect.gen(function* () {
       const failing = new InputRule(/!$/, () => Effect.fail(new Boom({ message: "boom" })))
-      const d = doc(p("a<a>"))
+      const taggedNode = doc(p("a<a>"))
       const state = EditorState.createUnsafe({
-        doc: d,
-        selection: selFor(d),
+        doc: taggedNode,
+        selection: selFor(taggedNode),
         plugins: [inputRules({ rules: [failing] })]
       })
       const errors: Array<unknown> = []
@@ -391,8 +393,12 @@ describe("inputRules (Effect handlers)", () => {
           Effect.ensuring(Deferred.succeed(done, undefined))
         )
       )
-      const d = doc(p("a<a>"))
-      const state = EditorState.createUnsafe({ doc: d, selection: selFor(d), plugins: [inputRules({ rules: [slow] })] })
+      const taggedNode = doc(p("a<a>"))
+      const state = EditorState.createUnsafe({
+        doc: taggedNode,
+        selection: selFor(taggedNode),
+        plugins: [inputRules({ rules: [slow] })]
+      })
       const view = yield* EditorView.make(workspace(), { state })
       type(view, "-")
       ist(view.state.doc, doc(p("a-")), eq)
@@ -411,8 +417,12 @@ describe("inputRules (Effect handlers)", () => {
       const slow = new InputRule(/x$/, () =>
         Effect.sleep("5 millis").pipe(Effect.as(Option.none()), Effect.ensuring(Deferred.succeed(done, undefined)))
       )
-      const d = doc(p("a<a>"))
-      const state = EditorState.createUnsafe({ doc: d, selection: selFor(d), plugins: [inputRules({ rules: [slow] })] })
+      const taggedNode = doc(p("a<a>"))
+      const state = EditorState.createUnsafe({
+        doc: taggedNode,
+        selection: selFor(taggedNode),
+        plugins: [inputRules({ rules: [slow] })]
+      })
       const view = yield* EditorView.make(workspace(), { state })
       type(view, "x")
       ist(view.state.doc, doc(p("a")), eq)
@@ -431,8 +441,12 @@ describe("inputRules (Effect handlers)", () => {
           Effect.ensuring(Deferred.succeed(done, undefined))
         )
       )
-      const d = doc(p("a-<a>"))
-      const state = EditorState.createUnsafe({ doc: d, selection: selFor(d), plugins: [inputRules({ rules: [slow] })] })
+      const taggedNode = doc(p("a-<a>"))
+      const state = EditorState.createUnsafe({
+        doc: taggedNode,
+        selection: selFor(taggedNode),
+        plugins: [inputRules({ rules: [slow] })]
+      })
       const view = yield* EditorView.make(workspace(), { state })
       type(view, "-")
       yield* view.dispatch(view.state.tr.insertTextUnsafe("!", 1, 1))
@@ -445,8 +459,8 @@ describe("inputRules (Effect handlers)", () => {
 
 describe("undoInputRule", () => {
   it("returns false without an input rules plugin", () => {
-    const d = doc(p("a"))
-    const state = EditorState.createUnsafe({ doc: d })
+    const taggedNode = doc(p("a"))
+    const state = EditorState.createUnsafe({ doc: taggedNode })
     ist(!Effect.runSync(undoInputRule(state)))
   })
 

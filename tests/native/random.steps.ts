@@ -41,40 +41,40 @@ const docs: ReadonlyArray<Node> = [
 // mulberry32: a small seeded PRNG, so the recorded cases never change.
 const random = (seed: number) => () => {
   seed = (seed + 0x6d2b79f5) | 0
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  let product = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+  product = (product + Math.imul(product ^ (product >>> 7), 61 | product)) ^ product
+  return ((product ^ (product >>> 14)) >>> 0) / 4294967296
 }
 
 it("applies random steps", () => {
   const next = random(20261210)
   const int = (max: number) => Math.floor(next() * (max + 1))
   const range = (size: number): [number, number] => {
-    const a = int(size),
-      b = int(size)
-    return a <= b ? [a, b] : [b, a]
+    const firstIntValue = int(size),
+      secondIntValue = int(size)
+    return firstIntValue <= secondIntValue ? [firstIntValue, secondIntValue] : [secondIntValue, firstIntValue]
   }
   const mark = () => schema.markUnsafe(next() < 0.5 ? "em" : "strong")
   const makers: ReadonlyArray<(d: Node) => Step> = [
-    (d) => {
-      const [from, to] = range(d.content.size)
-      const [a, b] = range(d.content.size)
-      return new ReplaceStep(from, to, d.sliceUnsafe(a, b), next() < 0.2)
+    (node) => {
+      const [from, to] = range(node.content.size)
+      const [first, second] = range(node.content.size)
+      return new ReplaceStep(from, to, node.sliceUnsafe(first, second), next() < 0.2)
     },
-    (d) => {
-      const [from, to] = range(d.content.size)
-      const [gapFrom, gapTo] = range(to - from).map((x) => x + from)
-      const [a, b] = range(d.content.size)
-      const slice = d.sliceUnsafe(a, b)
+    (node) => {
+      const [from, to] = range(node.content.size)
+      const [gapFrom, gapTo] = range(to - from).map((xValue) => xValue + from)
+      const [first, second] = range(node.content.size)
+      const slice = node.sliceUnsafe(first, second)
       return new ReplaceAroundStep(from, to, gapFrom, gapTo, slice, int(slice.size), next() < 0.5)
     },
-    (d) => new AddMarkStep(...range(d.content.size), mark()),
-    (d) => new RemoveMarkStep(...range(d.content.size), mark()),
-    (d) => new AttrStep(int(d.content.size), "level", int(3) + 1)
+    (node) => new AddMarkStep(...range(node.content.size), mark()),
+    (node) => new RemoveMarkStep(...range(node.content.size), mark()),
+    (node) => new AttrStep(int(node.content.size), "level", int(3) + 1)
   ]
   const results = Array.from({ length: 250 }, () => {
-    const d = docs[int(docs.length - 1)]
-    return applyStep(makers[int(makers.length - 1)](d), d)
+    const node = docs[int(docs.length - 1)]
+    return applyStep(makers[int(makers.length - 1)](node), node)
   })
   // Most fail: the point is to pin down which.
   expect(results.some((result) => Option.isSome(result.doc))).toBe(true)

@@ -27,12 +27,12 @@ import {
   TableCell,
   TableRow
 } from "@thomasfosterau/effect-document/schema"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as HashMap from "effect/HashMap"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
-import * as S from "effect/Schema"
+import * as Record from "effect/Record"
+import * as Schema from "effect/Schema"
 import type { Walk } from "../internal/tree.ts"
 import { MathNode } from "../maths/ast.ts"
 import { toTex } from "../maths/tex.ts"
@@ -84,7 +84,7 @@ export interface ToPandocHandlers<Sc extends AnySchema = AnySchema> {
 const isInline = (node: Written): node is Inline =>
   Option.exists(featureOfTag(node._tag), (feature) => feature.startsWith("inline."))
 
-const isMath = S.is(MathNode)
+const isMath = Schema.is(MathNode)
 
 // Each space is a `Space`, so that lines can break there.
 const words = (text: string): ReadonlyArray<Inline> =>
@@ -107,7 +107,7 @@ const checkItem = (blocks: ReadonlyArray<Block>, isChecked: boolean): ReadonlyAr
   const box = new Str({ text: isChecked ? "☒" : "☐" })
   const [first, ...rest] = blocks
   if (!Predicate.isTagged(first, "Para")) return [new Para({ content: [box] }), ...blocks]
-  const space = Arr.isReadonlyArrayNonEmpty(first.content) ? [new Space()] : []
+  const space = Array.isReadonlyArrayNonEmpty(first.content) ? [new Space()] : []
   return [new Para({ content: [box, ...space, ...first.content] }), ...rest]
 }
 
@@ -127,7 +127,7 @@ const cellContent = (cell: Node<any, any>, state: ToPandocState): ReadonlyArray<
   const blocks = state.blocks(cell)
   const [first] = blocks
   if (blocks.length !== 1 || !Predicate.isTagged(first, "Para")) return blocks
-  return Arr.isReadonlyArrayNonEmpty(first.content) ? [new Plain({ content: first.content })] : []
+  return Array.isReadonlyArrayNonEmpty(first.content) ? [new Plain({ content: first.content })] : []
 }
 
 const cellSpan = ({ attrs }: Node<any, any>) => ({
@@ -141,26 +141,26 @@ const writeTable = (table: Node<any, any>, state: ToPandocState): Table => {
   const rows = table.children
   const placed = placeCells(rows.map((row) => row.children.map(cellSpan)))
   // The head is the rows of header cells the table starts with, up to one that no cell reaches out of.
-  const headerRows = Arr.takeWhile(rows, (row) => row.childCount > 0 && row.children.every(isHeaderCell)).length
+  const headerRows = Array.takeWhile(rows, (row) => row.childCount > 0 && row.children.every(isHeaderCell)).length
   const headRows = Option.match(
-    Arr.findLastIndex(placed.slice(0, headerRows), ({ reach }) => reach === 0),
+    Array.findLastIndex(placed.slice(0, headerRows), ({ reach }) => reach === 0),
     { onNone: () => 0, onSome: (index) => index + 1 }
   )
   const columns = placed.map(({ starts }) => starts)
   const aligns = shared(
-    Arr.zip(rows, columns).flatMap(([row, starts]) =>
-      Arr.zip(starts, row.children).map(([column, cell]) => [column, alignment(cell.attrs.align)] as const)
+    Array.zip(rows, columns).flatMap(([row, starts]) =>
+      Array.zip(starts, row.children).map(([column, cell]) => [column, alignment(cell.attrs.align)] as const)
     )
   )
   const width = Math.max(
     0,
-    ...Arr.zip(rows, columns).flatMap(([row, starts]) =>
-      Arr.zipWith(starts, row.children, (start, cell) => start + cellSpan(cell).colspan)
+    ...Array.zip(rows, columns).flatMap(([row, starts]) =>
+      Array.zipWith(starts, row.children, (start, cell) => start + cellSpan(cell).colspan)
     )
   )
-  const written = Arr.zip(rows, columns).map(([row, starts], rowIndex) =>
+  const written = Array.zip(rows, columns).map(([row, starts], rowIndex) =>
     TableRow.make({
-      cells: Arr.zip(row.children, starts).map(([cell, column], index) => {
+      cells: Array.zip(row.children, starts).map(([cell, column], index) => {
         const { colspan, rowspan } = cellSpan(cell)
         return new TableCell({
           attr:
@@ -177,10 +177,10 @@ const writeTable = (table: Node<any, any>, state: ToPandocState): Table => {
   )
   return new Table({
     attr: idAttr(table),
-    colSpecs: Arr.makeBy(width, (column) => new ColSpec({ align: Option.flatten(HashMap.get(aligns, column)) })).slice(
-      0,
-      width
-    ),
+    colSpecs: Array.makeBy(
+      width,
+      (column) => new ColSpec({ align: Option.flatten(HashMap.get(aligns, column)) })
+    ).slice(0, width),
     head: written.slice(0, headRows),
     body: written.slice(headRows),
     foot: []
@@ -242,7 +242,7 @@ const maths = (display: "display" | "inline") => (node: Node<any, any>, state: T
     ? new Maths({ mathType: display, text: toTex(node.attrs.math) })
     : state.fail(`A ${node.type.name} node needs maths`)
 
-const namedWriters: Rec.ReadonlyRecord<string, (node: Node<any, any>, state: ToPandocState) => Written> = {
+const namedWriters: Record.ReadonlyRecord<string, (node: Node<any, any>, state: ToPandocState) => Written> = {
   math_inline: maths("inline"),
   math_block: maths("display")
 }
@@ -272,7 +272,7 @@ const markWriters: ReadonlyArray<MarkWriter> = [
 // The first definition of each footnote, by its label.
 const footnotesIn = (doc: Node<any, any>): HashMap.HashMap<string, Node<any, any>> =>
   HashMap.fromIterable(
-    Arr.reverse(Role.find(doc, Role.footnoteDefinition)).flatMap(({ carrier, view }) =>
+    Array.reverse(Role.find(doc, Role.footnoteDefinition)).flatMap(({ carrier, view }) =>
       carrier instanceof Node ? [[view.label, carrier] as const] : []
     )
   )
@@ -286,7 +286,7 @@ export const toPandoc = (doc: Node<any>, overrides: ToPandocHandlers<any>, walk:
   const footnotes = footnotesIn(doc)
 
   const isCode = (mark: Mark<any, any>): boolean =>
-    Role.plays(mark, Role.code) && !Rec.has(overrides.marks ?? {}, mark.type.name)
+    Role.plays(mark, Role.code) && !Record.has(overrides.marks ?? {}, mark.type.name)
 
   const onlyInline = (written: ReadonlyArray<Written>): ReadonlyArray<Inline> =>
     written.every(isInline) ? written : walk.fail("A block can't go among inline content")
@@ -306,7 +306,7 @@ export const toPandoc = (doc: Node<any>, overrides: ToPandocHandlers<any>, walk:
     const writeDefault = (node: Node<any, any>): Option.Option<Written | ReadonlyArray<Written>> => {
       if (Option.isSome(Role.get(node, Role.footnoteDefinition))) return Option.some([])
       return Option.map(Role.get(node, Role.footnoteReference), ({ label }) => writeNote(label)).pipe(
-        Option.orElse(() => Option.map(Rec.get(namedWriters, node.type.name), (write) => write(node, state))),
+        Option.orElse(() => Option.map(Record.get(namedWriters, node.type.name), (write) => write(node, state))),
         Option.orElse(() =>
           Option.flatMap(byRole(nodeWriters, node), ({ role, write }) =>
             Option.map(Role.get(node, role), (view) => write(node, view, state))
@@ -319,23 +319,23 @@ export const toPandoc = (doc: Node<any>, overrides: ToPandocHandlers<any>, walk:
       if (node.isText) {
         return node.marks.some(isCode) ? [new Code({ text: node.textContent })] : words(node.textContent)
       }
-      const written = Option.match(Rec.get<string, any>(overrides.nodes ?? {}, node.type.name), {
+      const written = Option.match(Record.get<string, any>(overrides.nodes ?? {}, node.type.name), {
         onNone: () =>
-          Arr.ensure(
+          Array.ensure(
             Option.getOrElse(writeDefault(node), () => walk.fail(`There is no handler for ${node.type.name} nodes`))
           ),
-        onSome: (write): ReadonlyArray<Written> => Arr.ensure(write(node, state))
+        onSome: (write): ReadonlyArray<Written> => Array.ensure(write(node, state))
       })
       return node.isInline
         ? written
-        : runs(written, (a, b) => isInline(a) && isInline(b)).flatMap((group) =>
+        : runs(written, (left, right) => isInline(left) && isInline(right)).flatMap((group) =>
             group.every(isInline) ? [new Para({ content: group })] : group
           )
     }
 
     const writeMark = (mark: Mark<any, any>, children: Array<Written>): Written => {
       const content = onlyInline(children)
-      const override = Rec.get<string, any>(overrides.marks ?? {}, mark.type.name)
+      const override = Record.get<string, any>(overrides.marks ?? {}, mark.type.name)
       if (Option.isSome(override)) return override.value(mark, content, state)
       return Option.match(byRole(markWriters, mark), {
         onNone: () => walk.fail(`There is no handler for ${mark.type.name} marks`),
@@ -352,7 +352,7 @@ export const toPandoc = (doc: Node<any>, overrides: ToPandocHandlers<any>, walk:
         if (!node.inlineContent) return children(node).filter((written) => !isInline(written))
         return node.childCount > 0 ? [new Para({ content: state.inlines(node) })] : []
       },
-      at: (path, f) => walk.at(path, f),
+      at: (path, transform) => walk.at(path, transform),
       fail: (message) => walk.fail(message)
     }
     return state

@@ -4,10 +4,10 @@
  *
  * @internal
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as Result from "effect/Result"
 import { type Node, type ResolvedPos, Slice } from "../Model.ts"
 import { NodeSelection, Selection, TextSelection } from "../State.ts"
@@ -105,7 +105,7 @@ function setSelectionOrigin(view: AnyView, origin: string) {
 export function destroyInput(view: AnyView): void {
   if (Option.isSome(view.input.mouseDown)) view.input.mouseDown.value.done()
   view.domObserver.stop()
-  Rec.toEntries(view.input.eventHandlers).forEach(([type, handler]) => view.dom.removeEventListener(type, handler))
+  Record.toEntries(view.input.eventHandlers).forEach(([type, handler]) => view.dom.removeEventListener(type, handler))
   clearTimeout(view.input.composingTimeout)
   clearTimeout(view.input.lastIOSEnterFallbackTimeout)
 }
@@ -113,7 +113,7 @@ export function destroyInput(view: AnyView): void {
 /** @internal */
 export function ensureListeners(view: AnyView): void {
   view.someProp("handleDOMEvents", (currentHandlers) => {
-    Rec.keys(currentHandlers).forEach((type) => {
+    Record.keys(currentHandlers).forEach((type) => {
       if (!view.input.eventHandlers[type]) {
         view.dom.addEventListener(type, (view.input.eventHandlers[type] = (event) => runCustomHandler(view, event)))
       }
@@ -134,8 +134,8 @@ interface MightDrag {
 // Apply the `transformPasted` props to a dragged slice.
 function transformDragged(view: AnyView, slice: Slice<any>): Slice<any> {
   let dragged = slice
-  view.someProp("transformPasted", (f) => {
-    dragged = f(dragged, view, false)
+  view.someProp("transformPasted", (transform) => {
+    dragged = transform(dragged, view, false)
   })
   return dragged
 }
@@ -165,7 +165,7 @@ function eventBelongsToView(view: AnyView, event: Event) {
 
 // The depths from `$pos.depth + 1` (the node at the position) out to 1.
 const depthsAround = ($pos: ResolvedPos<any>): ReadonlyArray<number> =>
-  Array.from({ length: $pos.depth + 1 }, (_, k) => $pos.depth + 1 - k)
+  globalThis.Array.from({ length: $pos.depth + 1 }, (_, index) => $pos.depth + 1 - index)
 
 /** @internal */
 export function dispatchEvent(view: AnyView, event: Event): void {
@@ -186,7 +186,7 @@ export function dispatchKey(view: AnyView, event: KeyboardEvent | "Backspace" | 
   if (view.input.lastKeyDispatched || view.composing) return false
   view.input.lastKeyDispatched = true
   const key = Predicate.isString(event) ? keyEvent(event == "Backspace" ? 8 : 13, event) : event
-  return view.someHandler("handleKeyDown", (f) => f(view, key))
+  return view.someHandler("handleKeyDown", (transform) => transform(view, key))
 }
 
 editHandlers.keydown = (view, event) => {
@@ -234,7 +234,7 @@ editHandlers.keypress = (view, event) => {
   )
     return
 
-  if (view.someHandler("handleKeyPress", (f) => f(view, event))) {
+  if (view.someHandler("handleKeyPress", (transform) => transform(view, event))) {
     event.preventDefault()
     return
   }
@@ -245,7 +245,7 @@ editHandlers.keypress = (view, event) => {
     const deflt = () => view.state.tr.insertTextUnsafe(text).scrollIntoView()
     if (
       !/[\r\n]/.test(text) &&
-      !view.someHandler("handleTextInput", (f) => f(view, sel.$from.pos, sel.$to.pos, text, deflt))
+      !view.someHandler("handleTextInput", (transform) => transform(view, sel.$from.pos, sel.$to.pos, text, deflt))
     ) {
       view.dispatchInternal(deflt())
     }
@@ -272,9 +272,11 @@ function runHandlerOnContext(
 ) {
   if (inside == -1) return false
   const $pos = view.state.doc.resolveUnsafe(inside)
-  return depthsAround($pos).some((i) => {
-    const node = nodeAround($pos, i)
-    return view.someHandler(propName, (f) => f(view, pos, node, $pos.beforeUnsafe(i), event, i > $pos.depth))
+  return depthsAround($pos).some((index) => {
+    const node = nodeAround($pos, index)
+    return view.someHandler(propName, (transform) =>
+      transform(view, pos, node, $pos.beforeUnsafe(index), event, index > $pos.depth)
+    )
   })
 }
 
@@ -312,15 +314,15 @@ function selectClickedNode(view: AnyView, inside: number) {
   const selectedNode = sel instanceof NodeSelection
 
   const $pos = view.state.doc.resolveUnsafe(inside)
-  const selectAt = Arr.findFirst(depthsAround($pos), (i) => {
-    if (!NodeSelection.isSelectable(nodeAround($pos, i))) return Option.none()
+  const selectAt = Array.findFirst(depthsAround($pos), (index) => {
+    if (!NodeSelection.isSelectable(nodeAround($pos, index))) return Option.none()
     // Clicking inside a selected node selects its parent.
     const parentOfSelected =
       selectedNode &&
       sel.$from.depth > 0 &&
-      i >= sel.$from.depth &&
+      index >= sel.$from.depth &&
       $pos.beforeUnsafe(sel.$from.depth + 1) == sel.$from.pos
-    return Option.some(parentOfSelected ? $pos.beforeUnsafe(sel.$from.depth) : $pos.beforeUnsafe(i))
+    return Option.some(parentOfSelected ? $pos.beforeUnsafe(sel.$from.depth) : $pos.beforeUnsafe(index))
   })
 
   if (Option.isSome(selectAt)) {
@@ -334,7 +336,7 @@ function selectClickedNode(view: AnyView, inside: number) {
 function handleSingleClick(view: AnyView, pos: number, inside: number, event: MouseEvent, selectNode: boolean) {
   return (
     runHandlerOnContext(view, "handleClickOn", pos, inside, event) ||
-    view.someHandler("handleClick", (f) => f(view, pos, event)) ||
+    view.someHandler("handleClick", (transform) => transform(view, pos, event)) ||
     (selectNode ? selectClickedNode(view, inside) : selectClickedLeaf(view, inside))
   )
 }
@@ -342,14 +344,14 @@ function handleSingleClick(view: AnyView, pos: number, inside: number, event: Mo
 function handleDoubleClick(view: AnyView, pos: number, inside: number, event: MouseEvent) {
   return (
     runHandlerOnContext(view, "handleDoubleClickOn", pos, inside, event) ||
-    view.someHandler("handleDoubleClick", (f) => f(view, pos, event))
+    view.someHandler("handleDoubleClick", (transform) => transform(view, pos, event))
   )
 }
 
 function handleTripleClick(view: AnyView, pos: number, inside: number, event: MouseEvent) {
   return (
     runHandlerOnContext(view, "handleTripleClickOn", pos, inside, event) ||
-    view.someHandler("handleTripleClick", (f) => f(view, pos, event)) ||
+    view.someHandler("handleTripleClick", (transform) => transform(view, pos, event)) ||
     defaultTripleClick(view, inside, event)
   )
 }
@@ -376,9 +378,9 @@ function selectionForTripleClick(view: AnyView, inside: number, selectNodes: boo
   }
 
   const $pos = doc.resolveUnsafe(inside)
-  return Arr.findFirst(depthsAround($pos), (i): Option.Option<Selection<any>> => {
-    const node = nodeAround($pos, i)
-    const nodePos = $pos.beforeUnsafe(i)
+  return Array.findFirst(depthsAround($pos), (index): Option.Option<Selection<any>> => {
+    const node = nodeAround($pos, index)
+    const nodePos = $pos.beforeUnsafe(index)
     if (node.inlineContent) {
       return Option.some(TextSelection.createUnsafe(doc, nodePos + 1, nodePos + 1 + node.content.size))
     } else if (selectNodes && NodeSelection.isSelectable(node)) {
@@ -698,7 +700,7 @@ function needsMarkCursor(view: AnyView): boolean {
     Option.isSome(state.storedMarks) ||
     (!$pos.textOffset &&
       $pos.parentOffset > 0 &&
-      Option.exists($pos.nodeBefore, (node) => node.marks.some((m) => m.type.spec.inclusive === false))) ||
+      Option.exists($pos.nodeBefore, (node) => node.marks.some((mark) => mark.type.spec.inclusive === false))) ||
     (browser.chrome && browser.windows && selectionBeforeUneditable(view))
   )
 }
@@ -723,7 +725,7 @@ editHandlers.compositionstart = editHandlers.compositionupdate = (view) => {
         state.selection.empty &&
         $pos.parentOffset &&
         !$pos.textOffset &&
-        Option.exists($pos.nodeBefore, (node) => Arr.isReadonlyArrayNonEmpty(node.marks))
+        Option.exists($pos.nodeBefore, (node) => Array.isReadonlyArrayNonEmpty(node.marks))
       ) {
         const sel = view.domSelectionRange()
         // Find the text node before the cursor, and put the DOM selection at its end.
@@ -777,7 +779,7 @@ export function clearComposition(view: AnyView): void {
     view.input.composing = false
     view.input.compositionEndedAt = view.state.config.clock()
   }
-  Arr.reverse(view.input.compositionNodes.splice(0)).forEach((node) => node.markParentsDirty())
+  Array.reverse(view.input.compositionNodes.splice(0)).forEach((node) => node.markParentsDirty())
 }
 
 /** @internal */
@@ -907,8 +909,8 @@ export function doPaste(
 ): boolean {
   const parsed = parseFromClipboard(view, text, html, preferPlain, view.state.selection.$from)
   if (
-    view.someHandler("handlePaste", (f) =>
-      f(
+    view.someHandler("handlePaste", (transform) =>
+      transform(
         view,
         event,
         Option.getOrElse(parsed, () => Slice.empty)
@@ -1028,7 +1030,7 @@ handlers.dragend = (view) => {
   }, 50)
 }
 
-editHandlers.dragover = editHandlers.dragenter = (_, e) => e.preventDefault()
+editHandlers.dragover = editHandlers.dragenter = (_, dragEvent) => dragEvent.preventDefault()
 
 editHandlers.drop = (view, event) => {
   // try/finally: clear `dragging` even when handleDrop throws, then rethrow
@@ -1056,8 +1058,8 @@ function handleDrop(view: AnyView, event: DragEvent, dragging: Option.Option<Pic
   const moving = Option.filter(dragging, () => dragMoves(view, event))
   const move = Option.isSome(moving)
   if (
-    view.someHandler("handleDrop", (f) =>
-      f(
+    view.someHandler("handleDrop", (transform) =>
+      transform(
         view,
         event,
         Option.getOrElse(dropped, () => Slice.empty),

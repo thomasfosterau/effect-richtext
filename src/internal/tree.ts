@@ -1,18 +1,18 @@
 import * as Effect from "effect/Effect"
 import { identity } from "effect/Function"
 import * as Result from "effect/Result"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import * as SchemaIssue from "effect/SchemaIssue"
 
-const Path = S.Array(S.Union([S.String, S.Finite]))
+const Path = Schema.Array(Schema.Union([Schema.String, Schema.Finite]))
 
 /**
  * A foreign tree, or a document, that can't be converted: what is wrong, and where.
  *
  * @internal
  */
-export class TreeError extends S.TaggedError<TreeError, { readonly brand: unique symbol }>()("TreeError", {
-  message: S.String,
+export class TreeError extends Schema.TaggedError<TreeError, { readonly brand: unique symbol }>()("TreeError", {
+  message: Schema.String,
   path: Path
 }) {}
 
@@ -27,10 +27,10 @@ export class Walk {
 
   constructor(private readonly isExpected: (u: unknown) => u is { readonly message: string }) {}
 
-  at<A>(keys: ReadonlyArray<string | number>, f: () => A): A {
+  at<A>(keys: ReadonlyArray<string | number>, transform: () => A): A {
     const outer = this.path
     this.path = [...outer, ...keys]
-    const result = Result.mapError(Result.try(f), (error) =>
+    const result = Result.mapError(Result.try(transform), (error) =>
       this.isExpected(error) ? new TreeError({ message: error.message, path: this.path }) : error
     )
     this.path = outer
@@ -52,8 +52,8 @@ export class Walk {
  *
  * @internal
  */
-export const relocate = <A>(f: () => A, path: (path: TreeError["path"]) => TreeError["path"]): A =>
-  Result.match(Result.try(f), {
+export const relocate = <A>(transform: () => A, path: (path: TreeError["path"]) => TreeError["path"]): A =>
+  Result.match(Result.try(transform), {
     onSuccess: identity,
     onFailure: (error) => {
       throw error instanceof TreeError ? new TreeError({ message: error.message, path: path(error.path) }) : error
@@ -65,9 +65,9 @@ export const relocate = <A>(f: () => A, path: (path: TreeError["path"]) => TreeE
  *
  * @internal
  */
-export const convert = <A>(f: () => A): Effect.Effect<A, SchemaIssue.Issue> =>
+export const convert = <A>(transform: () => A): Effect.Effect<A, SchemaIssue.Issue> =>
   Effect.suspend(() =>
-    Result.match(Result.try(f), {
+    Result.match(Result.try(transform), {
       onSuccess: Effect.succeed,
       onFailure: (error) =>
         error instanceof TreeError
