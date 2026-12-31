@@ -1,5 +1,11 @@
 # @thomasfosterau/effect-richtext
 
+## 0.15.2
+
+### Patch Changes
+
+- [#318](https://github.com/thomasfosterau/effect-richtext/pull/318) [`22761e3`](https://github.com/thomasfosterau/effect-richtext/commit/22761e3f0d07e6855ad03134644ab64ca2344369) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Bundlers now drop the parts of the library an app doesn't use: the calls each module makes while loading are marked pure.
+
 ## 0.15.1
 
 ### Patch Changes
