@@ -4,6 +4,7 @@ import { svelte } from "@sveltejs/vite-plugin-svelte"
 import * as Record from "effect/Record"
 import { defineConfig } from "vite-plus"
 import { playwright } from "vite-plus/test/browser-playwright"
+import { pureCalls } from "./scripts/pure-calls.ts"
 
 const srcDir = new URL("./src/", import.meta.url).pathname
 const packagesDir = new URL("./packages/", import.meta.url).pathname
@@ -277,7 +278,7 @@ export default defineConfig({
         rules: { "effect/no-service-constructor-imports": "off" }
       },
       {
-        files: ["scripts/verify-release-artifact.ts"],
+        files: ["scripts/bundle-budgets.ts", "scripts/pure-calls.ts", "scripts/verify-release-artifact.ts"],
         rules: {
           "eslint/no-console": "off",
           "effect/avoid-direct-json": "off",
@@ -857,7 +858,7 @@ export default defineConfig({
       },
       "ci:gates": {
         command: "echo 'ci: all gates green'",
-        dependsOn: ["check", "test:unit", "test:conformance", "test:browser", "docgen", "ci:audit"],
+        dependsOn: ["check", "test:unit", "test:conformance", "test:browser", "bundle:budgets", "docgen", "ci:audit"],
         cache: false
       },
       // The `latest` CI leg: only what runs on Node, so the Node-independent
@@ -947,6 +948,14 @@ export default defineConfig({
         dependsOn: ["native:fixtures"],
         cache: false
       },
+      // What each public entry costs an app, against bundle-budgets.json:
+      // fails when one outgrows its budget or stops tree-shaking. `-- --write`
+      // resets the budgets to today's sizes plus 10%.
+      "bundle:budgets": {
+        command: "node scripts/bundle-budgets.ts",
+        dependsOn: ["build"],
+        cache: false
+      },
       // Resolves the package through `exports` to the built `dist/`.
       bench: {
         command: "vpx --tsconfig tsconfig.base.json tests/bench/run.ts",
@@ -995,6 +1004,7 @@ export default defineConfig({
       },
       entry: Record.fromEntries(entries.map((entry) => [entry, `src/${entry}.ts`])),
       unbundle: true,
+      plugins: [pureCalls()],
       format: "esm",
       platform: "neutral",
       dts: true,
@@ -1006,6 +1016,7 @@ export default defineConfig({
       deps: { resolveDepSubpath: true },
       entry: { index: "src/index.ts" },
       unbundle: true,
+      plugins: [pureCalls()],
       format: "esm",
       platform: "neutral",
       dts: true,
