@@ -1,5 +1,13 @@
 # @thomasfosterau/effect-richtext-yjs
 
+## 0.1.1
+
+### Patch Changes
+
+- [#317](https://github.com/thomasfosterau/effect-richtext/pull/317) [`982cafb`](https://github.com/thomasfosterau/effect-richtext/commit/982cafbaeb612101eb1ff694f833299f86015515) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Spell out the one-letter parameter names in the declarations and doc comments, so an editor shows what each argument is. Behaviour is unchanged. `BlockIdString` and the native manifest schemas (`AttrManifest`, `NodeManifest`, …) are now also exported as types.
+- Updated dependencies [[`c98d133`](https://github.com/thomasfosterau/effect-richtext/commit/c98d1337221f4be2005290d13a25c08013b31579), [`815fe83`](https://github.com/thomasfosterau/effect-richtext/commit/815fe833e535d09187c3c9df2b04b7983d416afb), [`982cafb`](https://github.com/thomasfosterau/effect-richtext/commit/982cafbaeb612101eb1ff694f833299f86015515)]:
+  - @thomasfosterau/effect-richtext@0.15.1
+
 ## 0.1.0
 
 ### Minor Changes

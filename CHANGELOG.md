@@ -1,5 +1,15 @@
 # @thomasfosterau/effect-richtext
 
+## 0.15.1
+
+### Patch Changes
+
+- [#314](https://github.com/thomasfosterau/effect-richtext/pull/314) [`c98d133`](https://github.com/thomasfosterau/effect-richtext/commit/c98d1337221f4be2005290d13a25c08013b31579) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - The `RangeError` that `compat/state` and `compat/transform` throw from `Selection.jsonID` and `Step.jsonID` carries the original error as its `cause`.
+
+- [#314](https://github.com/thomasfosterau/effect-richtext/pull/314) [`815fe83`](https://github.com/thomasfosterau/effect-richtext/commit/815fe833e535d09187c3c9df2b04b7983d416afb) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - `/HtmlParser` needs `@thomasfosterau/effect-xml` 0.8.2 or later. With 0.8.0 it moved the items of a definition list inside another, as in `<dl><dd><dl><dt>a</dt></dl></dd></dl>`, into the outer list.
+
+- [#317](https://github.com/thomasfosterau/effect-richtext/pull/317) [`982cafb`](https://github.com/thomasfosterau/effect-richtext/commit/982cafbaeb612101eb1ff694f833299f86015515) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - Spell out the one-letter parameter names in the declarations and doc comments, so an editor shows what each argument is. Behaviour is unchanged. `BlockIdString` and the native manifest schemas (`AttrManifest`, `NodeManifest`, …) are now also exported as types.
+
 ## 0.15.0
 
 ### Minor Changes
