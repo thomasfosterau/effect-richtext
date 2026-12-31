@@ -1,0 +1,290 @@
+{
+  "@thomasfosterau/effect-richtext": {
+    "gzip": 174900,
+    "unused": 231600
+  },
+  "@thomasfosterau/effect-richtext/Annotation": {
+    "gzip": 8100,
+    "unused": 19500
+  },
+  "@thomasfosterau/effect-richtext/Autocomplete": {
+    "gzip": 4900,
+    "unused": 9000
+  },
+  "@thomasfosterau/effect-richtext/BlockId": {
+    "gzip": 5800,
+    "unused": 8500
+  },
+  "@thomasfosterau/effect-richtext/Changeset": {
+    "gzip": 3800,
+    "unused": 0
+  },
+  "@thomasfosterau/effect-richtext/CodeHighlight": {
+    "gzip": 24300,
+    "unused": 55500
+  },
+  "@thomasfosterau/effect-richtext/EffectMarkdown": {
+    "gzip": 15100,
+    "unused": 11400
+  },
+  "@thomasfosterau/effect-richtext/Embed": {
+    "gzip": 27900,
+    "unused": 69700
+  },
+  "@thomasfosterau/effect-richtext/Collab": {
+    "gzip": 28900,
+    "unused": 94000
+  },
+  "@thomasfosterau/effect-richtext/Commands": {
+    "gzip": 15400,
+    "unused": 67000
+  },
+  "@thomasfosterau/effect-richtext/DropCursor": {
+    "gzip": 2400,
+    "unused": 59600
+  },
+  "@thomasfosterau/effect-richtext/Extensions": {
+    "gzip": 96000,
+    "unused": 195800
+  },
+  "@thomasfosterau/effect-richtext/FlatList": {
+    "gzip": 40400,
+    "unused": 76900
+  },
+  "@thomasfosterau/effect-richtext/GapCursor": {
+    "gzip": 13000,
+    "unused": 35400
+  },
+  "@thomasfosterau/effect-richtext/Hast": {
+    "gzip": 21600,
+    "unused": 11300
+  },
+  "@thomasfosterau/effect-richtext/History": {
+    "gzip": 12800,
+    "unused": 37100
+  },
+  "@thomasfosterau/effect-richtext/Html": {
+    "gzip": 18100,
+    "unused": 33900
+  },
+  "@thomasfosterau/effect-richtext/HtmlParser": {
+    "gzip": 7600,
+    "unused": 0
+  },
+  "@thomasfosterau/effect-richtext/InputRules": {
+    "gzip": 9900,
+    "unused": 67000
+  },
+  "@thomasfosterau/effect-richtext/Keymap": {
+    "gzip": 1400,
+    "unused": 300
+  },
+  "@thomasfosterau/effect-richtext/Markdown": {
+    "gzip": 27400,
+    "unused": 75200
+  },
+  "@thomasfosterau/effect-richtext/Maths": {
+    "gzip": 29900,
+    "unused": 70500
+  },
+  "@thomasfosterau/effect-richtext/Mdast": {
+    "gzip": 13000,
+    "unused": 11400
+  },
+  "@thomasfosterau/effect-richtext/Model": {
+    "gzip": 25500,
+    "unused": 46400
+  },
+  "@thomasfosterau/effect-richtext/Native": {
+    "gzip": 7800,
+    "unused": 17200
+  },
+  "@thomasfosterau/effect-richtext/Pandoc": {
+    "gzip": 19200,
+    "unused": 14300
+  },
+  "@thomasfosterau/effect-richtext/Placeholder": {
+    "gzip": 4100,
+    "unused": 9000
+  },
+  "@thomasfosterau/effect-richtext/PortableText": {
+    "gzip": 13900,
+    "unused": 11100
+  },
+  "@thomasfosterau/effect-richtext/Reactive": {
+    "gzip": 9200,
+    "unused": 68600
+  },
+  "@thomasfosterau/effect-richtext/SchemaBasic": {
+    "gzip": 16100,
+    "unused": 46300
+  },
+  "@thomasfosterau/effect-richtext/SchemaList": {
+    "gzip": 21400,
+    "unused": 67000
+  },
+  "@thomasfosterau/effect-richtext/Search": {
+    "gzip": 13800,
+    "unused": 33100
+  },
+  "@thomasfosterau/effect-richtext/State": {
+    "gzip": 30100,
+    "unused": 68600
+  },
+  "@thomasfosterau/effect-richtext/Svelte": {
+    "gzip": 53800,
+    "unused": 166000
+  },
+  "@thomasfosterau/effect-richtext/Tables": {
+    "gzip": 47400,
+    "unused": 86700
+  },
+  "@thomasfosterau/effect-richtext/TestBuilder": {
+    "gzip": 17400,
+    "unused": 76300
+  },
+  "@thomasfosterau/effect-richtext/TextProjection": {
+    "gzip": 1300,
+    "unused": 8700
+  },
+  "@thomasfosterau/effect-richtext/Transform": {
+    "gzip": 28400,
+    "unused": 61200
+  },
+  "@thomasfosterau/effect-richtext/UrlPolicy": {
+    "gzip": 4600,
+    "unused": 8700
+  },
+  "@thomasfosterau/effect-richtext/View": {
+    "gzip": 53300,
+    "unused": 166000
+  },
+  "@thomasfosterau/effect-richtext/ViewCss": {
+    "gzip": 900,
+    "unused": 0
+  },
+  "@thomasfosterau/effect-richtext/compat/model": {
+    "gzip": 24800,
+    "unused": 83500
+  },
+  "@thomasfosterau/effect-richtext/compat/transform": {
+    "gzip": 38200,
+    "unused": 129900
+  },
+  "@thomasfosterau/effect-richtext/compat/state": {
+    "gzip": 48600,
+    "unused": 167600
+  },
+  "@thomasfosterau/effect-richtext/compat/view": {
+    "gzip": 55700,
+    "unused": 218800
+  },
+  "@thomasfosterau/effect-richtext/compat/keymap": {
+    "gzip": 48600,
+    "unused": 167700
+  },
+  "@thomasfosterau/effect-richtext/compat/collab": {
+    "gzip": 9200,
+    "unused": 24200
+  },
+  "@thomasfosterau/effect-richtext/compat/commands": {
+    "gzip": 54100,
+    "unused": 167700
+  },
+  "@thomasfosterau/effect-richtext/compat/schema-basic": {
+    "gzip": 25800,
+    "unused": 83500
+  },
+  "@thomasfosterau/effect-richtext/compat/schema-list": {
+    "gzip": 51400,
+    "unused": 167600
+  },
+  "@thomasfosterau/effect-richtext/compat/test-builder": {
+    "gzip": 27000,
+    "unused": 173700
+  },
+  "@thomasfosterau/effect-richtext/compat/orderedmap": {
+    "gzip": 700,
+    "unused": 0
+  },
+  "@thomasfosterau/effect-richtext/commands": {
+    "gzip": 15400,
+    "unused": 67000
+  },
+  "@thomasfosterau/effect-richtext/dropcursor": {
+    "gzip": 2400,
+    "unused": 59600
+  },
+  "@thomasfosterau/effect-richtext/extensions": {
+    "gzip": 96000,
+    "unused": 195800
+  },
+  "@thomasfosterau/effect-richtext/gapcursor": {
+    "gzip": 13000,
+    "unused": 35400
+  },
+  "@thomasfosterau/effect-richtext/history": {
+    "gzip": 12800,
+    "unused": 37100
+  },
+  "@thomasfosterau/effect-richtext/html": {
+    "gzip": 18100,
+    "unused": 33900
+  },
+  "@thomasfosterau/effect-richtext/inputrules": {
+    "gzip": 9900,
+    "unused": 67000
+  },
+  "@thomasfosterau/effect-richtext/keymap": {
+    "gzip": 1400,
+    "unused": 300
+  },
+  "@thomasfosterau/effect-richtext/markdown": {
+    "gzip": 27400,
+    "unused": 75200
+  },
+  "@thomasfosterau/effect-richtext/model": {
+    "gzip": 25500,
+    "unused": 46400
+  },
+  "@thomasfosterau/effect-richtext/placeholder": {
+    "gzip": 4100,
+    "unused": 9000
+  },
+  "@thomasfosterau/effect-richtext/reactive": {
+    "gzip": 9200,
+    "unused": 68600
+  },
+  "@thomasfosterau/effect-richtext/schema-basic": {
+    "gzip": 16100,
+    "unused": 46300
+  },
+  "@thomasfosterau/effect-richtext/schema-list": {
+    "gzip": 21400,
+    "unused": 67000
+  },
+  "@thomasfosterau/effect-richtext/state": {
+    "gzip": 30100,
+    "unused": 68600
+  },
+  "@thomasfosterau/effect-richtext/test-builder": {
+    "gzip": 17400,
+    "unused": 76300
+  },
+  "@thomasfosterau/effect-richtext/transform": {
+    "gzip": 28400,
+    "unused": 61200
+  },
+  "@thomasfosterau/effect-richtext/view": {
+    "gzip": 53300,
+    "unused": 166000
+  },
+  "@thomasfosterau/effect-richtext/view-css": {
+    "gzip": 900,
+    "unused": 0
+  },
+  "@thomasfosterau/effect-richtext-yjs": {
+    "gzip": 7400,
+    "unused": 600
+  }
+}
