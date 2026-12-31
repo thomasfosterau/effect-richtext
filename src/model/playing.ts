@@ -1,6 +1,6 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as Role from "./role.ts"
 import type { AnySchema, Attrs, MarkType, NodeType } from "./schema.ts"
 
@@ -21,15 +21,15 @@ const playing = <T extends NodeType<any, any> | MarkType<any, any>>(
   role: Role.Any,
   view: Role.AnyView
 ): Option.Option<Playing<T>> => {
-  const candidates = Arr.flatMap(types, (type) =>
-    Option.match(Rec.get(type.roles, role.id), {
+  const candidates = Array.flatMap(types, (type) =>
+    Option.match(Record.get(type.roles, role.id), {
       onNone: () => [],
       onSome: ({ direct, primary, set }) => (direct ? [{ type, primary, set }] : [])
     })
   )
-  const found = Arr.findFirst(candidates, ({ primary, set }) => primary && Option.isSome(set)).pipe(
-    Option.orElse(() => Arr.findFirst(candidates, ({ set }) => Option.isSome(set))),
-    Option.orElse(() => Arr.head(candidates))
+  const found = Array.findFirst(candidates, ({ primary, set }) => primary && Option.isSome(set)).pipe(
+    Option.orElse(() => Array.findFirst(candidates, ({ set }) => Option.isSome(set))),
+    Option.orElse(() => Array.head(candidates))
   )
   return Option.map(found, ({ set, type }) => ({
     type,

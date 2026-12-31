@@ -2,7 +2,7 @@
 // Changes: imports only (ProseMirror packages -> @thomasfosterau/effect-richtext/compat/*, ist ->
 // ../../utils/ist.ts, mocha describe/it -> @effect/vitest; type-only imports
 // marked as such) and dprint formatting.
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { describe, it } from "@effect/vitest"
 import { Mapping, StepMap } from "@thomasfosterau/effect-richtext/compat/transform"
 import ist from "../../utils/ist.ts"
@@ -16,12 +16,12 @@ function testMapping(mapping: Mapping, ...cases: [number, number, number?, boole
 }
 
 function testDel(mapping: Mapping, pos: number, side: number, flags: string) {
-  const r = mapping.mapResult(pos, side)
+  const mapResult = mapping.mapResult(pos, side)
   let found = ""
-  if (r.deleted) found += "d"
-  if (r.deletedBefore) found += "b"
-  if (r.deletedAfter) found += "a"
-  if (r.deletedAcross) found += "x"
+  if (mapResult.deleted) found += "d"
+  if (mapResult.deletedBefore) found += "b"
+  if (mapResult.deletedAfter) found += "a"
+  if (mapResult.deletedAcross) found += "x"
   ist(found, flags)
 }
 
@@ -29,7 +29,7 @@ function mk(...args: (number[] | { [from: number]: number })[]) {
   const mapping = new Mapping()
   args.forEach((arg) => {
     if (Array.isArray(arg)) mapping.appendMap(new StepMap(arg))
-    else Rec.toEntries(arg).forEach(([from, to]) => mapping.setMirror(+from, to))
+    else Record.toEntries(arg).forEach(([from, to]) => mapping.setMirror(+from, to))
   })
   return mapping
 }

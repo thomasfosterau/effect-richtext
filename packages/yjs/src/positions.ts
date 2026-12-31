@@ -1,6 +1,6 @@
 // Positions that survive others' changes. A document position is found by
 // walking the shared types, with the size each element's node has.
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Y from "yjs"
 import type { Mapping } from "./codec.ts"
@@ -13,10 +13,10 @@ const sizeOf = (child: Y.XmlElement | Y.XmlText | Y.XmlHook, mapping: Mapping): 
 // The relative position of a position within a type's content.
 const within = (type: Y.XmlFragment, pos: number, mapping: Mapping): Y.RelativePosition => {
   let left = pos
-  for (const [i, child] of type.toArray().entries()) {
+  for (const [index, child] of type.toArray().entries()) {
     const size = sizeOf(child, mapping)
     if (isText(child) && left <= size) return Y.createRelativePositionFromTypeIndex(child, left)
-    if (left === 0) return Y.createRelativePositionFromTypeIndex(type, i)
+    if (left === 0) return Y.createRelativePositionFromTypeIndex(type, index)
     if (left < size && child instanceof Y.XmlElement) return within(child, left - 1, mapping)
     left -= size
   }
@@ -26,7 +26,7 @@ const within = (type: Y.XmlFragment, pos: number, mapping: Mapping): Y.RelativeP
 /** The relative position of a position in the document `root` holds. */
 export const toRelative = (root: Y.XmlFragment, pos: number, mapping: Mapping): Y.RelativePosition =>
   // The start of an empty document stays its start when content arrives.
-  Arr.isReadonlyArrayEmpty(root.toArray())
+  Array.isReadonlyArrayEmpty(root.toArray())
     ? Y.createRelativePositionFromTypeIndex(root, 0, -1)
     : within(root, pos, mapping)
 

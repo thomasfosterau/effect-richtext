@@ -1,5 +1,5 @@
 // Ported from prosemirror-changeset 2.5.0 (MIT, Marijn Haverbeke and others)
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import type { AnySchema, Node } from "../Model.ts"
 import type { StepMap } from "../Transform.ts"
@@ -54,7 +54,7 @@ const defaultEncoder: TokenEncoder<number | string> = {
   encodeCharacter: (char) => char,
   encodeNodeStart: (node) => node.type.name,
   encodeNodeEnd: (node) => `/${node.type.name}`,
-  compareTokens: (a, b) => a === b
+  compareTokens: (left, right) => left === right
 }
 
 /**
@@ -121,22 +121,22 @@ export class Changeset<D, Sc extends AnySchema = AnySchema> {
    */
   addSteps(newDoc: Node<Sc>, maps: ReadonlyArray<StepMap>, data: D): Changeset<D, Sc> {
     const { combine, encoder, maxDiffSize } = this.config
-    const steps = Arr.flatMap(maps, (map) => changesOf(map, data))
-    if (Arr.isReadonlyArrayEmpty(steps)) return this
+    const steps = Array.flatMap(maps, (map) => changesOf(map, data))
+    if (Array.isReadonlyArrayEmpty(steps)) return this
     const added = mergeAll(steps, combine)
-    const changes = Arr.flatMap(mergeChanges(this.changes, added, combine), (change) => {
+    const changes = Array.flatMap(mergeChanges(this.changes, added, combine), (change) => {
       const isReplacement = change.fromA < change.toA && change.fromB < change.toB
       const isTouched = added.some((range) => range.toB > change.fromB && range.fromB < change.toB)
       return isReplacement && isTouched
         ? diffChange(this.startDoc, newDoc, change, encoder, maxDiffSize)
-        : Arr.of(change)
+        : Array.of(change)
     })
     return new Changeset(this.startDoc, changes, this.config)
   }
 
   /** Change the data of each span. */
-  map(f: (span: Span<D>) => D): Changeset<D, Sc> {
-    const mapSpan = (span: Span<D>): Span<D> => ({ length: span.length, data: f(span) })
+  map(transform: (span: Span<D>) => D): Changeset<D, Sc> {
+    const mapSpan = (span: Span<D>): Span<D> => ({ length: span.length, data: transform(span) })
     const changes = this.changes.map((change) => ({
       ...change,
       deleted: change.deleted.map(mapSpan),
@@ -209,7 +209,7 @@ interface Touched {
 const touchedRange = (maps: ReadonlyArray<StepMap>): Option.Option<Touched> => {
   const after = endRange(maps)
   if (after === emptyRange) return Option.none()
-  return Option.some({ before: endRange(Arr.reverse(maps).map((map) => map.invert())), after })
+  return Option.some({ before: endRange(Array.reverse(maps).map((map) => map.invert())), after })
 }
 
 type Move = (pos: number) => number
@@ -225,16 +225,16 @@ const moveThrough = (touched: Option.Option<Touched>): Move =>
 
 // Where the changes of one set aren't in the other, in the document `b` ends with.
 const differingRanges = <D>(
-  a: ReadonlyArray<Change<D>>,
-  b: ReadonlyArray<Change<D>>,
+  firstChanges: ReadonlyArray<Change<D>>,
+  secondChanges: ReadonlyArray<Change<D>>,
   move: Move
 ): ReadonlyArray<Range> => {
   const ranges: Array<Range> = []
   let indexA = 0
   let indexB = 0
-  while (indexA < a.length && indexB < b.length) {
-    const changeA = a[indexA]
-    const changeB = b[indexB]
+  while (indexA < firstChanges.length && indexB < secondChanges.length) {
+    const changeA = firstChanges[indexA]
+    const changeB = secondChanges[indexB]
     const isSame = isSameChange(changeA, changeB, move)
     const isFirstB = move(changeA.fromB) >= changeB.fromB
     if (!isSame) ranges.push(isFirstB ? rangeOf(changeB) : rangeOf(changeA, move))
@@ -243,8 +243,8 @@ const differingRanges = <D>(
   }
   return [
     ...ranges,
-    ...a.slice(indexA).map((change) => rangeOf(change, move)),
-    ...b.slice(indexB).map((change) => rangeOf(change))
+    ...firstChanges.slice(indexA).map((change) => rangeOf(change, move)),
+    ...secondChanges.slice(indexB).map((change) => rangeOf(change))
   ]
 }
 
@@ -253,11 +253,12 @@ const rangeOf = (change: Change<unknown>, move: Move = (pos) => pos): Range => (
   to: move(change.toB)
 })
 
-const isSameChange = <D>(a: Change<D>, b: Change<D>, move: Move): boolean =>
-  move(a.fromB) === b.fromB &&
-  move(a.toB) === b.toB &&
-  isSameSpans(a.deleted, b.deleted) &&
-  isSameSpans(a.inserted, b.inserted)
+const isSameChange = <D>(firstChange: Change<D>, secondChange: Change<D>, move: Move): boolean =>
+  move(firstChange.fromB) === secondChange.fromB &&
+  move(firstChange.toB) === secondChange.toB &&
+  isSameSpans(firstChange.deleted, secondChange.deleted) &&
+  isSameSpans(firstChange.inserted, secondChange.inserted)
 
-const isSameSpans = <D>(a: ReadonlyArray<Span<D>>, b: ReadonlyArray<Span<D>>): boolean =>
-  a.length === b.length && a.every((span, i) => span.length === b[i].length && span.data === b[i].data)
+const isSameSpans = <D>(left: ReadonlyArray<Span<D>>, right: ReadonlyArray<Span<D>>): boolean =>
+  left.length === right.length &&
+  left.every((span, index) => span.length === right[index].length && span.data === right[index].data)

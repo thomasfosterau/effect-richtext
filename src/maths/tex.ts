@@ -1,10 +1,10 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Match from "effect/Match"
 import * as Option from "effect/Option"
-import * as P from "effect/Predicate"
+import * as Predicate from "effect/Predicate"
 import * as Result from "effect/Result"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
+import * as Schema from "effect/Schema"
+import * as String from "effect/String"
 import type { AccentKind, MathNode, MatrixKind, Variant } from "./ast.ts"
 import { row } from "./ast.ts"
 import {
@@ -27,10 +27,13 @@ import {
  * @since 0.9.0
  * @category errors
  */
-export class TexParseError extends S.TaggedError<TexParseError, { readonly brand: unique symbol }>()("TexParseError", {
-  message: S.String,
-  offset: S.Int
-}) {}
+export class TexParseError extends Schema.TaggedError<TexParseError, { readonly brand: unique symbol }>()(
+  "TexParseError",
+  {
+    message: Schema.String,
+    offset: Schema.Int
+  }
+) {}
 
 interface Cursor {
   readonly src: string
@@ -76,7 +79,7 @@ const consume = (cursor: Cursor, char: string): void => {
 }
 
 const single = (children: ReadonlyArray<MathNode>): MathNode =>
-  Arr.match(children, {
+  Array.match(children, {
     onEmpty: () => row([]),
     onNonEmpty: (nodes) => (nodes.length === 1 ? nodes[0] : row(nodes))
   })
@@ -94,7 +97,7 @@ const readSequence = (cursor: Cursor, stop: (cursor: Cursor) => boolean): Array<
 
 const readGroup = (cursor: Cursor): MathNode => {
   consume(cursor, "{")
-  const children = readSequence(cursor, (c) => peek(c) === "}")
+  const children = readSequence(cursor, (current) => peek(current) === "}")
   consume(cursor, "}")
   return single(children)
 }
@@ -129,7 +132,9 @@ const readScripts = (cursor: Cursor, base: MathNode): MathNode => {
   }
   const prime: MathNode = { _tag: "Operator", op: primes }
   const withPrimes =
-    primes === "" ? sup : Option.some(Option.match(sup, { onNone: () => prime, onSome: (s) => row([prime, s]) }))
+    primes === ""
+      ? sup
+      : Option.some(Option.match(sup, { onNone: () => prime, onSome: (mathNode) => row([prime, mathNode]) }))
   if (Option.isSome(sub) && Option.isSome(withPrimes)) {
     return { _tag: "SubSup", base, sub: sub.value, sup: withPrimes.value }
   }
@@ -173,7 +178,7 @@ const isMatrixKind = (name: string): name is MatrixKind => Option.isSome(lookup(
 const isAccent = (name: string): name is AccentKind => Option.isSome(lookup(accents, name))
 
 const isEmptyRow = (cells: ReadonlyArray<MathNode>): boolean =>
-  cells.length === 1 && P.isTagged(cells[0], "Row") && Arr.isReadonlyArrayEmpty(cells[0].children)
+  cells.length === 1 && Predicate.isTagged(cells[0], "Row") && Array.isReadonlyArrayEmpty(cells[0].children)
 
 const readEnvironment = (cursor: Cursor): MathNode => {
   consume(cursor, "{")
@@ -182,7 +187,7 @@ const readEnvironment = (cursor: Cursor): MathNode => {
   cursor.pos += name.length
   consume(cursor, "}")
   const rows: Array<Array<MathNode>> = [[]]
-  const atEnd = (c: Cursor) => Option.isSome(matchHere(c, cellEnd))
+  const atEnd = (current: Cursor) => Option.isSome(matchHere(current, cellEnd))
   // oxlint-disable-next-line effect/imperative-loops
   for (;;) {
     const cell = single(readSequence(cursor, atEnd))
@@ -202,7 +207,7 @@ const readEnvironment = (cursor: Cursor): MathNode => {
     } else fail(cursor, `Unclosed \\begin{${name}}`)
   }
   // A trailing `\\` leaves an empty last row.
-  const trimmed = rows.length > 1 && Option.exists(Arr.last(rows), isEmptyRow) ? rows.slice(0, -1) : rows
+  const trimmed = rows.length > 1 && Option.exists(Array.last(rows), isEmptyRow) ? rows.slice(0, -1) : rows
   return { _tag: "Matrix", kind: name, rows: trimmed }
 }
 
@@ -231,13 +236,13 @@ const readCommandAtom = (cursor: Cursor): MathNode => {
       skipSpace(cursor)
       if (peek(cursor) !== "[") return { _tag: "Sqrt", body: readArgument(cursor) }
       cursor.pos++
-      const index = single(readSequence(cursor, (c) => peek(c) === "]"))
+      const index = single(readSequence(cursor, (current) => peek(current) === "]"))
       consume(cursor, "]")
       return { _tag: "Root", index, body: readArgument(cursor) }
     }),
     Match.when("left", (): MathNode => {
       const open = readDelimiter(cursor)
-      const body = single(readSequence(cursor, (c) => c.src.startsWith("\\right", c.pos)))
+      const body = single(readSequence(cursor, (current) => current.src.startsWith("\\right", current.pos)))
       if (!cursor.src.startsWith("\\right", cursor.pos)) fail(cursor, "Expected \\right")
       cursor.pos += "\\right".length
       return { _tag: "Fenced", open, close: readDelimiter(cursor), body }
@@ -261,7 +266,7 @@ const readAtom = (cursor: Cursor): MathNode => {
   }
   if (char === "&") fail(cursor, 'Unexpected "&" outside a matrix')
   // A code point, so a letter outside the BMP stays whole.
-  const codePoint = String.fromCodePoint(cursor.src.codePointAt(cursor.pos) ?? 0)
+  const codePoint = globalThis.String.fromCodePoint(cursor.src.codePointAt(cursor.pos) ?? 0)
   cursor.pos += codePoint.length
   if (/\p{L}/u.test(codePoint)) return { _tag: "Identifier", name: codePoint }
   if (char === "~") return { _tag: "Space", width: "thin" }
@@ -276,7 +281,7 @@ const readAtom = (cursor: Cursor): MathNode => {
  */
 export const parseTexUnsafe = (tex: string): MathNode => {
   const cursor: Cursor = { src: tex, pos: 0 }
-  const children = readSequence(cursor, (c) => peek(c) === "}")
+  const children = readSequence(cursor, (current) => peek(current) === "}")
   if (cursor.pos < tex.length) fail(cursor, 'Unexpected "}"')
   return single(children)
 }
@@ -292,7 +297,7 @@ export const parseTex = (tex: string): Result.Result<MathNode, TexParseError> =>
   Result.try({
     try: () => parseTexUnsafe(tex),
     catch: (error) =>
-      error instanceof TexParseError ? error : new TexParseError({ message: String(error), offset: 0 })
+      error instanceof TexParseError ? error : new TexParseError({ message: globalThis.String(error), offset: 0 })
   })
 
 /**
@@ -320,8 +325,8 @@ const operatorTex = (op: string): string => {
 // Joins TeX fragments, with a space where a command name would otherwise
 // run into the letters after it.
 const concat = (parts: ReadonlyArray<string>): string =>
-  Arr.mapAccum(
-    Arr.filter(parts, Str.isNonEmpty),
+  Array.mapAccum(
+    Array.filter(parts, String.isNonEmpty),
     { space: false, command: false },
     ({ space, command }, part) =>
       [
@@ -336,12 +341,15 @@ const argument = (node: MathNode): string => `{${toTex(node)}}`
 // A script: bare when it is one character.
 const script = (node: MathNode): string => {
   const tex = toTex(node)
-  return P.isTagged(node, "Row") || Array.from(tex).length !== 1 ? `{${tex}}` : tex
+  return Predicate.isTagged(node, "Row") || globalThis.Array.from(tex).length !== 1 ? `{${tex}}` : tex
 }
 
 const scriptBase = (node: MathNode): string => {
   const tex = toTex(node)
-  return P.isTagged(node, "Row") || P.isTagged(node, "Sub") || P.isTagged(node, "Sup") || P.isTagged(node, "SubSup")
+  return Predicate.isTagged(node, "Row") ||
+    Predicate.isTagged(node, "Sub") ||
+    Predicate.isTagged(node, "Sup") ||
+    Predicate.isTagged(node, "SubSup")
     ? `{${tex}}`
     : tex
 }
@@ -349,42 +357,50 @@ const scriptBase = (node: MathNode): string => {
 const delimiterTex = (delim: string): string =>
   delim === "" ? "." : delim === "{" || delim === "}" ? `\\${delim}` : operatorTex(delim)
 
-const isPrimes = (node: MathNode): boolean => P.isTagged(node, "Operator") && /^′+$/.test(node.op)
+const isPrimes = (node: MathNode): boolean => Predicate.isTagged(node, "Operator") && /^′+$/.test(node.op)
 
 const rowChild = (child: MathNode, index: number): string => {
-  if (P.isTagged(child, "Row")) return `{${toTex(child)}}`
-  if (P.isTagged(child, "Operator") && index > 0 && spaced.test(child.op)) return ` ${operatorTex(child.op)} `
+  if (Predicate.isTagged(child, "Row")) return `{${toTex(child)}}`
+  if (Predicate.isTagged(child, "Operator") && index > 0 && spaced.test(child.op)) return ` ${operatorTex(child.op)} `
   return toTex(child)
 }
 
 const print = (node: MathNode): string =>
   Match.valueTags(node, {
-    Identifier: (n) =>
-      Option.match(lookup(commandFor, n.name), {
-        onNone: () => (functions.includes(n.name) ? `\\${n.name}` : n.name),
+    Identifier: (identifier) =>
+      Option.match(lookup(commandFor, identifier.name), {
+        onNone: () => (functions.includes(identifier.name) ? `\\${identifier.name}` : identifier.name),
         onSome: (name) => `\\${name}`
       }),
-    Num: (n) => n.value,
-    Operator: (n) => operatorTex(n.op),
-    Text: (n) => `\\text{${n.text}}`,
-    Space: (n) => spaceCommands[n.width].trim(),
-    Row: (n) => concat(Arr.map(n.children, rowChild)),
-    Frac: (n) => `\\frac${argument(n.num)}${argument(n.den)}`,
-    Sqrt: (n) => `\\sqrt${argument(n.body)}`,
-    Root: (n) => `\\sqrt[${toTex(n.index)}]${argument(n.body)}`,
-    Sub: (n) => concat([scriptBase(n.base), `_${script(n.sub)}`]),
-    Sup: (n) =>
-      isPrimes(n.sup) ? concat([scriptBase(n.base), toTex(n.sup)]) : concat([scriptBase(n.base), `^${script(n.sup)}`]),
-    SubSup: (n) => concat([scriptBase(n.base), `_${script(n.sub)}^${script(n.sup)}`]),
-    Accent: (n) => `\\${n.accent}${argument(n.base)}`,
-    Fenced: (n) =>
-      concat([`\\left${delimiterTex(n.open)}`, " ", toTex(n.body), " ", `\\right${delimiterTex(n.close)}`]),
-    Matrix: (n) => {
-      const rows = Arr.map(n.rows, (cells) => Arr.map(cells, toTex).join(" & ")).join(" \\\\ ")
-      return `\\begin{${n.kind}} ${rows} \\end{${n.kind}}`
+    Num: (num) => num.value,
+    Operator: (operator) => operatorTex(operator.op),
+    Text: (text) => `\\text{${text.text}}`,
+    Space: (space) => spaceCommands[space.width].trim(),
+    Row: (value) => concat(Array.map(value.children, rowChild)),
+    Frac: (frac) => `\\frac${argument(frac.num)}${argument(frac.den)}`,
+    Sqrt: (sqrt) => `\\sqrt${argument(sqrt.body)}`,
+    Root: (root) => `\\sqrt[${toTex(root.index)}]${argument(root.body)}`,
+    Sub: (sub) => concat([scriptBase(sub.base), `_${script(sub.sub)}`]),
+    Sup: (sup) =>
+      isPrimes(sup.sup)
+        ? concat([scriptBase(sup.base), toTex(sup.sup)])
+        : concat([scriptBase(sup.base), `^${script(sup.sup)}`]),
+    SubSup: (subSup) => concat([scriptBase(subSup.base), `_${script(subSup.sub)}^${script(subSup.sup)}`]),
+    Accent: (accent) => `\\${accent.accent}${argument(accent.base)}`,
+    Fenced: (fenced) =>
+      concat([
+        `\\left${delimiterTex(fenced.open)}`,
+        " ",
+        toTex(fenced.body),
+        " ",
+        `\\right${delimiterTex(fenced.close)}`
+      ]),
+    Matrix: (matrix) => {
+      const rows = Array.map(matrix.rows, (cells) => Array.map(cells, toTex).join(" & ")).join(" \\\\ ")
+      return `\\begin{${matrix.kind}} ${rows} \\end{${matrix.kind}}`
     },
-    Styled: (n) => `\\${variantCommands[n.variant]}${argument(n.body)}`,
-    Unparsed: (n) => n.tex
+    Styled: (styled) => `\\${variantCommands[styled.variant]}${argument(styled.body)}`,
+    Unparsed: (unparsed) => unparsed.tex
   })
 
 /**

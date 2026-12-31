@@ -1,5 +1,5 @@
 import { it } from "@effect/vitest"
-import type * as Arr from "effect/Array"
+import type * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 import { assert, describe } from "vite-plus/test"
@@ -24,7 +24,7 @@ import * as PortableText from "@thomasfosterau/effect-richtext/PortableText"
 import { schema } from "@thomasfosterau/effect-richtext/SchemaBasic"
 import { failingSeeds } from "./utils/fuzz.ts"
 
-type Samples = Arr.NonEmptyReadonlyArray<string>
+type Samples = Array.NonEmptyReadonlyArray<string>
 
 const MARKDOWN: Samples = [
   '# H\n\npara *em* **strong** `code` [l](http://x "t") ![i](y.png)\\\nbr\n\n> q\n> - a\n>   1. b\n\n```js\nx\n```\n\n---\n\n* x\n\n  y\n',
@@ -84,6 +84,7 @@ const isStable = (parser: MarkdownParser<any>, serializer: MarkdownSerializer<an
   Effect.gen(function* () {
     const written = yield* serializer.serialize(yield* parser.parse(text))
     const again = yield* serializer.serialize(yield* parser.parse(written))
+
     return UNWRITABLE.test(written) || trimmed(written) === trimmed(again)
   })
 
@@ -110,6 +111,7 @@ describe("mutated input", () => {
           Effect.gen(function* () {
             const document = Html.makeDocument()
             Html.toHTML(yield* Html.fromHTML(schema, text, { document }), { document })
+
             return true
           })
         ),
@@ -204,6 +206,7 @@ describe("mutated input", () => {
         yield* failingSeeds(TEX, (text: string) =>
           Effect.gen(function* () {
             const printed = Maths.toTex(yield* Effect.fromResult(Maths.parseTex(text)))
+
             return Maths.toTex(yield* Effect.orDie(Effect.fromResult(Maths.parseTex(printed)))) === printed
           })
         ),

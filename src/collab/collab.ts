@@ -1,8 +1,8 @@
 // Ported from prosemirror-collab (MIT, Marijn Haverbeke and others)
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import type * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import { attempt } from "../internal/attempt.ts"
 import type { AnySchema } from "../Model.ts"
 import {
@@ -23,7 +23,7 @@ import { type Step, StepError, type Transform } from "../Transform.ts"
  * @since 0.11.0
  * @category models
  */
-export const ClientId = S.Union([S.String, S.Finite])
+export const ClientId = Schema.Union([Schema.String, Schema.Finite])
 
 /**
  * @since 0.11.0
@@ -52,7 +52,7 @@ export const rebaseSteps = (
   over: ReadonlyArray<Step<any>>,
   transform: Transform<any>
 ): ReadonlyArray<Rebaseable> => {
-  Arr.reverse(steps).forEach((own) => transform.stepUnsafe(own.inverted))
+  Array.reverse(steps).forEach((own) => transform.stepUnsafe(own.inverted))
   over.forEach((step) => transform.stepUnsafe(step))
   const result: Array<Rebaseable> = []
   steps.forEach(({ step, origin }, index) => {
@@ -165,7 +165,7 @@ export const receiveTransactionUnsafe = <Sc extends AnySchema>(
   const theirs = steps.slice(ours)
   const pending = current.unconfirmed.slice(ours)
   const tr = state.tr
-  if (Arr.isReadonlyArrayEmpty(theirs)) return tr.setMeta(collabKey, { ...current, version, unconfirmed: pending })
+  if (Array.isReadonlyArrayEmpty(theirs)) return tr.setMeta(collabKey, { ...current, version, unconfirmed: pending })
 
   const unconfirmed = rebaseSteps(pending, theirs, tr)
   if (options.mapSelectionBackward && state.selection instanceof TextSelection) {
@@ -205,7 +205,7 @@ export const receiveTransaction = <Sc extends AnySchema>(
 ): Effect.Effect<Transaction<Sc>, StepError | StateFailure> =>
   attempt(
     () => receiveTransactionUnsafe(state, steps, clientIDs, options),
-    (u): u is StepError | StateFailure => u instanceof StepError || isStateFailure(u)
+    (input): input is StepError | StateFailure => input instanceof StepError || isStateFailure(input)
   )
 
 /**
@@ -237,14 +237,14 @@ export const sendableSteps = <Sc extends AnySchema>(
   state: EditorState<Sc, any, any>
 ): Option.Option<SendableSteps<Sc>> => {
   const { version, unconfirmed, clientID } = collabOf(state)
-  if (Arr.isReadonlyArrayEmpty(unconfirmed)) return Option.none()
+  if (Array.isReadonlyArrayEmpty(unconfirmed)) return Option.none()
   return Option.some({
     version,
-    steps: Arr.map(unconfirmed, (own) => own.step),
+    steps: Array.map(unconfirmed, (own) => own.step),
     clientID,
     // SAFETY: the plugin records only transactions, in `apply`.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment
-    origins: Arr.map(unconfirmed, (own) => own.origin as Transaction<Sc>)
+    origins: Array.map(unconfirmed, (own) => own.origin as Transaction<Sc>)
   })
 }
 

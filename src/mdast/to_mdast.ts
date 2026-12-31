@@ -1,7 +1,7 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
-import * as Rec from "effect/Record"
-import * as S from "effect/Schema"
+import * as Record from "effect/Record"
+import * as Schema from "effect/Schema"
 import type { Walk } from "../internal/tree.ts"
 import { type AnySchema, type Mark, type MarkNames, type Node, type NodeNames, Role } from "../Model.ts"
 import { byRole, codeInfo, isTightList, writeInlines } from "../model/role_tree.ts"
@@ -81,7 +81,7 @@ const cellContent = (cell: Node<any, any>, state: ToMdastState): Array<Phrasing>
   })
 }
 
-const isAlign = S.is(S.Literals(["left", "center", "right"]))
+const isAlign = Schema.is(Schema.Literals(["left", "center", "right"]))
 
 const cellWriter: RoleWriter["write"] = (cell, _view, state) => ({
   type: "tableCell",
@@ -180,22 +180,22 @@ const markWriters: ReadonlyArray<MarkWriter> = [
  */
 export const toMdast = (doc: Node<any>, overrides: ToMdastHandlers<any>, walk: Walk): Root => {
   const isCode = (mark: Mark<any, any>): boolean =>
-    Role.plays(mark, Role.code) && !Rec.has(overrides.marks ?? {}, mark.type.name)
+    Role.plays(mark, Role.code) && !Record.has(overrides.marks ?? {}, mark.type.name)
 
   const writeNode = (node: Node<any, any>): ReadonlyArray<Written> => {
     if (node.isText) return [{ type: node.marks.some(isCode) ? "inlineCode" : "text", value: node.textContent }]
-    const override = Rec.get<string, any>(overrides.nodes ?? {}, node.type.name)
-    if (Option.isSome(override)) return Arr.ensure(override.value(node, state))
+    const override = Record.get<string, any>(overrides.nodes ?? {}, node.type.name)
+    if (Option.isSome(override)) return Array.ensure(override.value(node, state))
     return Option.match(
       Option.flatMap(byRole(nodeWriters, node), ({ role, write }) =>
         Option.map(Role.get(node, role), (view) => write(node, view, state))
       ),
-      { onNone: () => walk.fail(`There is no handler for ${node.type.name} nodes`), onSome: Arr.ensure }
+      { onNone: () => walk.fail(`There is no handler for ${node.type.name} nodes`), onSome: Array.ensure }
     )
   }
 
   const writeMark = (mark: Mark<any, any>, children: Array<any>): Written => {
-    const override = Rec.get<string, any>(overrides.marks ?? {}, mark.type.name)
+    const override = Record.get<string, any>(overrides.marks ?? {}, mark.type.name)
     if (Option.isSome(override)) return override.value(mark, children, state)
     return Option.match(byRole(markWriters, mark), {
       onNone: () => walk.fail(`There is no handler for ${mark.type.name} marks`),

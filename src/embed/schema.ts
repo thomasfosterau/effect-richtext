@@ -1,5 +1,5 @@
 import * as Option from "effect/Option"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import { escapeDestination } from "../internal/url.ts"
 import type { NodeSerializer } from "../Markdown.ts"
 import { type DocumentUrlPolicy, isUrlAllowed, type Node, nodeSpec, Role, safeUrlPolicy } from "../Model.ts"
@@ -146,7 +146,7 @@ export const transclusionNodeSpec = (options: TransclusionSpecOptions = {}) =>
     atom: true,
     selectable: true,
     draggable: true,
-    attrs: { docId: { schema: S.String }, blockId: { schema: S.NullOr(S.String), default: null } },
+    attrs: { docId: { schema: Schema.String }, blockId: { schema: Schema.NullOr(Schema.String), default: null } },
     roles: [
       Role.play(transclusionRole, {
         set: ({ docId, blockId }) => ({ docId, blockId: Option.getOrNull(blockId) }),
@@ -191,7 +191,7 @@ export const linkCardSpec = nodeSpec({
   atom: true,
   selectable: true,
   draggable: true,
-  attrs: { url: { schema: S.String } },
+  attrs: { url: { schema: Schema.String } },
   roles: [Role.play(linkCardRole, { set: ({ url }) => ({ url }), get: ({ url }) => ({ url }) })],
   parseDOM: [
     {
@@ -199,7 +199,9 @@ export const linkCardSpec = nodeSpec({
       getAttrs: (element: HTMLElement) =>
         Option.match(
           Option.orElse(getString(element, "data-url"), () =>
-            Option.flatMapNullishOr(Option.fromNullishOr(element.querySelector("a")), (a) => a.getAttribute("href"))
+            Option.flatMapNullishOr(Option.fromNullishOr(element.querySelector("a")), (htmlAnchorElement) =>
+              htmlAnchorElement.getAttribute("href")
+            )
           ),
           { onNone: () => false as const, onSome: (url) => ({ url }) }
         )

@@ -38,7 +38,7 @@ function allPositions(doc: PMNode) {
   const found: number[] = []
   function scan(node: PMNode, start: number) {
     if (node.isTextblock) {
-      found.push(...Array.from({ length: node.content.size + 1 }, (_, i) => start + i))
+      found.push(...Array.from({ length: node.content.size + 1 }, (_, index) => start + index))
     } else {
       node.forEach((child, offset) => scan(child, start + offset + 1))
     }
@@ -170,7 +170,7 @@ describe("EditorView", () => {
 
   it("returns proper coordinates in code blocks", () => {
     const view = tempEditor({ doc: doc(code_block("a\nb\n")) })
-    const [p0, p1, p2, p3, p4] = Array.from({ length: 5 }, (_, i) => view.coordsAtPos(i + 1))
+    const [p0, p1, p2, p3, p4] = Array.from({ length: 5 }, (_, index) => view.coordsAtPos(index + 1))
     ist(p0.top, p1.top)
     ist(p0.left, p1.left, "<")
     ist(p2.top, p1.top, ">")
@@ -206,21 +206,21 @@ describe("EditorView", () => {
 
   it("produces horizontal rectangles for positions between blocks", () => {
     const view = tempEditor({ doc: doc(p("ha"), hr(), blockquote(p("ba"))) })
-    const a = view.coordsAtPos(0)
-    ist(a.top, a.bottom)
-    ist(a.top, instanceOf(HTMLElement, view.dom.firstChild).getBoundingClientRect().top)
-    ist(a.left, a.right, "<")
-    const b = view.coordsAtPos(4)
-    ist(b.top, b.bottom)
-    ist(b.top, a.top, ">")
-    ist(b.left, b.right, "<")
-    const c = view.coordsAtPos(5)
-    ist(c.top, c.bottom)
-    ist(c.top, b.top, ">")
-    const d = view.coordsAtPos(6)
-    ist(d.top, d.bottom)
-    ist(d.left, d.right, "<")
-    ist(d.top, view.dom.getBoundingClientRect().bottom, "<")
+    const firstRect = view.coordsAtPos(0)
+    ist(firstRect.top, firstRect.bottom)
+    ist(firstRect.top, instanceOf(HTMLElement, view.dom.firstChild).getBoundingClientRect().top)
+    ist(firstRect.left, firstRect.right, "<")
+    const secondRect = view.coordsAtPos(4)
+    ist(secondRect.top, secondRect.bottom)
+    ist(secondRect.top, firstRect.top, ">")
+    ist(secondRect.left, secondRect.right, "<")
+    const thirdRect = view.coordsAtPos(5)
+    ist(thirdRect.top, thirdRect.bottom)
+    ist(thirdRect.top, secondRect.top, ">")
+    const fourthRect = view.coordsAtPos(6)
+    ist(fourthRect.top, fourthRect.bottom)
+    ist(fourthRect.left, fourthRect.right, "<")
+    ist(fourthRect.top, view.dom.getBoundingClientRect().bottom, "<")
   })
 
   it("produces sensible screen coordinates around line breaks", () => {

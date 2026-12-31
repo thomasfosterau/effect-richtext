@@ -4,13 +4,13 @@ import { createMoveListCommand } from "@thomasfosterau/effect-richtext/FlatList"
 import { setupTestingEditor } from "./setup.ts"
 
 describe("moveList", () => {
-  const t = setupTestingEditor()
-  const markdown = t.markdown
+  const testingEditor = setupTestingEditor()
+  const markdown = testingEditor.markdown
   const moveUp = createMoveListCommand("up")
   const moveDown = createMoveListCommand("down")
 
   it("can move up list nodes", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       moveUp,
       markdown`
         - A1
@@ -26,7 +26,7 @@ describe("moveList", () => {
   })
 
   it("can move up and dedent list nodes to parent list", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       moveUp,
       markdown`
         - A1
@@ -46,7 +46,7 @@ describe("moveList", () => {
   })
 
   it("can move down list nodes", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       moveDown,
       markdown`
         - A1<a>
@@ -62,7 +62,7 @@ describe("moveList", () => {
   })
 
   it("can move down and dedent list nodes to parent list", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       moveDown,
       markdown`
         - A1

@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
-import * as R from "effect/Record"
+import * as Record from "effect/Record"
 import * as Schema from "effect/Schema"
 import {
   createEditor,
@@ -35,7 +35,7 @@ const select = <T extends ExtensionTypes>(editor: Editor<T>, anchor: number, hea
   editor.dispatch(editor.state.tr.setSelectionUnsafe(TextSelection.createUnsafe(editor.state.doc, anchor, head)))
 
 const named = (name: string) => new Plugin({ name })
-const pluginNames = (editor: Editor<any>) => editor.state.plugins.map((p) => p.spec.name).filter(Boolean)
+const pluginNames = (editor: Editor<any>) => editor.state.plugins.map((plugin) => plugin.spec.name).filter(Boolean)
 
 const minimal = () => union(defineDoc(), defineText(), defineParagraph())
 
@@ -52,8 +52,8 @@ describe("union and priorities", () => {
         withPriority(defineMarkSpec("b", {}), Priority.high)
       )
     )
-    assert.deepStrictEqual(R.keys(editor.schema.nodes), ["paragraph", "aside", "doc", "text", "quote"])
-    assert.deepStrictEqual(R.keys(editor.schema.marks), ["b", "a"])
+    assert.deepStrictEqual(Record.keys(editor.schema.nodes), ["paragraph", "aside", "doc", "text", "quote"])
+    assert.deepStrictEqual(Record.keys(editor.schema.marks), ["b", "a"])
     // The paragraph is the default block.
     ist(editor.state.doc.firstChild.pipe(getSome).type.name, "paragraph")
   })
@@ -324,7 +324,7 @@ describe("Effect requirements and errors", () => {
   const counter = new Plugin({
     state: {
       init: () => 0,
-      apply: (_tr: Transaction, n: number) => Effect.map(Effect.service(Step), (s) => n + s.size)
+      apply: (_tr: Transaction, count: number) => Effect.map(Effect.service(Step), (state) => count + state.size)
     }
   })
 
@@ -359,6 +359,7 @@ describe("Effect requirements and errors", () => {
                       yield* dispatch(state.tr.insertTextUnsafe(first))
                       yield* dispatch(state.tr.insertTextUnsafe(second))
                     }
+
                     return true
                   })
             }
@@ -386,7 +387,7 @@ describe("Effect requirements and errors", () => {
       union(defineBasicExtension(), defineKeymap({ Enter: () => Effect.succeed(true) }))
     )
     // The list and history keymaps, the user's keymap, then the base keymap.
-    ist(editor.state.plugins.filter((p) => p.props.handleKeyDown).length, 4)
+    ist(editor.state.plugins.filter((plugin) => plugin.props.handleKeyDown).length, 4)
   })
 
   it.effect("rejects including the history twice", () =>

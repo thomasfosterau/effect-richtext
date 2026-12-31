@@ -14,9 +14,9 @@ import { tagsOf } from "../utils/tags.ts"
 
 export function selFor(doc: Node<any>): Selection<any> {
   const tag = tagsOf(doc)
-  const a = tag.a
-  if (a != null) {
-    const $a = doc.resolveUnsafe(a)
+  const tagA = tag.a
+  if (tagA != null) {
+    const $a = doc.resolveUnsafe(tagA)
     if ($a.parent.inlineContent) {
       return new TextSelection($a, tag.b != null ? doc.resolveUnsafe(tag.b) : undefined)
     } else return new NodeSelection($a)

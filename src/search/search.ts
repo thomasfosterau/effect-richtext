@@ -1,5 +1,5 @@
 // Ported from prosemirror-search (MIT, Marijn Haverbeke and others)
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import type { AnySchema } from "../Model.ts"
@@ -49,7 +49,7 @@ const boundsOf = (state: EditorState<any, any, any>, range: Option.Option<Search
 const highlight = (state: EditorState<any, any, any>, matches: ReadonlyArray<SearchResult>): DecorationSet =>
   DecorationSet.create(
     state.doc,
-    Arr.map(matches, (match) =>
+    Array.map(matches, (match) =>
       Decoration.inline(match.from, match.to, {
         class: isSelected(state, match) ? "ProseMirror-active-search-match" : "ProseMirror-search-match"
       })
@@ -191,7 +191,7 @@ export interface MatchStatus {
  */
 export const getMatchStatus = (state: EditorState<any, any, any>): MatchStatus => {
   const matches = Option.match(searchKey.getState(state), { onNone: () => [], onSome: (value) => value.matches })
-  return { count: matches.length, current: Arr.findFirstIndex(matches, (match) => isSelected(state, match)) }
+  return { count: matches.length, current: Array.findFirstIndex(matches, (match) => isSelected(state, match)) }
 }
 
 /**
@@ -307,7 +307,9 @@ const replaceMatch = <Sc extends AnySchema>(
   query: SearchQuery,
   match: SearchResult
 ): void =>
-  Arr.reverse(query.getReplacements(state, match)).forEach(({ from, to, insert }) => tr.replaceUnsafe(from, to, insert))
+  Array.reverse(query.getReplacements(state, match)).forEach(({ from, to, insert }) =>
+    tr.replaceUnsafe(from, to, insert)
+  )
 
 // Replace the selected match, and select the next one or else the replacement.
 const replaceSelected = <Sc extends AnySchema>(
@@ -382,6 +384,6 @@ export const replaceAll: SearchCommand = (state, dispatch) =>
     if (!value) return Effect.succeed(false)
     if (!dispatch) return Effect.succeed(true)
     const tr = state.tr
-    Arr.reverse(value.matches).forEach((match) => replaceMatch(tr, state, value.query, match))
+    Array.reverse(value.matches).forEach((match) => replaceMatch(tr, state, value.query, match))
     return Effect.as(dispatch(tr), true)
   })

@@ -1,5 +1,5 @@
 import * as Option from "effect/Option"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import { type AnySchema, Fragment, type Node } from "../Model.ts"
 import { treeCodec } from "../model/tree_codec.ts"
 import { readBlocks } from "./decode.ts"
@@ -8,7 +8,7 @@ import { formatFor } from "./format.ts"
 import type { PortableTextBlock } from "./nodes.ts"
 import type { PortableTextOptions } from "./options.ts"
 
-const Blocks = S.declare((u: unknown): u is ReadonlyArray<PortableTextBlock> => Array.isArray(u), {
+const Blocks = Schema.declare((input: unknown): input is ReadonlyArray<PortableTextBlock> => Array.isArray(input), {
   expected: "an array of Portable Text blocks"
 })
 
@@ -44,7 +44,7 @@ const Blocks = S.declare((u: unknown): u is ReadonlyArray<PortableTextBlock> => 
 export const codec = <Sc extends AnySchema>(
   schema: Sc,
   options: PortableTextOptions<Sc> = {}
-): S.Codec<Node<Sc>, ReadonlyArray<PortableTextBlock>> => {
+): Schema.Codec<Node<Sc>, ReadonlyArray<PortableTextBlock>> => {
   const format = formatFor(schema, options)
   return treeCodec(
     schema,

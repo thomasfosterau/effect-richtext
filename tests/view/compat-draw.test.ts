@@ -167,7 +167,7 @@ describe("EditorView draw", () => {
   })
 
   it("doesn't redraw too much when marks are present", () => {
-    const s = new Schema({
+    const state = new Schema({
       nodes: {
         doc: { content: "paragraph+", marks: "m" },
         text: { group: "inline" },
@@ -180,22 +180,23 @@ describe("EditorView draw", () => {
         }
       }
     })
-    const paragraphs = Array.from({ length: 10 }, (_, i) =>
-      s.node("paragraph", null, [s.text("para " + (i + 1))], [s.mark("m")])
+    const paragraphs = Array.from({ length: 10 }, (_, index) =>
+      state.node("paragraph", null, [state.text("para " + (index + 1))], [state.mark("m")])
     )
     const view = tempEditor({
-      doc: s.node("doc", null, paragraphs)
+      doc: state.node("doc", null, paragraphs)
     })
     const initialChildren = Array.from(view.dom.querySelectorAll("p"))
-    const newParagraphs = Array.from({ length: 6 }, (_, i) =>
-      s.node("paragraph", null, [s.text("para " + (i - 6))], [s.mark("m")])
+    const newParagraphs = Array.from({ length: 6 }, (_, index) =>
+      state.node("paragraph", null, [state.text("para " + (index - 6))], [state.mark("m")])
     )
     view.dispatch(view.state.tr.replaceWith(0, 8, newParagraphs))
     const currentChildren = Array.from(view.dom.querySelectorAll("p"))
     // How many trailing paragraphs kept their DOM nodes.
     const shorter = Math.min(currentChildren.length, initialChildren.length)
-    const firstChanged = Array.from({ length: shorter }, (_, k) => k).findIndex(
-      (k) => currentChildren[currentChildren.length - k - 1] != initialChildren[initialChildren.length - k - 1]
+    const firstChanged = Array.from({ length: shorter }, (_, index) => index).findIndex(
+      (position) =>
+        currentChildren[currentChildren.length - position - 1] != initialChildren[initialChildren.length - position - 1]
     )
     const sameAtEnd = firstChanged < 0 ? shorter : firstChanged
     ist(sameAtEnd, 9)

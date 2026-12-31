@@ -4,7 +4,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import {
@@ -57,10 +57,10 @@ const succeedFalse: Effect.Effect<boolean> = Effect.succeed(false)
 // A command that looks up a node or mark type by name in the state's
 // schema, and doesn't apply when the schema has no such type.
 const byNodeName =
-  (name: string, f: (type: NodeType<any, any>) => Command<any>): Command<any> =>
+  (name: string, transform: (type: NodeType<any, any>) => Command<any>): Command<any> =>
   (state, dispatch, view) => {
     const type = state.schema.nodes[name]
-    return type ? f(type)(state, dispatch, view) : succeedFalse
+    return type ? transform(type)(state, dispatch, view) : succeedFalse
   }
 
 // -----------------------------------------------------------------------------
@@ -240,9 +240,9 @@ const insertNode =
   (state, dispatch) =>
     Effect.suspend(() => {
       const { $from } = state.selection
-      const applies = Arr.range(0, $from.depth).some((d) => {
-        const index = $from.index(d)
-        return $from.node(d).canReplaceWith(index, index, type)
+      const applies = Array.range(0, $from.depth).some((delta) => {
+        const index = $from.index(delta)
+        return $from.node(delta).canReplaceWith(index, index, type)
       })
       const node = applies ? type.createAndFillOption(attrs) : Option.none()
       if (Option.isNone(node)) return succeedFalse
@@ -341,7 +341,8 @@ export type ListCommands = {
   readonly sinkListItem: readonly []
 }
 
-const listItemCommand = (f: (type: NodeType<any, any>) => Command<any>): Command<any> => byNodeName("list_item", f)
+const listItemCommand = (transform: (type: NodeType<any, any>) => Command<any>): Command<any> =>
+  byNodeName("list_item", transform)
 
 // The creators take names as strings; `ListCommands` types them against
 // the editor's final schema, which only an `AnyExtension` can stand for.

@@ -29,4 +29,4 @@ export class MarkdownError extends Schema.TaggedError<MarkdownError, { readonly 
  * @since 0.1.0
  * @category guards
  */
-export const isMarkdownError = (u: unknown): u is MarkdownError => u instanceof MarkdownError
+export const isMarkdownError = (input: unknown): input is MarkdownError => input instanceof MarkdownError

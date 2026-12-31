@@ -111,8 +111,8 @@ class DropCursorView implements PluginView {
 
     this.handlers = events.map((name) => {
       // Each of `events` dispatches a `DragEvent`.
-      const handler = (e: Event) => {
-        if (isDragEvent(e)) this[name](e)
+      const handler = (event: Event) => {
+        if (isDragEvent(event)) this[name](event)
       }
       editorView.dom.addEventListener(name, handler)
       return { name, handler }

@@ -5,7 +5,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import { done, keepMarks, syncCommand, type SyncResult } from "../commands/internal.ts"
 import {
@@ -106,14 +106,14 @@ function doWrapInList(
   )
 
   const found = Option.match(
-    Arr.findLastIndex(wrappers, (wrapper) => wrapper.type === listType),
-    { onNone: () => 0, onSome: (i) => i + 1 }
+    Array.findLastIndex(wrappers, (wrapper) => wrapper.type === listType),
+    { onNone: () => 0, onSome: (index) => index + 1 }
   )
   const splitDepth = wrappers.length - found
 
   let splitPos = range.start + wrappers.length - (joinBefore ? 2 : 0)
-  range.parent.content.content.slice(range.startIndex, range.endIndex).forEach((child, i) => {
-    if (i > 0 && splitDepth && canSplit(tr.doc, splitPos, splitDepth)) {
+  range.parent.content.content.slice(range.startIndex, range.endIndex).forEach((child, index) => {
+    if (index > 0 && splitDepth && canSplit(tr.doc, splitPos, splitDepth)) {
       tr.splitUnsafe(splitPos, splitDepth)
       splitPos += 2 * splitDepth
     }
@@ -133,7 +133,7 @@ function doWrapInList(
 export type ItemTypes<Sc extends AnySchema, N extends NodeNames<Sc>> = NodeType<Sc, N> | ReadonlyArray<NodeType<Sc, N>>
 
 const isItem = (itemType: ItemTypes<any, any>, type: NodeType<any, any>): boolean =>
-  Array.isArray(itemType) ? itemType.indexOf(type) > -1 : type === itemType
+  globalThis.Array.isArray(itemType) ? itemType.indexOf(type) > -1 : type === itemType
 
 // The block range around the selection whose parent is a list (its first
 // child is one of the item types).
@@ -174,8 +174,8 @@ export const splitListItem = <Sc extends AnySchema, N extends NodeNames<Sc>>(
         const depthBefore = $from.index(-1) ? 1 : $from.index(-2) ? 2 : 3
         // Build a fragment containing empty versions of the structure
         // from the outer list item to the parent node of the cursor
-        let wrap = Arr.reverse(Arr.range($from.depth - 3, $from.depth - depthBefore)).reduce(
-          (inner: Fragment<any>, d) => Fragment.from($from.node(d).copy(inner)),
+        let wrap = Array.reverse(Array.range($from.depth - 3, $from.depth - depthBefore)).reduce(
+          (inner: Fragment<any>, delta) => Fragment.from($from.node(delta).copy(inner)),
           Fragment.empty
         )
         const depthAfter =

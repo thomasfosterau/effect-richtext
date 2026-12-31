@@ -1,6 +1,6 @@
 // Regression tests for the mark-step changes in prosemirror-transform 1.12.3 / 1.12.4 (MIT, Marijn Haverbeke and others)
 import { describe, it } from "@effect/vitest"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import type { Node } from "@thomasfosterau/effect-richtext/Model"
 import { a, doc, eq, em, p, schema } from "@thomasfosterau/effect-richtext/TestBuilder"
@@ -17,7 +17,10 @@ import { getSome } from "../utils/option.ts"
 
 // Undo every step of `tr`, last first, and return the resulting document.
 function undoAll(tr: Transform<any>): Node<any> {
-  return Arr.zip(tr.steps, tr.docs).reduceRight((d, [step, before]) => step.invert(before).apply(d).getUnsafe(), tr.doc)
+  return Array.zip(tr.steps, tr.docs).reduceRight(
+    (accumulated, [step, before]) => step.invert(before).apply(accumulated).getUnsafe(),
+    tr.doc
+  )
 }
 
 describe("mark steps", () => {

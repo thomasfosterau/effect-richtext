@@ -1,5 +1,5 @@
 // Ported from prosemirror-flat-list (MIT, ocavue).
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Order from "effect/Order"
 import type { Node } from "../Model.ts"
@@ -11,11 +11,12 @@ import { isHiddenWrapper, isListNode, patchCommand } from "./utils.ts"
 // call picks up the steps added since the previous one.
 function transactionRanges(tr: Transaction<any>): () => Array<number> {
   const ranges: Array<number> = []
-  let i = 0
+  let index = 0
   return () => {
-    for (; i < tr.mapping.maps.length; i++) {
-      const map = tr.mapping.maps[i]
-      for (let j = 0; j < ranges.length; j++) ranges[j] = map.map(ranges[j])
+    for (; index < tr.mapping.maps.length; index++) {
+      const map = tr.mapping.maps[index]
+      for (let innerIndex = 0; innerIndex < ranges.length; innerIndex++)
+        ranges[innerIndex] = map.map(ranges[innerIndex])
       map.forEach((_oldStart, _oldEnd, newStart, newEnd) => ranges.push(newStart, newEnd))
     }
     return ranges
@@ -47,7 +48,7 @@ function findBoundaries(
       }
     }
   }
-  return Arr.sort(joinable, Order.flip(Order.Number))
+  return Array.sort(joinable, Order.flip(Order.Number))
 }
 
 const isListJoinable: Prediction = (before, after) => isListNode(before) && isHiddenWrapper(after)

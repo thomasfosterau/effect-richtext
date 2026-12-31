@@ -4,7 +4,7 @@
  * typed against its own library, so a workload runs the same algorithm on
  * both and the results can be compared node for node.
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import type { NodeJSON } from "@thomasfosterau/effect-richtext/Model"
 
@@ -156,12 +156,12 @@ export interface Lib<T extends Types> {
  * @category constructors
  */
 export const random = (seed: number): (() => number) => {
-  let a = seed | 0
+  let combined = seed | 0
   return () => {
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    combined = (combined + 0x6d2b79f5) | 0
+    let product = Math.imul(combined ^ (combined >>> 15), 1 | combined)
+    product = (product + Math.imul(product ^ (product >>> 7), 61 | product)) ^ product
+    return ((product ^ (product >>> 14)) >>> 0) / 4294967296
   }
 }
 
@@ -171,9 +171,10 @@ export const random = (seed: number): (() => number) => {
  * @since 0.1.0
  * @category constructors
  */
-export const between = (r: () => number, from: number, to: number): number => from + Math.floor(r() * (to - from))
+export const between = (resolve: () => number, from: number, to: number): number =>
+  from + Math.floor(resolve() * (to - from))
 
-const WORDS = Arr.make(
+const WORDS = Array.make(
   "lorem",
   "ipsum",
   "dolor",
@@ -191,30 +192,33 @@ const WORDS = Arr.make(
   "labore"
 )
 
-const pick = <A>(r: () => number, items: Arr.NonEmptyReadonlyArray<A>): A =>
-  Option.getOrElse(Arr.get(items, between(r, 0, items.length)), () => Arr.headNonEmpty(items))
+const pick = <A>(resolve: () => number, items: Array.NonEmptyReadonlyArray<A>): A =>
+  Option.getOrElse(Array.get(items, between(resolve, 0, items.length)), () => Array.headNonEmpty(items))
 
-const inline = (r: () => number): Array<NodeJSON> =>
-  Arr.makeBy(between(r, 2, 8), () => {
-    const text = Arr.makeBy(between(r, 2, 10), () => pick(r, WORDS)).join(" ") + " "
-    const k = r()
-    if (k < 0.15) return { type: "text", text, marks: [{ type: "em" }] }
-    if (k < 0.3) return { type: "text", text, marks: [{ type: "strong" }] }
-    if (k < 0.35) return { type: "text", text, marks: [{ type: "link", attrs: { href: "https://x.y" } }] }
+const inline = (resolve: () => number): Array<NodeJSON> =>
+  Array.makeBy(between(resolve, 2, 8), () => {
+    const text = Array.makeBy(between(resolve, 2, 10), () => pick(resolve, WORDS)).join(" ") + " "
+    const position = resolve()
+    if (position < 0.15) return { type: "text", text, marks: [{ type: "em" }] }
+    if (position < 0.3) return { type: "text", text, marks: [{ type: "strong" }] }
+    if (position < 0.35) return { type: "text", text, marks: [{ type: "link", attrs: { href: "https://x.y" } }] }
     return { type: "text", text }
   })
 
-const block = (r: () => number): NodeJSON => {
-  const k = r()
-  if (k < 0.65) return { type: "paragraph", content: inline(r) }
-  if (k < 0.75) return { type: "heading", attrs: { level: between(r, 1, 4) }, content: inline(r) }
-  if (k < 0.88) {
+const block = (resolve: () => number): NodeJSON => {
+  const position = resolve()
+  if (position < 0.65) return { type: "paragraph", content: inline(resolve) }
+  if (position < 0.75) return { type: "heading", attrs: { level: between(resolve, 1, 4) }, content: inline(resolve) }
+  if (position < 0.88) {
     return {
       type: "bullet_list",
-      content: Arr.makeBy(3, () => ({ type: "list_item", content: [{ type: "paragraph", content: inline(r) }] }))
+      content: Array.makeBy(3, () => ({
+        type: "list_item",
+        content: [{ type: "paragraph", content: inline(resolve) }]
+      }))
     }
   }
-  return { type: "blockquote", content: Arr.makeBy(2, () => ({ type: "paragraph", content: inline(r) })) }
+  return { type: "blockquote", content: Array.makeBy(2, () => ({ type: "paragraph", content: inline(resolve) })) }
 }
 
 /**
@@ -225,17 +229,17 @@ const block = (r: () => number): NodeJSON => {
  * @category constructors
  */
 export const proseJSON = (blocks: number, seed = 42): NodeJSON => {
-  const r = random(seed)
-  return { type: "doc", content: Arr.makeBy(blocks, () => block(r)) }
+  const resolve = random(seed)
+  return { type: "doc", content: Array.makeBy(blocks, () => block(resolve)) }
 }
 
-const listItem = (depth: number, width: number, d: number): NodeJSON => ({
+const listItem = (depth: number, width: number, delta: number): NodeJSON => ({
   type: "list_item",
   content: [
-    { type: "paragraph", content: [{ type: "text", text: "item at depth " + d }] },
-    ...(d < depth
-      ? [{ type: "bullet_list", content: Arr.makeBy(width, () => listItem(depth, width, d + 1)) }]
-      : Arr.empty<NodeJSON>())
+    { type: "paragraph", content: [{ type: "text", text: "item at depth " + delta }] },
+    ...(delta < depth
+      ? [{ type: "bullet_list", content: Array.makeBy(width, () => listItem(depth, width, delta + 1)) }]
+      : Array.empty<NodeJSON>())
   ]
 })
 

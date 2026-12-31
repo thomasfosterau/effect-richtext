@@ -1,14 +1,14 @@
 import { assert, describe, it } from "@effect/vitest"
-import * as Arr from "effect/Array"
-import * as R from "effect/Record"
+import * as Array from "effect/Array"
+import * as Record from "effect/Record"
 import * as Result from "effect/Result"
 import { defaultMarkdownParser, makeSchema, MarkdownParser, schema } from "@thomasfosterau/effect-richtext/Markdown"
 import { DOMSerializer, linkUrlSchemes } from "@thomasfosterau/effect-richtext/Model"
 import { renderJSON } from "@thomasfosterau/effect-richtext/Native"
 
 const rolesOf = (json: ReturnType<typeof renderJSON>): Array<string> => [
-  ...R.keys(json.roles ?? {}),
-  ...(json.marks ?? []).flatMap((mark) => R.keys(mark.roles ?? {})),
+  ...Record.keys(json.roles ?? {}),
+  ...(json.marks ?? []).flatMap((mark) => Record.keys(mark.roles ?? {})),
   ...(json.content ?? []).flatMap(rolesOf)
 ]
 
@@ -24,7 +24,7 @@ describe("Markdown schema", () => {
       "# T\n\n> q\n\n---\n\n```ts\nx\n```\n\n1. a\n\n* b\n\n[l](https://e.x) *e* **s** `c` ![i](i.png)  \nz"
     )
     const roles = rolesOf(renderJSON(doc))
-    const missing = Arr.filter(
+    const missing = Array.filter(
       [
         "heading",
         "blockquote",
@@ -52,7 +52,7 @@ describe("Markdown schema", () => {
   })
 
   it("rejects heading levels outside 1 to 6", () => {
-    assert.deepStrictEqual(Arr.map([1, 6, 0, 7, -2], loads), [true, true, false, false, false])
+    assert.deepStrictEqual(Array.map([1, 6, 0, 7, -2], loads), [true, true, false, false, false])
   })
 
   it("takes its own URL policies", () => {

@@ -7,7 +7,7 @@
  *
  * @internal
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import { type AnySchema, JSONError, type Mark, type Node } from "../Model.ts"
 import type { Mappable } from "./map.ts"
@@ -56,27 +56,27 @@ export class MarkSetStep<Sc extends AnySchema = AnySchema> extends Step<Sc> {
   }
 
   invert(doc: Node<Sc>): Step<Sc> {
-    return new MarkSetStep(this.steps.map((s) => s.invert(doc)))
+    return new MarkSetStep(this.steps.map((step) => step.invert(doc)))
   }
 
   map(mapping: Mappable): Option.Option<Step<Sc>> {
-    const result = Arr.getSomes(this.steps.map((step) => step.map(mapping)))
+    const result = Array.getSomes(this.steps.map((step) => step.map(mapping)))
     return result.length ? Option.some(new MarkSetStep(result)) : Option.none()
   }
 
   toJSON(): StepJSON {
-    return { stepType: "markSet", steps: this.steps.map((s) => s.toJSON()) }
+    return { stepType: "markSet", steps: this.steps.map((step) => step.toJSON()) }
   }
 
   /** @internal */
   static override fromJSONUnsafe<Sc extends AnySchema>(schema: Sc, json: any): MarkSetStep<Sc> {
     if (
-      !Array.isArray(json.steps) ||
-      !json.steps.every((s: any) => s && (s.stepType === "addMark" || s.stepType === "removeMark"))
+      !globalThis.Array.isArray(json.steps) ||
+      !json.steps.every((step: any) => step && (step.stepType === "addMark" || step.stepType === "removeMark"))
     ) {
       throw new JSONError({ message: "Invalid JSON for MarkSetStep" })
     }
-    return new MarkSetStep(json.steps.map((s: any) => Step.fromJSONUnsafe(schema, s)))
+    return new MarkSetStep(json.steps.map((step: any) => Step.fromJSONUnsafe(schema, step)))
   }
 }
 

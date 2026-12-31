@@ -4,7 +4,7 @@ import * as Predicate from "effect/Predicate"
 import { assert, describe, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
-import * as R from "effect/Record"
+import * as Record from "effect/Record"
 import {
   Content,
   DocSchema,
@@ -89,7 +89,7 @@ function open(
     ist(
       result,
       new Slice(
-        Fragment.from(nodes.map((n) => (Predicate.isString(n) ? schema.textUnsafe(n) : n))),
+        Fragment.from(nodes.map((node) => (Predicate.isString(node) ? schema.textUnsafe(node) : node))),
         openStart,
         openEnd
       ),
@@ -241,9 +241,16 @@ describe("DOMParser", () => {
           }
         }
       })
-      const b = builders(commentSchema)
+      const buildersResult = builders(commentSchema)
       test(
-        b.doc(b.paragraph("one"), b.comment(b.paragraph("two"), b.paragraph(b.strong("three"))), b.paragraph("four")),
+        buildersResult.doc(
+          buildersResult.paragraph("one"),
+          buildersResult.comment(
+            buildersResult.paragraph("two"),
+            buildersResult.paragraph(buildersResult.strong("three"))
+          ),
+          buildersResult.paragraph("four")
+        ),
         '<p>one</p><div class="comment"><p>two</p><p><strong>three</strong></p></div><p>four</p>'
       )()
     })
@@ -271,15 +278,15 @@ describe("DOMParser", () => {
             }
           }
         })
-        const s = commentSchema
-        const text = yield* s.text("double comment", [
-          yield* s.marks.comment.create({ id: 1 }),
-          yield* s.marks.comment.create({ id: 2 })
+        const currentCommentSchema = commentSchema
+        const text = yield* currentCommentSchema.text("double comment", [
+          yield* currentCommentSchema.marks.comment.create({ id: 1 }),
+          yield* currentCommentSchema.marks.comment.create({ id: 2 })
         ])
-        const para = yield* s.nodes.paragraph.createAndFill(undefined, [text])
-        const d = yield* s.nodes.doc.createAndFill(undefined, [para])
+        const para = yield* currentCommentSchema.nodes.paragraph.createAndFill(undefined, [text])
+        const andFill = yield* currentCommentSchema.nodes.doc.createAndFill(undefined, [para])
         test(
-          d,
+          andFill,
           '<p><span class="comment" data-id="1"><span class="comment" data-id="2">double comment</span></span></p>'
         )()
       })
@@ -299,9 +306,9 @@ describe("DOMParser", () => {
           }
         }
       })
-      const b = builders(markSchema)
+      const buildersResult = builders(markSchema)
       test(
-        b.doc(b.paragraph(b.test("a", b.image({ src: "x" }), "b"))),
+        buildersResult.doc(buildersResult.paragraph(buildersResult.test("a", buildersResult.image({ src: "x" }), "b"))),
         '<p><test>a</test><test><img src="x"></test><test>b</test></p>'
       )()
     })
@@ -321,8 +328,8 @@ describe("DOMParser", () => {
         }
       })
 
-      const b = builders(xmlnsSchema)
-      const d = b.doc(b.svg())
+      const buildersResult = builders(xmlnsSchema)
+      const taggedNode = buildersResult.doc(buildersResult.svg())
       // The original compares against the `innerHTML` of
       // '<svg xmlns="http://www.w3.org/2000/svg"><use xmlns:ns1="http://www.w3.org/1999/xlink" ns1:href="#svg-id"/></svg>'
       // parsed in an XML document. happy-dom parses `innerHTML` as HTML
@@ -333,17 +340,19 @@ describe("DOMParser", () => {
       // below.
       const derivedDOM = xmlDocument.createElement("div")
       derivedDOM.appendChild(
-        DOMSerializer.fromSchema(xmlnsSchema).serializeFragment(d.content, { document: xmlDocument })
+        DOMSerializer.fromSchema(xmlnsSchema).serializeFragment(taggedNode.content, { document: xmlDocument })
       )
       ist(
         ['<svg><use href="#svg-id"></use></svg>', '<svg><use xlink:href="#svg-id"></use></svg>'].includes(
           derivedDOM.innerHTML
         )
       )
-      ist(DOMParser.fromSchema(xmlnsSchema).parseUnsafe(derivedDOM), d, eq)
+      ist(DOMParser.fromSchema(xmlnsSchema).parseUnsafe(derivedDOM), taggedNode, eq)
 
       const dom = xmlDocument.createElement("div")
-      dom.appendChild(DOMSerializer.fromSchema(xmlnsSchema).serializeFragment(d.content, { document: xmlDocument }))
+      dom.appendChild(
+        DOMSerializer.fromSchema(xmlnsSchema).serializeFragment(taggedNode.content, { document: xmlDocument })
+      )
       ist(present(dom.querySelector("svg")).namespaceURI, "http://www.w3.org/2000/svg")
       ist(present(dom.querySelector("use")).namespaceURI, "http://www.w3.org/2000/svg")
       ist(present(dom.querySelector("use")).attributes[0].namespaceURI, "http://www.w3.org/1999/xlink")
@@ -581,7 +590,7 @@ describe("DOMParser", () => {
           }
         }
       })
-      const s = markSchema
+      const currentMarkSchema = markSchema
       const dom = document.createElement("div")
       dom.innerHTML = "<p style='text-decoration: line-through;'>o<s style='text-decoration: line-through;'>o</s>o</p>"
       let result = DOMParser.fromSchema(markSchema).parseSliceUnsafe(dom)
@@ -589,13 +598,13 @@ describe("DOMParser", () => {
         result,
         new Slice(
           Fragment.from(
-            s.nodes.paragraph.createUnsafe(undefined, [
-              s.textUnsafe("o", [s.marks.s.createUnsafe({ "data-s": "style" })]),
-              s.textUnsafe("o", [
-                s.marks.s.createUnsafe({ "data-s": "style" }),
-                s.marks.s.createUnsafe({ "data-s": "tag" })
+            currentMarkSchema.nodes.paragraph.createUnsafe(undefined, [
+              currentMarkSchema.textUnsafe("o", [currentMarkSchema.marks.s.createUnsafe({ "data-s": "style" })]),
+              currentMarkSchema.textUnsafe("o", [
+                currentMarkSchema.marks.s.createUnsafe({ "data-s": "style" }),
+                currentMarkSchema.marks.s.createUnsafe({ "data-s": "tag" })
               ]),
-              s.textUnsafe("o", [s.marks.s.createUnsafe({ "data-s": "style" })])
+              currentMarkSchema.textUnsafe("o", [currentMarkSchema.marks.s.createUnsafe({ "data-s": "style" })])
             ])
           ),
           1,
@@ -611,13 +620,13 @@ describe("DOMParser", () => {
         result,
         new Slice(
           Fragment.from(
-            s.nodes.paragraph.createUnsafe(undefined, [
-              s.textUnsafe("o", [
-                s.marks.s.createUnsafe({ "data-s": "style" }),
-                s.marks.s.createUnsafe({ "data-s": "tag" })
+            currentMarkSchema.nodes.paragraph.createUnsafe(undefined, [
+              currentMarkSchema.textUnsafe("o", [
+                currentMarkSchema.marks.s.createUnsafe({ "data-s": "style" }),
+                currentMarkSchema.marks.s.createUnsafe({ "data-s": "tag" })
               ]),
-              s.textUnsafe("o", [s.marks.s.createUnsafe({ "data-s": "style" })]),
-              s.textUnsafe("o")
+              currentMarkSchema.textUnsafe("o", [currentMarkSchema.marks.s.createUnsafe({ "data-s": "style" })]),
+              currentMarkSchema.textUnsafe("o")
             ])
           ),
           1,
@@ -628,26 +637,26 @@ describe("DOMParser", () => {
     })
 
     it("can temporary shadow a mark with another configuration of the same type", () => {
-      const s = DocSchema.makeUnsafe({
+      const docSchema = DocSchema.makeUnsafe({
         nodes: nodeSpecs,
         marks: {
           color: {
             attrs: { color: {} },
-            toDOM: (m: Mark<any, any>): DOMOutputSpec => ["span", { style: `color: ${m.attrs.color}` }],
-            parseDOM: [{ style: "color", getAttrs: (v: string) => ({ color: v }) }]
+            toDOM: (mark: Mark<any, any>): DOMOutputSpec => ["span", { style: `color: ${mark.attrs.color}` }],
+            parseDOM: [{ style: "color", getAttrs: (value: string) => ({ color: value }) }]
           }
         }
       })
-      const d = DOMParser.fromSchema(s).parseUnsafe(
+      const node = DOMParser.fromSchema(docSchema).parseUnsafe(
         domFrom('<p><span style="color: red">abc<span style="color: blue">def</span>ghi</span></p>')
       )
       ist(
-        d,
-        s.nodeUnsafe("doc", undefined, [
-          s.nodeUnsafe("paragraph", undefined, [
-            s.textUnsafe("abc", [s.markUnsafe("color", { color: "red" })]),
-            s.textUnsafe("def", [s.markUnsafe("color", { color: "blue" })]),
-            s.textUnsafe("ghi", [s.markUnsafe("color", { color: "red" })])
+        node,
+        docSchema.nodeUnsafe("doc", undefined, [
+          docSchema.nodeUnsafe("paragraph", undefined, [
+            docSchema.textUnsafe("abc", [docSchema.markUnsafe("color", { color: "red" })]),
+            docSchema.textUnsafe("def", [docSchema.markUnsafe("color", { color: "blue" })]),
+            docSchema.textUnsafe("ghi", [docSchema.markUnsafe("color", { color: "red" })])
           ])
         ]),
         eq
@@ -824,17 +833,17 @@ describe("DOMParser", () => {
     )
 
     it("inserts line break replacements", () => {
-      const s = DocSchema.makeUnsafe({
+      const docSchema = DocSchema.makeUnsafe({
         nodes: { ...nodeSpecs, hard_break: { ...nodeSpecs.hard_break, linebreakReplacement: true } }
       })
       ist(
-        DOMParser.fromSchema(s)
+        DOMParser.fromSchema(docSchema)
           .parseUnsafe(domFrom("<p><span style='white-space: pre'>one\ntwo\n\nthree</span></p>"))
           .toString(),
         'doc(paragraph("one", hard_break, "two", hard_break, hard_break, "three"))'
       )
       ist(
-        DOMParser.fromSchema(s).parseUnsafe(domFrom("<p><span>one\ntwo\n\nthree</span></p>")).toString(),
+        DOMParser.fromSchema(docSchema).parseUnsafe(domFrom("<p><span>one\ntwo\n\nthree</span></p>")).toString(),
         'doc(paragraph("one two three"))'
       )
     })
@@ -853,7 +862,7 @@ describe("DOMParser", () => {
       })
       ist(
         DOMParser.schemaRules(schema)
-          .map((r) => r.tag)
+          .map((schemaRule) => schemaRule.tag)
           .join(" "),
         "i em foo bar"
       )
@@ -878,7 +887,7 @@ describe("DOMParser", () => {
       })
       ist(
         DOMParser.schemaRules(schema)
-          .map((r) => r.tag)
+          .map((schemaRule) => schemaRule.tag)
           .join(" "),
         "em bar foo i"
       )
@@ -886,15 +895,15 @@ describe("DOMParser", () => {
 
     it("includes nodes when namespace is correct", () => {
       const doc = xmlDocument.createElement("doc")
-      const h = xmlDocument.createElementNS("urn:ns", "h")
-      doc.appendChild(h)
+      const elementNS = xmlDocument.createElementNS("urn:ns", "h")
+      doc.appendChild(elementNS)
       ist(nsParse(doc, "urn:ns").childCount, 1)
     })
 
     it("excludes nodes when namespace is wrong", () => {
       const doc = xmlDocument.createElement("doc")
-      const h = xmlDocument.createElementNS("urn:nt", "h")
-      doc.appendChild(h)
+      const elementNS = xmlDocument.createElementNS("urn:nt", "h")
+      doc.appendChild(elementNS)
       ist(nsParse(doc, "urn:ns").childCount, 0)
     })
 
@@ -902,29 +911,29 @@ describe("DOMParser", () => {
       const doc = xmlDocument.createElement("doc")
       // in HTML documents, createElement gives namespace
       // 'http://www.w3.org/1999/xhtml' so use createElementNS
-      const h = xmlDocument.createElementNS(null, "h")
-      doc.appendChild(h)
+      const elementNS = xmlDocument.createElementNS(null, "h")
+      doc.appendChild(elementNS)
       ist(nsParse(doc, "urn:ns").childCount, 0)
     })
 
     it("excludes nodes when namespace is wrong and xhtml", () => {
       const doc = xmlDocument.createElement("doc")
-      const h = xmlDocument.createElementNS("urn:nt", "h")
-      doc.appendChild(h)
+      const elementNS = xmlDocument.createElementNS("urn:nt", "h")
+      doc.appendChild(elementNS)
       ist(nsParse(doc, "http://www.w3.org/1999/xhtml").childCount, 0)
     })
 
     it("excludes nodes when namespace is wrong and empty", () => {
       const doc = xmlDocument.createElement("doc")
-      const h = xmlDocument.createElementNS("urn:nt", "h")
-      doc.appendChild(h)
+      const elementNS = xmlDocument.createElementNS("urn:nt", "h")
+      doc.appendChild(elementNS)
       ist(nsParse(doc, "").childCount, 0)
     })
 
     it("includes nodes when namespace is correct and empty", () => {
       const doc = xmlDocument.createElement("doc")
-      const h = xmlDocument.createElementNS(null, "h")
-      doc.appendChild(h)
+      const elementNS = xmlDocument.createElementNS(null, "h")
+      doc.appendChild(elementNS)
       ist(nsParse(doc).childCount, 1)
     })
   })
@@ -950,7 +959,7 @@ describe("DOMParser", () => {
 
     it.effect("parse fails with a tagged error for rules creating nodes without required attrs", () =>
       Effect.gen(function* () {
-        const s = DocSchema.makeUnsafe({
+        const docSchema = DocSchema.makeUnsafe({
           nodes: {
             doc: { content: Content.zeroOrMore("block") },
             text: {},
@@ -959,7 +968,7 @@ describe("DOMParser", () => {
         })
         const dom = document.createElement("div")
         dom.innerHTML = "<widget></widget>"
-        const err = yield* Effect.flip(DOMParser.fromSchema(s).parse(dom))
+        const err = yield* Effect.flip(DOMParser.fromSchema(docSchema).parse(dom))
         assert.strictEqual(err._tag, "AttributeError")
       })
     )
@@ -979,7 +988,7 @@ describe("DOMParser", () => {
       img.setAttribute("src", "x.png")
       const rule = getSome(parser.matchTag(img))
       assert.strictEqual(rule.attrs?.src, "x.png")
-      assert.isTrue(parser.tags.every((r) => r.attrs === undefined || r.tag !== "img[src]"))
+      assert.isTrue(parser.tags.every((tag) => tag.attrs === undefined || tag.tag !== "img[src]"))
     })
 
     it("caches the parser on the schema", () => {
@@ -1087,7 +1096,7 @@ describe("DOMSerializer", () => {
 
     it("caches the serializer on the schema", () => {
       assert.strictEqual(DOMSerializer.fromSchema(schema), serializer)
-      assert.deepStrictEqual(R.keys(DOMSerializer.marksFromSchema(schema)), ["link", "em", "strong", "code"])
+      assert.deepStrictEqual(Record.keys(DOMSerializer.marksFromSchema(schema)), ["link", "em", "strong", "code"])
       assert.isFunction(DOMSerializer.nodesFromSchema(schema).text)
     })
   })

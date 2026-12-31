@@ -29,7 +29,7 @@ const drag = (view: EditorView<any, any, any>, type: string, pos: number, relate
 
 describe("dropCursor", () => {
   afterEach(() => {
-    cursors().forEach((c) => c.remove())
+    cursors().forEach((cursor) => cursor.remove())
   })
 
   it("draws an inline cursor on dragover", () => {
@@ -94,11 +94,11 @@ describe("dropCursor", () => {
       nodes: { ...nodes, paragraph: { ...nodes.paragraph, disableDropCursor: true } },
       marks
     })
-    const d = schema.nodeUnsafe("doc", undefined, [
+    const node = schema.nodeUnsafe("doc", undefined, [
       schema.nodeUnsafe("paragraph", undefined, [schema.textUnsafe("hello")])
     ])
     const view = EditorView.makeUnsafe(workspace(), {
-      state: EditorState.createUnsafe({ doc: d, plugins: [dropCursor({ class: "test-dropcursor" })] })
+      state: EditorState.createUnsafe({ doc: node, plugins: [dropCursor({ class: "test-dropcursor" })] })
     })
     try {
       drag(view, "dragover", 2)

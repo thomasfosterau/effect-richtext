@@ -1,7 +1,7 @@
 // defineTable with `/Extensions`' editors.
 import { describe, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
-import * as R from "effect/Record"
+import * as Record from "effect/Record"
 import { createEditorUnsafe, defineBasicExtension, union } from "@thomasfosterau/effect-richtext/Extensions"
 import { CellSelection, defineTable } from "@thomasfosterau/effect-richtext/Tables"
 import type { Node } from "@thomasfosterau/effect-richtext/Model"
@@ -23,7 +23,7 @@ describe("defineTable", () => {
   it("adds the table nodes to the schema", () => {
     const editor = make()
     ist(
-      R.keys(editor.schema.nodes)
+      Record.keys(editor.schema.nodes)
         .filter((name) => name.startsWith("table"))
         .join(),
       "table,table_row,table_cell,table_header"

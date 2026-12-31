@@ -1,5 +1,5 @@
 // Ported from prosemirror-view/test/view.ts (MIT, Marijn Haverbeke and others)
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import { assert } from "@effect/vitest"
 import type { Node as PMNode } from "@thomasfosterau/effect-richtext/Model"
@@ -32,9 +32,9 @@ export const workspace = (): HTMLElement => {
 
 export function selFor(doc: PMNode<any>): Selection<any> {
   const tag = tagsOf(doc),
-    a = tag.a
-  if (a != null) {
-    const $a = doc.resolveUnsafe(a)
+    tagA = tag.a
+  if (tagA != null) {
+    const $a = doc.resolveUnsafe(tagA)
     if ($a.parent.inlineContent) return new TextSelection($a, tag.b != null ? doc.resolveUnsafe(tag.b) : undefined)
     else return new NodeSelection($a)
   }
@@ -74,7 +74,7 @@ export function findTextNode(node: Node, text: string): Option.Option<Text> {
   if (node.nodeType == 3) {
     return node.nodeValue == text ? Option.some(instanceOf(Text, node)) : Option.none()
   } else if (node.nodeType == 1) {
-    return Arr.findFirst(Array.from(node.childNodes), (ch) => findTextNode(ch, text))
+    return Array.findFirst(globalThis.Array.from(node.childNodes), (ch) => findTextNode(ch, text))
   }
   return Option.none()
 }

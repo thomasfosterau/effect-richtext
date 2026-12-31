@@ -64,12 +64,12 @@ describe("sync", () => {
   it.effect("converges when three editors change the document at once", () =>
     Effect.gen(function* () {
       const { offline, peers } = yield* makeEditors(3, { doc: doc(p("one"), p("two"), p("three")) })
-      const [a, b, c] = peers
+      const [firstPeer, secondPeer, thirdPeer] = peers
       offline(() => {
-        a.type("A", 4)
-        a.view.dispatchUnsafe(a.view.state.tr.splitUnsafe(3))
-        b.view.dispatchUnsafe(b.view.state.tr.addMark(6, 9, schema.marks.strong.createUnsafe()))
-        c.view.dispatchUnsafe(c.view.state.tr.deleteUnsafe(10, 17).insertTextUnsafe("C", 9))
+        firstPeer.type("A", 4)
+        firstPeer.view.dispatchUnsafe(firstPeer.view.state.tr.splitUnsafe(3))
+        secondPeer.view.dispatchUnsafe(secondPeer.view.state.tr.addMark(6, 9, schema.marks.strong.createUnsafe()))
+        thirdPeer.view.dispatchUnsafe(thirdPeer.view.state.tr.deleteUnsafe(10, 17).insertTextUnsafe("C", 9))
       })
       yield* expectAll(peers, doc(p("on"), p("eA"), p(strong("two"), "C")))
     })

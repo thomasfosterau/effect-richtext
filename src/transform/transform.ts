@@ -4,7 +4,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import type * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import { attempt } from "../internal/attempt.ts"
@@ -153,7 +153,7 @@ export class Transform<Sc extends AnySchema = AnySchema> {
 
   /** True when the document has been changed (when there are any steps). */
   get docChanged(): boolean {
-    return Arr.isReadonlyArrayNonEmpty(this.steps)
+    return Array.isReadonlyArrayNonEmpty(this.steps)
   }
 
   /**
@@ -165,8 +165,8 @@ export class Transform<Sc extends AnySchema = AnySchema> {
   changedRange(): Option.Option<{ readonly from: number; readonly to: number }> {
     let from = 1e9,
       to = -1e9
-    this.mapping.maps.forEach((map, i) => {
-      if (i) {
+    this.mapping.maps.forEach((map, index) => {
+      if (index) {
         from = map.map(from, 1)
         to = map.map(to, -1)
       }
@@ -187,10 +187,10 @@ export class Transform<Sc extends AnySchema = AnySchema> {
   }
 
   /** @internal */
-  protected effect<E>(f: () => void): Effect.Effect<this, E> {
+  protected effect<E>(transform: () => void): Effect.Effect<this, E> {
     return attempt(
       () => {
-        f()
+        transform()
         return this
       },
       // SAFETY: callers name the errors `f` throws as `E`.
@@ -455,8 +455,8 @@ export class Transform<Sc extends AnySchema = AnySchema> {
     if (mark instanceof Mark) {
       if (mark.isInSet(node.marks)) this.stepUnsafe(new RemoveNodeMarkStep(pos, mark))
     } else {
-      Arr.reverse(node.marks.filter((m) => m.type === mark)).forEach((m) => {
-        this.stepUnsafe(new RemoveNodeMarkStep(pos, m))
+      Array.reverse(node.marks.filter((match) => match.type === mark)).forEach((match) => {
+        this.stepUnsafe(new RemoveNodeMarkStep(pos, match))
       })
     }
     return this

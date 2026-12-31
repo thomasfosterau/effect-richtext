@@ -119,8 +119,8 @@ describe("Node", () => {
   describe("replace (Effect)", () => {
     it.effect("succeeds for valid replacements", () =>
       Effect.gen(function* () {
-        const d = doc(p("on<a>e"), p("t<b>wo"))
-        const result = yield* d.replace(tagsOf(d).a, tagsOf(d).b, Slice.empty)
+        const taggedNode = doc(p("on<a>e"), p("t<b>wo"))
+        const result = yield* taggedNode.replace(tagsOf(taggedNode).a, tagsOf(taggedNode).b, Slice.empty)
         ist(result, doc(p("onwo")), eq)
       })
     )
@@ -151,8 +151,8 @@ describe("Node", () => {
 
     it.effect("fails with PositionError for out-of-range positions", () =>
       Effect.gen(function* () {
-        const d = doc(p("abc"))
-        const err = yield* Effect.flip(d.replace(0, 100, Slice.empty))
+        const taggedNode = doc(p("abc"))
+        const err = yield* Effect.flip(taggedNode.replace(0, 100, Slice.empty))
         assert.strictEqual(err._tag, "PositionError")
       })
     )

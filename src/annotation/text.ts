@@ -1,6 +1,6 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
-import * as Str from "effect/String"
+import * as String from "effect/String"
 import type { Node } from "../Model.ts"
 import { Role } from "../Model.ts"
 
@@ -63,7 +63,7 @@ export const textModel = (node: Node<any, any>, base: number): TextModel => {
     parent.forEach((child, offset) => {
       const pos = start + offset
       if (child.isTextNode()) {
-        if (Str.isEmpty(child.text)) return
+        if (String.isEmpty(child.text)) return
         flush()
         segments.push({ pos, start: length, end: length + child.text.length })
         push(child.text)
@@ -92,14 +92,14 @@ const segmentLength = (segment: Segment): number => segment.end - segment.start
 export const indexOfPos = (model: TextModel, pos: number, side: "start" | "end"): number =>
   side === "start"
     ? Option.match(
-        Arr.findFirst(model.segments, (segment) => pos < segment.pos + segmentLength(segment)),
+        Array.findFirst(model.segments, (segment) => pos < segment.pos + segmentLength(segment)),
         {
           onNone: () => model.text.length,
           onSome: (segment) => segment.start + Math.max(0, pos - segment.pos)
         }
       )
     : Option.match(
-        Arr.findLast(model.segments, (segment) => pos > segment.pos),
+        Array.findLast(model.segments, (segment) => pos > segment.pos),
         {
           onNone: () => 0,
           onSome: (segment) => segment.start + Math.min(segmentLength(segment), pos - segment.pos)
@@ -117,15 +117,15 @@ export const posOfIndex = (model: TextModel, index: number, side: "start" | "end
   side === "start"
     ? Option.orElse(
         Option.map(
-          Arr.findFirst(model.segments, (segment) => index < segment.end),
+          Array.findFirst(model.segments, (segment) => index < segment.end),
           (segment) => segment.pos + Math.max(0, index - segment.start)
         ),
-        () => Option.map(Arr.last(model.segments), (last) => last.pos + segmentLength(last))
+        () => Option.map(Array.last(model.segments), (last) => last.pos + segmentLength(last))
       )
     : Option.orElse(
         Option.map(
-          Arr.findLast(model.segments, (segment) => index > segment.start),
+          Array.findLast(model.segments, (segment) => index > segment.start),
           (segment) => segment.pos + Math.min(segmentLength(segment), index - segment.start)
         ),
-        () => Option.map(Arr.head(model.segments), (first) => first.pos)
+        () => Option.map(Array.head(model.segments), (first) => first.pos)
       )

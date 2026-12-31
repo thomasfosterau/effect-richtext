@@ -3,11 +3,11 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import type * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import type * as Types from "effect/Types"
 import { attempt } from "../internal/attempt.ts"
 import type { ContentMatch } from "./content.ts"
@@ -328,10 +328,10 @@ export class DOMParser<Sc extends AnySchema = AnySchema> {
     this.matchedStyles = matchedStyles
 
     // Only normalize list elements when lists in the schema can't directly contain themselves
-    this.normalizeLists = !tags.some((r) => {
-      if (!/^(ul|ol)\b/.test(r.tag) || !r.node) return false
+    this.normalizeLists = !tags.some((tag) => {
+      if (!/^(ul|ol)\b/.test(tag.tag) || !tag.node) return false
       // A rule may name a node type the schema doesn't have.
-      return Option.exists(Rec.get<string, NodeType>(schema.nodes, r.node), (node) =>
+      return Option.exists(Record.get<string, NodeType>(schema.nodes, tag.node), (node) =>
         Option.isSome(node.contentMatch.matchType(node))
       )
     })
@@ -385,7 +385,7 @@ export class DOMParser<Sc extends AnySchema = AnySchema> {
   /** @internal */
   matchTagIn(dom: globalThis.Node, context: RuleContext, after?: TagParseRule): Option.Option<TagParseRule> {
     const start = after ? this.tags.indexOf(originOf(after)) + 1 : 0
-    return Arr.findFirst(this.tags.slice(start), (rule): Option.Option<TagParseRule> => {
+    return Array.findFirst(this.tags.slice(start), (rule): Option.Option<TagParseRule> => {
       if (
         !matches(dom, rule.tag) ||
         (rule.namespace !== undefined && dom.namespaceURI != Option.getOrNull(rule.namespace)) ||
@@ -418,7 +418,7 @@ export class DOMParser<Sc extends AnySchema = AnySchema> {
     after?: StyleParseRule
   ): Option.Option<StyleParseRule> {
     const start = after ? this.styles.indexOf(originOf(after)) + 1 : 0
-    return Arr.findFirst(this.styles.slice(start), (rule): Option.Option<StyleParseRule> => {
+    return Array.findFirst(this.styles.slice(start), (rule): Option.Option<StyleParseRule> => {
       const style = rule.style
       if (
         style.indexOf(prop) != 0 ||
@@ -444,8 +444,8 @@ export class DOMParser<Sc extends AnySchema = AnySchema> {
     const result: Array<ParseRule> = []
     function insert(rule: ParseRule) {
       const priority = rule.priority == null ? 50 : rule.priority
-      const i = result.findIndex((next) => (next.priority == null ? 50 : next.priority) < priority)
-      result.splice(i < 0 ? result.length : i, 0, rule)
+      const index = result.findIndex((next) => (next.priority == null ? 50 : next.priority) < priority)
+      result.splice(index < 0 ? result.length : index, 0, rule)
     }
 
     // Insert copies of a spec's rules, letting `complete` fill in their target.
@@ -453,19 +453,19 @@ export class DOMParser<Sc extends AnySchema = AnySchema> {
       rules: ReadonlyArray<Rule> = [],
       complete: (rule: Types.Mutable<Rule>) => void
     ) {
-      rules.forEach((r) => {
-        const rule: Rule = { ...r }
+      rules.forEach((value) => {
+        const rule: Rule = { ...value }
         complete(rule)
         insert(rule)
       })
     }
 
-    Rec.toEntries<string, MarkType>(schema.marks).forEach(([name, type]) =>
+    Record.toEntries<string, MarkType>(schema.marks).forEach(([name, type]) =>
       insertAll<ParseRule>(type.spec.parseDOM, (rule) => {
         if (!(rule.mark || rule.ignore || ("clearMark" in rule && rule.clearMark))) rule.mark = name
       })
     )
-    Rec.toEntries<string, NodeType>(schema.nodes).forEach(([name, type]) =>
+    Record.toEntries<string, NodeType>(schema.nodes).forEach(([name, type]) =>
       insertAll<TagParseRule>(type.spec.parseDOM, (rule) => {
         if (!(rule.node || rule.ignore || rule.mark)) rule.node = name
       })
@@ -549,7 +549,7 @@ function wsOptionsFor(type: Option.Option<NodeType>, base: number, preserveWhite
   if (preserveWhitespace !== undefined) {
     return (preserveWhitespace ? OPT_PRESERVE_WS : 0) | (preserveWhitespace === "full" ? OPT_PRESERVE_WS_FULL : 0)
   }
-  return Option.exists(type, (t) => t.whitespace == "pre")
+  return Option.exists(type, (nodeType) => nodeType.whitespace == "pre")
     ? OPT_PRESERVE_WS | OPT_PRESERVE_WS_FULL
     : base & ~OPT_OPEN_LEFT
 }
@@ -583,7 +583,7 @@ class NodeContext {
       ? match
       : options & OPT_OPEN_LEFT
         ? Option.none()
-        : Option.map(type, (t) => t.contentMatch)
+        : Option.map(type, (nodeType) => nodeType.contentMatch)
   }
 
   findWrapping(node: Node): Option.Option<ReadonlyArray<NodeType>> {
@@ -722,8 +722,8 @@ class ParseContext implements RuleContext {
         Option.isSome(this.top.findWrapping(linebreak.value.createUnsafe()))
       ) {
         const lines = value.split(/\r?\n|\r/)
-        lines.forEach((line, i) => {
-          if (i) this.insertNode(linebreak.value.createUnsafe(), marks, true)
+        lines.forEach((line, index) => {
+          if (index) this.insertNode(linebreak.value.createUnsafe(), marks, true)
           if (line) this.insertNode(schema.textUnsafe(line), marks, !/\S/.test(line))
         })
         value = ""
@@ -840,7 +840,7 @@ class ParseContext implements RuleContext {
     if (rule.ignore) return Option.none()
     const clearMark = rule.clearMark
     const next = clearMark
-      ? marks.filter((m) => !clearMark(m))
+      ? marks.filter((mark) => !clearMark(mark))
       : marks.concat(markTypeFor(this.parser.schema, rule.mark).createUnsafe(rule.attrs))
     return rule.consuming === false ? this.applyStyle(name, value, next, rule) : Option.some(next)
   }
@@ -891,9 +891,9 @@ class ParseContext implements RuleContext {
   // synchronize after every block element.
   addAll(parent: globalThis.Node, marks: ReadonlyArray<Mark>, startIndex?: number, endIndex?: number) {
     const start = startIndex || 0
-    const children = Array.from(parent.childNodes).slice(start, endIndex)
-    children.forEach((dom, i) => {
-      this.findAtPoint(parent, start + i)
+    const children = globalThis.Array.from(parent.childNodes).slice(start, endIndex)
+    children.forEach((dom, index) => {
+      this.findAtPoint(parent, start + index)
       this.addDOM(dom, marks)
     })
     this.findAtPoint(parent, start + children.length)
@@ -908,7 +908,7 @@ class ParseContext implements RuleContext {
     let penalty = 0
     // Walk out from the innermost open node, stopping at a direct fit, or
     // at a solid node when cautious.
-    Arr.findLastIndex(this.nodes, (cx, depth) => {
+    Array.findLastIndex(this.nodes, (cx, depth) => {
       if (depth > this.open) return false
       const found = cx.findWrapping(node)
       if (Option.isSome(found) && (Option.isNone(best) || best.value.route.length > found.value.length + penalty)) {
@@ -941,7 +941,10 @@ class ParseContext implements RuleContext {
       if (Option.isSome(top.match)) top.match = top.match.value.matchType(node.type)
       const nodeMarks = innerMarks.value
         .concat(node.marks)
-        .reduce<ReadonlyArray<Mark>>((set, m) => (top.allowsMark(m.type, node.type) ? m.addToSet(set) : set), Mark.none)
+        .reduce<ReadonlyArray<Mark>>(
+          (set, mark) => (top.allowsMark(mark.type, node.type) ? mark.addToSet(set) : set),
+          Mark.none
+        )
       top.content.push(node.mark(nodeMarks))
       return true
     }
@@ -973,11 +976,11 @@ class ParseContext implements RuleContext {
     const top = this.top
     if (Option.isSome(top.match)) top.match = top.match.value.matchType(type)
     let options = wsOptionsFor(Option.some(type), top.options, preserveWS)
-    if (top.options & OPT_OPEN_LEFT && Arr.isReadonlyArrayEmpty(top.content)) options |= OPT_OPEN_LEFT
+    if (top.options & OPT_OPEN_LEFT && Array.isReadonlyArrayEmpty(top.content)) options |= OPT_OPEN_LEFT
     let applyMarks: ReadonlyArray<Mark> = Mark.none
-    marks = marks.filter((m) => {
-      if (top.allowsMark(m.type, type)) {
-        applyMarks = m.addToSet(applyMarks)
+    marks = marks.filter((mark) => {
+      if (top.allowsMark(mark.type, type)) {
+        applyMarks = mark.addToSet(applyMarks)
         return false
       }
       return true
@@ -1009,8 +1012,8 @@ class ParseContext implements RuleContext {
   }
 
   sync(to: NodeContext): boolean {
-    const found = Arr.findLastIndex(this.nodes, (cx, i) => {
-      if (i > this.open) return false
+    const found = Array.findLastIndex(this.nodes, (cx, index) => {
+      if (index > this.open) return false
       if (cx == to) return true
       if (this.localPreserveWS) cx.options |= OPT_PRESERVE_WS
       return false
@@ -1025,7 +1028,7 @@ class ParseContext implements RuleContext {
     // The open nodes' content, plus one for each open node's start token.
     return this.nodes
       .slice(0, this.open + 1)
-      .reduce((pos, cx, i) => cx.content.reduce((size, node) => size + node.nodeSize, pos + (i ? 1 : 0)), 0)
+      .reduce((pos, cx, index) => cx.content.reduce((size, node) => size + node.nodeSize, pos + (index ? 1 : 0)), 0)
   }
 
   findAtPoint(parent: globalThis.Node, offset: number) {
@@ -1058,17 +1061,18 @@ class ParseContext implements RuleContext {
 
   // Determines whether the given context string matches this context.
   matchesContext(context: string): boolean {
-    if (context.indexOf("|") > -1) return context.split(/\s*\|\s*/).some((c) => this.matchesContext(c))
+    if (context.indexOf("|") > -1) return context.split(/\s*\|\s*/).some((part) => this.matchesContext(part))
 
     const parts = context.split("/")
     const option = this.options.context
     const useRoot = !this.isOpen && (!option || Option.contains(this.nodes[0].type, option.parent.type))
     const minDepth = -(option ? option.depth + 1 : 0) + (useRoot ? 0 : 1)
     // Whether parts `0..i` match the context at `depth` and above it.
-    const match = (i: number, depth: number): boolean => {
-      if (i < 0) return true
-      const part = parts[i]
-      if (part == "") return i == parts.length - 1 || i == 0 ? match(i - 1, depth) : matchAtOrAbove(i - 1, depth)
+    const match = (index: number, depth: number): boolean => {
+      if (index < 0) return true
+      const part = parts[index]
+      if (part == "")
+        return index == parts.length - 1 || index == 0 ? match(index - 1, depth) : matchAtOrAbove(index - 1, depth)
       const next: Option.Option<NodeType> =
         depth > 0 || (depth == 0 && useRoot)
           ? this.nodes[depth].type
@@ -1076,23 +1080,26 @@ class ParseContext implements RuleContext {
             ? Option.some(option.node(depth - minDepth).type)
             : Option.none()
       if (!Option.exists(next, (type) => type.name == part || type.isInGroup(part))) return false
-      return match(i - 1, depth - 1)
+      return match(index - 1, depth - 1)
     }
     // A `//` skips any number of levels.
-    const matchAtOrAbove = (i: number, depth: number): boolean =>
-      depth >= minDepth && (match(i, depth) || matchAtOrAbove(i, depth - 1))
+    const matchAtOrAbove = (index: number, depth: number): boolean =>
+      depth >= minDepth && (match(index, depth) || matchAtOrAbove(index, depth - 1))
     return match(parts.length - 1, this.open)
   }
 
   textblockFromContext(): Option.Option<NodeType> {
     const $context = this.options.context
     const inContext = $context
-      ? Arr.findFirst(Arr.reverse(Arr.range(0, $context.depth)), (d) =>
-          Option.filter($context.node(d).contentMatchAtUnsafe($context.indexAfter(d)).defaultType, isDefaultTextblock)
+      ? Array.findFirst(Array.reverse(Array.range(0, $context.depth)), (delta) =>
+          Option.filter(
+            $context.node(delta).contentMatchAtUnsafe($context.indexAfter(delta)).defaultType,
+            isDefaultTextblock
+          )
         )
       : Option.none()
-    const all: ReadonlyArray<NodeType> = Rec.values(this.parser.schema.nodes)
-    return Option.orElse(inContext, () => Arr.findFirst(all, isDefaultTextblock))
+    const all: ReadonlyArray<NodeType> = Record.values(this.parser.schema.nodes)
+    return Option.orElse(inContext, () => Array.findFirst(all, isDefaultTextblock))
   }
 }
 
@@ -1100,7 +1107,7 @@ class ParseContext implements RuleContext {
 const isDefaultTextblock = (type: NodeType): boolean => type.isTextblock && Option.isSome(type.defaultAttrs)
 
 function markTypeFor(schema: AnySchema, name?: string): MarkType {
-  const type = name === undefined ? Option.none() : Rec.get<string, MarkType>(schema.marks, name)
+  const type = name === undefined ? Option.none() : Record.get<string, MarkType>(schema.marks, name)
   if (Option.isNone(type)) {
     throw new SchemaDefinitionError({ message: `Parse rule refers to unknown mark type ${String(name)}` })
   }
@@ -1112,7 +1119,7 @@ function markTypeFor(schema: AnySchema, name?: string): MarkType {
 // actually part of the list item above it.
 function normalizeList(dom: globalThis.Node) {
   let prevItem = Option.none<ChildNode>()
-  Array.from(dom.childNodes).forEach((child) => {
+  globalThis.Array.from(dom.childNodes).forEach((child) => {
     if (child.nodeType != 1) return
     const name = child.nodeName.toLowerCase()
     if (hasOwn(listTags, name) && Option.isSome(prevItem)) {
@@ -1134,7 +1141,7 @@ function matches(dom: globalThis.Node, selector: string): dom is HTMLElement {
 // Checks whether it would be reasonable to apply a given mark type to
 // a given node, by looking at the way the mark occurs in the schema.
 function markMayApply(markType: MarkType, nodeType: NodeType): boolean {
-  const nodes: ReadonlyArray<NodeType> = Rec.values(nodeType.schema.nodes)
+  const nodes: ReadonlyArray<NodeType> = Record.values(nodeType.schema.nodes)
   return nodes.some((parent) => {
     if (!parent.allowsMarkType(markType)) return false
     const seen: Array<ContentMatch> = []

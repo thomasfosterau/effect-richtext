@@ -15,7 +15,7 @@
  */
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as M from "../Model.ts"
 import {
   adopt,
@@ -75,7 +75,7 @@ export const fragmentInput = (content: unknown): any => {
 const marksInput = (marks: ReadonlyArray<Mark> | null | undefined): any =>
   marks == null ? undefined : unwrapArray(marks)
 
-const nullable = <A>(o: Option.Option<A>): any => wrap(Option.getOrNull(o))
+const nullable = <A>(option: Option.Option<A>): any => wrap(Option.getOrNull(option))
 
 // -----------------------------------------------------------------------------
 // Node
@@ -147,24 +147,24 @@ export class Node {
     return wrap(this[CORE].content.content[index] ?? null)
   }
 
-  /** Call `f` for every child node. */
-  forEach(f: (node: Node, offset: number, index: number) => void): void {
-    this[CORE].forEach((node, offset, index) => f(wrap(node), offset, index))
+  /** Call `transform` for every child node. */
+  forEach(transform: (node: Node, offset: number, index: number) => void): void {
+    this[CORE].forEach((node, offset, index) => transform(wrap(node), offset, index))
   }
 
   /** Invoke a callback for all descendant nodes recursively overlapping the given two positions. */
   nodesBetween(
     from: number,
     to: number,
-    f: (node: Node, pos: number, parent: Node | null, index: number) => boolean | void,
+    transform: (node: Node, pos: number, parent: Node | null, index: number) => boolean | void,
     startPos = 0
   ): void {
-    this[CORE].nodesBetween(from, to, visitor(f), startPos)
+    this[CORE].nodesBetween(from, to, visitor(transform), startPos)
   }
 
   /** Call the given callback for every descendant node. */
-  descendants(f: (node: Node, pos: number, parent: Node | null, index: number) => boolean | void): void {
-    this[CORE].descendants(visitor(f))
+  descendants(transform: (node: Node, pos: number, parent: Node | null, index: number) => boolean | void): void {
+    this[CORE].descendants(visitor(transform))
   }
 
   /** Concatenates all the text nodes found in this fragment and its children. */
@@ -360,9 +360,9 @@ export class TextNode extends Node {
 }
 
 const visitor =
-  (f: (node: Node, pos: number, parent: Node | null, index: number) => boolean | void) =>
+  (transform: (node: Node, pos: number, parent: Node | null, index: number) => boolean | void) =>
   (node: M.Node, pos: number, parent: Option.Option<M.Node>, index: number) =>
-    f(wrap(node), pos, nullable(parent), index)
+    transform(wrap(node), pos, nullable(parent), index)
 
 const leafTextInput = (leafText: null | undefined | string | ((leafNode: Node) => string)) =>
   Predicate.isFunction(leafText) ? (node: M.Node) => leafText(wrap(node)) : (leafText ?? undefined)
@@ -403,16 +403,16 @@ export class Fragment {
   nodesBetween(
     from: number,
     to: number,
-    f: (node: Node, start: number, parent: Node | null, index: number) => boolean | void,
+    transform: (node: Node, start: number, parent: Node | null, index: number) => boolean | void,
     nodeStart = 0,
     parent?: Node
   ): void {
-    this[CORE].nodesBetween(from, to, visitor(f), nodeStart, parent && parent[CORE])
+    this[CORE].nodesBetween(from, to, visitor(transform), nodeStart, parent && parent[CORE])
   }
 
   /** Call the given callback for every descendant node. */
-  descendants(f: (node: Node, pos: number, parent: Node | null, index: number) => boolean | void): void {
-    this[CORE].descendants(visitor(f))
+  descendants(transform: (node: Node, pos: number, parent: Node | null, index: number) => boolean | void): void {
+    this[CORE].descendants(visitor(transform))
   }
 
   /** Extract the text between `from` and `to`. */
@@ -485,9 +485,9 @@ export class Fragment {
     return wrap(this[CORE].content[index] ?? null)
   }
 
-  /** Call `f` for every child node in this fragment. */
-  forEach(f: (node: Node, offset: number, index: number) => void): void {
-    this[CORE].forEach((node, offset, index) => f(wrap(node), offset, index))
+  /** Call `transform` for every child node in this fragment. */
+  forEach(transform: (node: Node, offset: number, index: number) => void): void {
+    this[CORE].forEach((node, offset, index) => transform(wrap(node), offset, index))
   }
 
   /** Find the first position at which this fragment and another fragment differ, or `null` if they are the same. */
@@ -528,7 +528,9 @@ export class Fragment {
   static fromJSON(schema: Schema, value: any): Fragment {
     if (!value) return Fragment.empty
     if (!Array.isArray(value)) throw new RangeError("Invalid input for Fragment.fromJSON")
-    return wrap(guard(() => M.Fragment.fromArray(value.map((v) => schema[CORE].nodeFromJSONUnsafe(v)))))
+    return wrap(
+      guard(() => M.Fragment.fromArray(value.map((innerValue) => schema[CORE].nodeFromJSONUnsafe(innerValue))))
+    )
   }
 
   /** Build a fragment from an array of nodes. */
@@ -613,8 +615,8 @@ export class Mark {
   }
 
   /** Test whether two sets of marks are identical. */
-  static sameSet(this: void, a: ReadonlyArray<Mark>, b: ReadonlyArray<Mark>): boolean {
-    return a === b || M.Mark.sameSet(unwrapArray(a), unwrapArray(b))
+  static sameSet(this: void, firstMarks: ReadonlyArray<Mark>, secondMarks: ReadonlyArray<Mark>): boolean {
+    return firstMarks === secondMarks || M.Mark.sameSet(unwrapArray(firstMarks), unwrapArray(secondMarks))
   }
 
   /** Create a properly sorted mark set from null, a single mark, or an unsorted array of marks. */
@@ -733,7 +735,7 @@ export class ResolvedPos {
       this,
       new M.ResolvedPos(
         pos,
-        path.map((x, i) => (i % 3 === 0 ? unwrap(x) : x)),
+        path.map((item, index) => (index % 3 === 0 ? unwrap(item) : item)),
         parentOffset
       )
     )
@@ -746,7 +748,7 @@ export class ResolvedPos {
 
   /** @internal */
   get path(): Array<any> {
-    return (this._path ??= this[CORE].path.map((x, i) => (i % 3 === 0 ? wrap(x) : x)))
+    return (this._path ??= this[CORE].path.map((item, index) => (index % 3 === 0 ? wrap(item) : item)))
   }
 
   /** The offset this position has into its parent node. */
@@ -970,7 +972,7 @@ export class ContentMatch {
   /** @internal */
   static parse(string: string, nodeTypes: { readonly [name: string]: NodeType }): ContentMatch {
     const types: Record<string, M.NodeType> = {}
-    Rec.toEntries(nodeTypes).forEach(([name, type]) => (types[name] = type[CORE]))
+    Record.toEntries(nodeTypes).forEach(([name, type]) => (types[name] = type[CORE]))
     return wrap(guard(() => M.ContentMatch.compile(Option.some(string), types, "")))
   }
 
@@ -1015,9 +1017,9 @@ export class ContentMatch {
   }
 
   /** Get the _n_th outgoing edge from this node in the finite automaton that describes the content expression. */
-  edge(n: number): { readonly type: NodeType; readonly next: ContentMatch } {
-    const edge = this[CORE].next[n]
-    if (!edge) throw new RangeError(`There's no ${n}th edge in this content match`)
+  edge(count: number): { readonly type: NodeType; readonly next: ContentMatch } {
+    const edge = this[CORE].next[count]
+    if (!edge) throw new RangeError(`There's no ${count}th edge in this content match`)
     return wrapEdge(edge)
   }
 
@@ -1518,11 +1520,11 @@ export class Schema<Nodes extends string = any, Marks extends string = any> {
     instanceSpec.marks = OrderedMap.from(spec.marks || {})
     const nodes: Record<string, M.NodeSpec> = {},
       marks: Record<string, M.MarkSpec> = {}
-    instanceSpec.nodes.forEach((name: string, s: NodeSpec) => {
-      nodes[name] = translateNodeSpec(s)
+    instanceSpec.nodes.forEach((name: string, nodeSpec: NodeSpec) => {
+      nodes[name] = translateNodeSpec(nodeSpec)
     })
-    instanceSpec.marks.forEach((name: string, s: MarkSpec) => {
-      marks[name] = translateMarkSpec(s)
+    instanceSpec.marks.forEach((name: string, markSpec: MarkSpec) => {
+      marks[name] = translateMarkSpec(markSpec)
     })
     const core = guard(() =>
       M.DocSchema.makeUnsafe(spec.topNode === undefined ? { nodes, marks } : { nodes, marks, topNode: spec.topNode })
@@ -1585,9 +1587,9 @@ export class Schema<Nodes extends string = any, Marks extends string = any> {
 
 function initSchema(schema: Schema, core: M.DocSchema, spec: any) {
   const nodes: Record<string, NodeType> = Object.create(null)
-  Rec.toEntries<string, M.NodeType>(core.nodes).forEach(([name, type]) => (nodes[name] = wrap(type)))
+  Record.toEntries<string, M.NodeType>(core.nodes).forEach(([name, type]) => (nodes[name] = wrap(type)))
   const marks: Record<string, MarkType> = Object.create(null)
-  Rec.toEntries<string, M.MarkType>(core.marks).forEach(([name, type]) => (marks[name] = wrap(type)))
+  Record.toEntries<string, M.MarkType>(core.marks).forEach(([name, type]) => (marks[name] = wrap(type)))
   schema.spec = spec
   schema.nodes = nodes
   schema.marks = marks
@@ -1602,8 +1604,8 @@ registerWrapper(M.DocSchema, (core: M.DocSchema) => {
   const schema = adopt(Schema.prototype, core)
   const nodes: Record<string, NodeSpec> = {},
     marks: Record<string, MarkSpec> = {}
-  Rec.toEntries(core.spec.nodes).forEach(([name, spec]) => (nodes[name] = originalSpec(spec)))
-  Rec.toEntries(core.spec.marks ?? {}).forEach(([name, spec]) => (marks[name] = originalSpec(spec)))
+  Record.toEntries(core.spec.nodes).forEach(([name, spec]) => (nodes[name] = originalSpec(spec)))
+  Record.toEntries(core.spec.marks ?? {}).forEach(([name, spec]) => (marks[name] = originalSpec(spec)))
   initSchema(schema, core, {
     ...core.spec,
     nodes: OrderedMap.from(nodes),
@@ -1642,9 +1644,9 @@ export const parseOptions = (options: ParseOptions | undefined): M.ParseOptions 
   if (options.topMatch) result.topMatch = options.topMatch[CORE]
   if (options.context) result.context = options.context[CORE]
   if (options.ruleFromNode) {
-    const f = options.ruleFromNode
+    const ruleFromNode = options.ruleFromNode
     result.ruleFromNode = (node: globalThis.Node) => {
-      return Option.map(Option.fromNullishOr(f(node)), translateRule)
+      return Option.map(Option.fromNullishOr(ruleFromNode(node)), translateRule)
     }
   }
   return result
@@ -1767,14 +1769,14 @@ export class DOMSerializer {
     // ProseMirror's for-in copies inherited properties too, so this keeps it.
     // oxlint-disable-next-line effect/imperative-loops
     for (const name in nodes) {
-      const f = nodes[name]
-      if (f) coreNodes[name] = (node) => f(wrap(node))
+      const transform = nodes[name]
+      if (transform) coreNodes[name] = (node) => transform(wrap(node))
     }
     const coreMarks: Record<string, M.MarkSerializer> = {}
     // oxlint-disable-next-line effect/imperative-loops
     for (const name in marks) {
-      const f = marks[name]
-      if (f) coreMarks[name] = (mark, inline) => f(wrap(mark), inline)
+      const transform = marks[name]
+      if (transform) coreMarks[name] = (mark, inline) => transform(wrap(mark), inline)
     }
     link(this, new M.DOMSerializer(coreNodes, coreMarks))
   }
@@ -1839,7 +1841,7 @@ export class DOMSerializer {
 
 function gatherToDOM(obj: { readonly [node: string]: NodeType | MarkType }) {
   const result: { [node: string]: any } = {}
-  Rec.toEntries(obj).forEach(([name, type]) => {
+  Record.toEntries(obj).forEach(([name, type]) => {
     const toDOM = type.spec.toDOM
     if (toDOM) result[name] = toDOM
   })
@@ -1849,10 +1851,10 @@ function gatherToDOM(obj: { readonly [node: string]: NodeType | MarkType }) {
 registerWrapper(M.DOMSerializer, (core: M.DOMSerializer) => {
   const serializer = adopt(DOMSerializer.prototype, core)
   const nodes: Record<string, (node: Node) => DOMOutputSpec> = {}
-  Rec.toEntries(core.nodes).forEach(([name, f]) => (nodes[name] = (node) => f(node[CORE])))
+  Record.toEntries(core.nodes).forEach(([name, nodeSerializer]) => (nodes[name] = (node) => nodeSerializer(node[CORE])))
   const marks: Record<string, (mark: Mark, inline: boolean) => DOMOutputSpec> = {}
-  Rec.toEntries(core.marks).forEach(([name, f]) => {
-    if (f) marks[name] = (mark, inline) => f(mark[CORE], inline)
+  Record.toEntries(core.marks).forEach(([name, markSerializer]) => {
+    if (markSerializer) marks[name] = (mark, inline) => markSerializer(mark[CORE], inline)
   })
   return Object.assign(serializer, { nodes, marks })
 })

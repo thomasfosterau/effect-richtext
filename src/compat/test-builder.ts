@@ -8,7 +8,7 @@
  * @since 0.1.0
  */
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { type Attrs, type MarkType, Node, type NodeType, Schema } from "./model.ts"
 import { schema as bSchema } from "./schema-basic.ts"
 import { addListNodes } from "./schema-list.ts"
@@ -32,7 +32,7 @@ const tagOf = (child: Node | { readonly tag: Tags }): Tags => (child as { readon
 function flatten(
   schema: Schema,
   children: Array<ChildSpec>,
-  f: (node: Node) => Node
+  transform: (node: Node) => Node
 ): { nodes: Array<Node>; tag: Tags } {
   const result: Array<Node> = []
   let pos = 0,
@@ -42,32 +42,32 @@ function flatten(
     if (Predicate.isString(child)) {
       let at = 0,
         out = ""
-      Array.from(child.matchAll(/<(\w+)>/g)).forEach((m) => {
-        out += child.slice(at, m.index)
-        pos += m.index - at
-        at = m.index + m[0].length
+      Array.from(child.matchAll(/<(\w+)>/g)).forEach((match) => {
+        out += child.slice(at, match.index)
+        pos += match.index - at
+        at = match.index + match[0].length
         if (tag == noTag) tag = Object.create(null)
-        tag[m[1]] = pos
+        tag[match[1]] = pos
       })
       out += child.slice(at)
       pos += child.length - at
-      if (out) result.push(f(schema.text(out)))
+      if (out) result.push(transform(schema.text(out)))
     } else {
       const childTag = tagOf(child)
       if (childTag != noTag) {
         if (tag == noTag) tag = Object.create(null)
-        Rec.toEntries(childTag).forEach(([key, at]) => {
+        Record.toEntries(childTag).forEach(([key, at]) => {
           tag[key] = at + ("flat" in child || child.isText ? 0 : 1) + pos
         })
       }
       if ("flat" in child) {
         child.flat.forEach((flat) => {
-          const node = f(flat)
+          const node = transform(flat)
           pos += node.nodeSize
           result.push(node)
         })
       } else {
-        const node = f(child)
+        const node = transform(child)
         pos += node.nodeSize
         result.push(node)
       }
@@ -76,8 +76,8 @@ function flatten(
   return { nodes: result, tag }
 }
 
-function id<T>(x: T): T {
-  return x
+function id<T>(item: T): T {
+  return item
 }
 
 function takeAttrs(attrs: Attrs | null, args: [a?: Attrs | ChildSpec | undefined, ...b: Array<ChildSpec>]) {
@@ -141,11 +141,11 @@ function block(type: NodeType, attrs: Attrs | null = null): NodeBuilder {
 // Create a builder function for marks.
 function mark(type: MarkType, attrs: Attrs | null): MarkBuilder {
   return function (...args) {
-    const m = type.create(takeAttrs(attrs, args))
+    const createResult = type.create(takeAttrs(attrs, args))
     // SAFETY: `takeAttrs` removed the attributes, leaving the children.
-    const { nodes, tag } = flatten(type.schema, args as Array<ChildSpec>, (n) => {
-      const newMarks = m.addToSet(n.marks)
-      return newMarks.length > n.marks.length ? n.mark(newMarks) : n
+    const { nodes, tag } = flatten(type.schema, args as Array<ChildSpec>, (node) => {
+      const newMarks = createResult.addToSet(node.marks)
+      return newMarks.length > node.marks.length ? node.mark(newMarks) : node
     })
     return { flat: nodes, tag }
   }
@@ -162,8 +162,8 @@ export function builders<Nodes extends string = any, Marks extends string = any>
   names?: { [name: string]: Attrs }
 ): Builders<Schema<Nodes, Marks>> {
   const result: { [name: string]: unknown } = { schema }
-  Rec.toEntries(schema.nodes).forEach(([name, type]) => (result[name] = block(type, {})))
-  Rec.toEntries(schema.marks).forEach(([name, type]) => (result[name] = mark(type, {})))
+  Record.toEntries(schema.nodes).forEach(([name, type]) => (result[name] = block(type, {})))
+  Record.toEntries(schema.marks).forEach(([name, type]) => (result[name] = mark(type, {})))
 
   if (names) {
     // ProseMirror's for-in copies inherited properties too, so this keeps it.
@@ -191,7 +191,7 @@ export const schema = new Schema({
   marks: bSchema.spec.marks
 })
 
-const b: { [name: string]: any } = builders(schema, {
+const buildersResult: { [name: string]: any } = builders(schema, {
   p: { nodeType: "paragraph" },
   pre: { nodeType: "code_block" },
   h1: { nodeType: "heading", level: 1 },
@@ -212,43 +212,49 @@ const b: { [name: string]: any } = builders(schema, {
  * @since 0.1.0
  * @category utils
  */
-export function eq<T extends { eq(other: T): boolean }>(x: T, y: T): boolean {
-  return x.eq(y)
+export function eq<T extends { eq(other: T): boolean }>(left: T, right: T): boolean {
+  return left.eq(right)
 }
 
 /** @since 0.1.0 */
-export const doc: NodeBuilder = b.doc
+export const doc: NodeBuilder = buildersResult.doc
+const paragraph: NodeBuilder = buildersResult.p
+export {
+  /** @since 0.1.0 */
+  paragraph as p
+}
 /** @since 0.1.0 */
-export const p: NodeBuilder = b.p
+export const code_block: NodeBuilder = buildersResult.code_block
 /** @since 0.1.0 */
-export const code_block: NodeBuilder = b.code_block
+export const pre: NodeBuilder = buildersResult.pre
 /** @since 0.1.0 */
-export const pre: NodeBuilder = b.pre
+export const h1: NodeBuilder = buildersResult.h1
 /** @since 0.1.0 */
-export const h1: NodeBuilder = b.h1
+export const h2: NodeBuilder = buildersResult.h2
 /** @since 0.1.0 */
-export const h2: NodeBuilder = b.h2
+export const h3: NodeBuilder = buildersResult.h3
 /** @since 0.1.0 */
-export const h3: NodeBuilder = b.h3
+export const li: NodeBuilder = buildersResult.li
 /** @since 0.1.0 */
-export const li: NodeBuilder = b.li
+export const ul: NodeBuilder = buildersResult.ul
 /** @since 0.1.0 */
-export const ul: NodeBuilder = b.ul
+export const ol: NodeBuilder = buildersResult.ol
 /** @since 0.1.0 */
-export const ol: NodeBuilder = b.ol
+export const img: NodeBuilder = buildersResult.img
 /** @since 0.1.0 */
-export const img: NodeBuilder = b.img
+export const hr: NodeBuilder = buildersResult.hr
 /** @since 0.1.0 */
-export const hr: NodeBuilder = b.hr
+export const br: NodeBuilder = buildersResult.br
 /** @since 0.1.0 */
-export const br: NodeBuilder = b.br
+export const blockquote: NodeBuilder = buildersResult.blockquote
+const anchor: MarkBuilder = buildersResult.a
+export {
+  /** @since 0.1.0 */
+  anchor as a
+}
 /** @since 0.1.0 */
-export const blockquote: NodeBuilder = b.blockquote
+export const em: MarkBuilder = buildersResult.em
 /** @since 0.1.0 */
-export const a: MarkBuilder = b.a
+export const strong: MarkBuilder = buildersResult.strong
 /** @since 0.1.0 */
-export const em: MarkBuilder = b.em
-/** @since 0.1.0 */
-export const strong: MarkBuilder = b.strong
-/** @since 0.1.0 */
-export const code: MarkBuilder = b.code
+export const code: MarkBuilder = buildersResult.code

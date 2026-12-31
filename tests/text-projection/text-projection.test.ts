@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import { withBlockIds } from "@thomasfosterau/effect-richtext/BlockId"
 import { DocSchema, Role } from "@thomasfosterau/effect-richtext/Model"
@@ -51,8 +51,11 @@ describe("TextProjection", () => {
   })
 
   it("names the closest block with an id", () => {
-    const b = builders(DocSchema.makeUnsafe(withBlockIds({ nodes, marks })))
-    const node = b.doc(b.blockquote({ id: "q" }, b.paragraph("a"), b.paragraph({ id: "p" }, "b")), b.paragraph("c"))
+    const buildersResult = builders(DocSchema.makeUnsafe(withBlockIds({ nodes, marks })))
+    const node = buildersResult.doc(
+      buildersResult.blockquote({ id: "q" }, buildersResult.paragraph("a"), buildersResult.paragraph({ id: "p" }, "b")),
+      buildersResult.paragraph("c")
+    )
     assert.deepStrictEqual(
       TextProjection.make(node).blocks.map((block) => Option.getOrElse(block.blockId, () => "")),
       ["q", "p", ""]
@@ -60,7 +63,7 @@ describe("TextProjection", () => {
   })
 
   it("puts a block nested in another where it is", () => {
-    const b = builders(
+    const buildersResult = builders(
       DocSchema.makeUnsafe({
         nodes: {
           ...nodes,
@@ -69,7 +72,9 @@ describe("TextProjection", () => {
         marks
       })
     )
-    const node = b.doc(b.paragraph("a", b.footnote(b.paragraph("n")), "b"))
+    const node = buildersResult.doc(
+      buildersResult.paragraph("a", buildersResult.footnote(buildersResult.paragraph("n")), "b")
+    )
     const projection = TextProjection.make(node, { blockSeparator: "|" })
     assert.strictEqual(projection.text, node.textBetween(0, node.content.size, "|"))
     assert.deepStrictEqual(
@@ -96,7 +101,7 @@ describe("TextProjection", () => {
           node.textBetween(projection.toDocPos(textFrom, 1), projection.toDocPos(textTo, -1)),
           projection.text.slice(textFrom, textTo)
         )
-        Arr.range(from, to).forEach((pos) => {
+        Array.range(from, to).forEach((pos) => {
           const offset = getSome(projection.fromDocPos(pos))
           assert.include([projection.toDocPos(offset, -1), projection.toDocPos(offset, 1)], pos)
         })

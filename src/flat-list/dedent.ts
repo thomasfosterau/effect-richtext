@@ -204,8 +204,8 @@ export function dedentOutOfList(tr: Transaction<any>, range: NodeRange<any>): bo
   const getRangeEnd = mapPos(tr, range.end)
 
   // Merge the list nodes into one.
-  for (let end = getRangeEnd(), i = endIndex - 1; i > startIndex; i--) {
-    end -= parent.childUnsafe(i).nodeSize
+  for (let end = getRangeEnd(), index = endIndex - 1; index > startIndex; index--) {
+    end -= parent.childUnsafe(index).nodeSize
     tr.deleteUnsafe(end - 1, end + 1)
   }
 

@@ -1,4 +1,4 @@
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 
 /**
  * A maths expression: presentation structure, close to MathML's. Every
@@ -260,7 +260,7 @@ export interface Unparsed {
   readonly tex: string
 }
 
-const node: S.Codec<MathNode> = S.suspend(() => MathNode)
+const node: Schema.Codec<MathNode> = Schema.suspend(() => MathNode)
 
 /**
  * The schema of `MathNode`, for a document attribute.
@@ -268,30 +268,30 @@ const node: S.Codec<MathNode> = S.suspend(() => MathNode)
  * @since 0.9.0
  * @category schemas
  */
-export const MathNode: S.Codec<MathNode> = S.Union([
-  S.TaggedStruct("Identifier", { name: S.String }),
-  S.TaggedStruct("Num", { value: S.String }),
-  S.TaggedStruct("Operator", { op: S.String }),
-  S.TaggedStruct("Text", { text: S.String }),
-  S.TaggedStruct("Space", { width: S.Literals(["thin", "medium", "thick", "quad", "qquad"]) }),
-  S.TaggedStruct("Row", { children: S.Array(node) }),
-  S.TaggedStruct("Frac", { num: node, den: node }),
-  S.TaggedStruct("Sqrt", { body: node }),
-  S.TaggedStruct("Root", { body: node, index: node }),
-  S.TaggedStruct("Sub", { base: node, sub: node }),
-  S.TaggedStruct("Sup", { base: node, sup: node }),
-  S.TaggedStruct("SubSup", { base: node, sub: node, sup: node }),
-  S.TaggedStruct("Accent", { base: node, accent: S.Literals(["hat", "bar", "vec", "tilde", "dot", "ddot"]) }),
-  S.TaggedStruct("Fenced", { open: S.String, close: S.String, body: node }),
-  S.TaggedStruct("Matrix", {
-    kind: S.Literals(["matrix", "pmatrix", "bmatrix", "vmatrix", "cases"]),
-    rows: S.Array(S.Array(node))
+export const MathNode: Schema.Codec<MathNode> = Schema.Union([
+  Schema.TaggedStruct("Identifier", { name: Schema.String }),
+  Schema.TaggedStruct("Num", { value: Schema.String }),
+  Schema.TaggedStruct("Operator", { op: Schema.String }),
+  Schema.TaggedStruct("Text", { text: Schema.String }),
+  Schema.TaggedStruct("Space", { width: Schema.Literals(["thin", "medium", "thick", "quad", "qquad"]) }),
+  Schema.TaggedStruct("Row", { children: Schema.Array(node) }),
+  Schema.TaggedStruct("Frac", { num: node, den: node }),
+  Schema.TaggedStruct("Sqrt", { body: node }),
+  Schema.TaggedStruct("Root", { body: node, index: node }),
+  Schema.TaggedStruct("Sub", { base: node, sub: node }),
+  Schema.TaggedStruct("Sup", { base: node, sup: node }),
+  Schema.TaggedStruct("SubSup", { base: node, sub: node, sup: node }),
+  Schema.TaggedStruct("Accent", { base: node, accent: Schema.Literals(["hat", "bar", "vec", "tilde", "dot", "ddot"]) }),
+  Schema.TaggedStruct("Fenced", { open: Schema.String, close: Schema.String, body: node }),
+  Schema.TaggedStruct("Matrix", {
+    kind: Schema.Literals(["matrix", "pmatrix", "bmatrix", "vmatrix", "cases"]),
+    rows: Schema.Array(Schema.Array(node))
   }),
-  S.TaggedStruct("Styled", {
-    variant: S.Literals(["normal", "bold", "double-struck", "script", "fraktur"]),
+  Schema.TaggedStruct("Styled", {
+    variant: Schema.Literals(["normal", "bold", "double-struck", "script", "fraktur"]),
     body: node
   }),
-  S.TaggedStruct("Unparsed", { tex: S.String })
+  Schema.TaggedStruct("Unparsed", { tex: Schema.String })
 ])
 
 /**

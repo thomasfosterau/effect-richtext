@@ -14,7 +14,7 @@
  * directly: `vpx --tsconfig tsconfig.base.json tests/bench/run.ts core 6`.
  */
 import { NodeRuntime, NodeServices } from "@effect/platform-node"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Config from "effect/Config"
 import * as Console from "effect/Console"
 import * as Duration from "effect/Duration"
@@ -46,8 +46,8 @@ const MIN_SAMPLES = 9
 const MAX_SAMPLES = 400
 
 const median = (values: ReadonlyArray<number>): number => {
-  const sorted = Arr.sort(values, Order.Number)
-  return Option.getOrElse(Arr.get(sorted, sorted.length >> 1), () => Number.NaN)
+  const sorted = Array.sort(values, Order.Number)
+  return Option.getOrElse(Array.get(sorted, sorted.length >> 1), () => Number.NaN)
 }
 
 const sample = <T extends Types>(lib: Lib<T>, run: Workload): Effect.Effect<number> =>
@@ -78,7 +78,7 @@ type LibName = "prosemirror" | "core"
 
 // The worker: `run.ts <lib> <workload index>` prints its median in ms.
 const worker = (name: LibName, index: number): Effect.Effect<void> =>
-  Option.match(Arr.get(workloads, index), {
+  Option.match(Array.get(workloads, index), {
     onNone: () => Console.error(`No workload ${index}`),
     onSome: ([, run]) =>
       Effect.flatMap(name === "core" ? time(core, run) : time(prosemirror, run), (ms) => Console.log(String(ms)))
@@ -95,6 +95,7 @@ const spawn = Effect.fn("spawn")(function* (name: LibName, index: number) {
       })
     )
     .pipe(Effect.mapError(failed))
+
   const ms = Number(out.trim())
   return Number.isFinite(ms) ? ms : yield* failed(`printed "${out.trim()}"`)
 })
@@ -102,28 +103,31 @@ const spawn = Effect.fn("spawn")(function* (name: LibName, index: number) {
 const format = (ms: number): string => (ms >= 1 ? `${ms.toFixed(2)}ms` : `${(ms * 1000).toFixed(0)}µs`).padStart(9)
 
 // One round: both libraries, the first alternating between rounds.
-const round = Effect.fn("round")(function* (index: number, n: number) {
-  const first: LibName = n % 2 === 0 ? "prosemirror" : "core"
-  const a = yield* spawn(first, index)
-  const b = yield* spawn(first === "core" ? "prosemirror" : "core", index)
-  return first === "core" ? { core: a, prosemirror: b } : { core: b, prosemirror: a }
+const round = Effect.fn("round")(function* (index: number, count: number) {
+  const first: LibName = count % 2 === 0 ? "prosemirror" : "core"
+  const firstSpawnValue = yield* spawn(first, index)
+  const secondSpawnValue = yield* spawn(first === "core" ? "prosemirror" : "core", index)
+
+  return first === "core"
+    ? { core: firstSpawnValue, prosemirror: secondSpawnValue }
+    : { core: secondSpawnValue, prosemirror: firstSpawnValue }
 })
 
 const measure = Effect.fn("measure")(function* (name: string, index: number, rounds: number) {
   const runs = yield* Effect.forEach(
-    Arr.makeBy(rounds, (n) => n),
-    (n) => round(index, n),
+    Array.makeBy(rounds, (count) => count),
+    (count) => round(index, count),
     { concurrency: 1 }
   )
-  const pm = median(runs.map((r) => r.prosemirror))
-  const ours = median(runs.map((r) => r.core))
+  const pm = median(runs.map((run) => run.prosemirror))
+  const ours = median(runs.map((run) => run.core))
   yield* Console.log(`${name.padEnd(90)} prosemirror ${format(pm)}  core ${format(ours)}  ${(ours / pm).toFixed(2)}×`)
 })
 
 const coordinator = Effect.fn("coordinator")(function* () {
   const rounds = yield* Config.Int("BENCH_ROUNDS").pipe(Config.withDefault(3))
   const filter = yield* Config.String("BENCH_FILTER").pipe(Config.withDefault(""))
-  const selected = Arr.filter(
+  const selected = Array.filter(
     workloads.map(([name], index) => ({ name, index })),
     ({ name }) => name.includes(filter)
   )

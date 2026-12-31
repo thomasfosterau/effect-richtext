@@ -122,7 +122,7 @@ export const columnResizing = (options: ColumnResizingOptions = {}): Plugin<Resi
     },
     props: {
       attributes: (state): { readonly [name: string]: string } =>
-        Option.exists(columnResizingPluginKey.getState(state), (s) => s.activeHandle > -1)
+        Option.exists(columnResizingPluginKey.getState(state), (resizeState) => resizeState.activeHandle > -1)
           ? { class: "resize-cursor" }
           : {},
       handleDOMEvents: {
@@ -132,8 +132,11 @@ export const columnResizing = (options: ColumnResizingOptions = {}): Plugin<Resi
       },
       decorations: (state) =>
         Option.match(
-          Option.filter(columnResizingPluginKey.getState(state), (s) => s.activeHandle > -1),
-          { onNone: () => DecorationSet.empty, onSome: (s) => handleDecorations(state, s.activeHandle) }
+          Option.filter(columnResizingPluginKey.getState(state), (resizeState) => resizeState.activeHandle > -1),
+          {
+            onNone: () => DecorationSet.empty,
+            onSome: (resizeState) => handleDecorations(state, resizeState.activeHandle)
+          }
         ),
       nodeViews
     }
@@ -183,7 +186,8 @@ function handleMouseMove(
 function handleMouseLeave(view: EditorView<any, any, any>): void {
   if (!view.editable) return
   const pluginState = columnResizingPluginKey.getState(view.state)
-  if (Option.exists(pluginState, (s) => s.activeHandle > -1 && Option.isNone(s.dragging))) updateHandle(view, -1)
+  if (Option.exists(pluginState, (resizeState) => resizeState.activeHandle > -1 && Option.isNone(resizeState.dragging)))
+    updateHandle(view, -1)
 }
 
 function handleMouseDown(
@@ -250,9 +254,9 @@ function currentColWidth(view: EditorView<any, any, any>, cellPos: number, { col
   let domWidth = node instanceof HTMLElement ? node.offsetWidth : 0
   let parts = colspan
   if (colwidth) {
-    for (let i = 0; i < colspan; i++) {
-      if (colwidth[i]) {
-        domWidth -= colwidth[i]
+    for (let index = 0; index < colspan; index++) {
+      if (colwidth[index]) {
+        domWidth -= colwidth[index]
         parts--
       }
     }
@@ -334,7 +338,9 @@ function displayColumnWidth(
 export function handleDecorations(state: EditorState<any, any, any>, cell: number): DecorationSet {
   const decorations: Array<Decoration> = []
   const { table, map, start, col } = cellColumn(state, cell)
-  const dragging = Option.exists(columnResizingPluginKey.getState(state), (s) => Option.isSome(s.dragging))
+  const dragging = Option.exists(columnResizingPluginKey.getState(state), (resizeState) =>
+    Option.isSome(resizeState.dragging)
+  )
   for (let row = 0; row < map.height; row++) {
     const index = col + row * map.width
     // For positions that have either a different cell or the end of

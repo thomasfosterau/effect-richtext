@@ -5,7 +5,7 @@
  * @since 0.1.0
  */
 // Ported from prosemirror-history (MIT, Marijn Haverbeke and others)
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import RopeSequence from "rope-sequence"
@@ -64,9 +64,9 @@ export class Branch {
     // The index of the last item that starts an event.
     let end = this.items.length
     this.items.forEach(
-      (item, i) => {
+      (item, index) => {
         if (!item.selection) return true
-        end = i
+        end = index
         return false
       },
       this.items.length,
@@ -86,10 +86,10 @@ export class Branch {
       addBefore: Array<Item> = []
 
     this.items.forEach(
-      (item, i) => {
+      (item, index) => {
         if (!item.step) {
           if (Option.isNone(remap)) {
-            const mapping = this.remapping(end, i + 1)
+            const mapping = this.remapping(end, index + 1)
             remap = Option.some(mapping)
             mapFrom = mapping.maps.length
           }
@@ -145,13 +145,13 @@ export class Branch {
       lastItem =
         preserveItems || !oldItems.length ? Option.none<Item>() : Option.some(oldItems.get(oldItems.length - 1))
 
-    transform.steps.forEach((transformStep, i) => {
-      const step = transformStep.invert(transform.docs[i])
-      let item = new Item(transform.mapping.maps[i], step, Option.getOrUndefined(selection))
+    transform.steps.forEach((transformStep, index) => {
+      const step = transformStep.invert(transform.docs[index])
+      let item = new Item(transform.mapping.maps[index], step, Option.getOrUndefined(selection))
       const merged = Option.flatMap(lastItem, (last) => last.merge(item))
       if (Option.isSome(merged)) {
         item = merged.value
-        if (i) newItems.pop()
+        if (index) newItems.pop()
         else oldItems = oldItems.slice(0, oldItems.length - 1)
       }
       newItems.push(item)
@@ -172,9 +172,11 @@ export class Branch {
   remapping(from: number, to: number): Mapping {
     const maps = new Mapping()
     this.items.forEach(
-      (item, i) => {
+      (item, index) => {
         const mirrorPos =
-          item.mirrorOffset != null && i - item.mirrorOffset >= from ? maps.maps.length - item.mirrorOffset : undefined
+          item.mirrorOffset != null && index - item.mirrorOffset >= from
+            ? maps.maps.length - item.mirrorOffset
+            : undefined
         maps.appendMap(item.map, mirrorPos)
       },
       from,
@@ -255,8 +257,8 @@ export class Branch {
     const items: Array<Item> = []
     let events = 0
     this.items.forEach(
-      (item, i) => {
-        if (i >= upto) {
+      (item, index) => {
+        if (index >= upto) {
           items.push(item)
           if (item.selection) events++
         } else if (item.step) {
@@ -286,11 +288,11 @@ export class Branch {
   static empty = new Branch(RopeSequence.empty, 0)
 }
 
-function cutOffEvents(items: RopeSequence<Item>, n: number): RopeSequence<Item> {
+function cutOffEvents(items: RopeSequence<Item>, count: number): RopeSequence<Item> {
   let cutPoint = 0
-  items.forEach((item, i) => {
-    if (item.selection && n-- === 0) {
-      cutPoint = i
+  items.forEach((item, index) => {
+    if (item.selection && count-- === 0) {
+      cutPoint = index
       return false
     }
     return undefined
@@ -372,7 +374,7 @@ function applyTransaction(
   const appended = Option.getOrUndefined(tr.getMeta<Transaction<any>>("appendedTransaction"))
   const rebased = Option.filter(tr.getMeta<number>("rebased"), Boolean)
 
-  if (Arr.isReadonlyArrayEmpty(tr.steps)) {
+  if (Array.isReadonlyArrayEmpty(tr.steps)) {
     return history
   } else if (appended && hasMeta(appended, historyKey)) {
     if (Option.exists(appended.getMeta<HistoryMeta>(historyKey), (meta) => meta.redo)) {
@@ -438,7 +440,7 @@ function isAdjacentTo(transform: Transform<any>, ranges: Option.Option<ReadonlyA
   if (Option.isNone(ranges)) return false
   const prevRanges = ranges.value
   if (!transform.docChanged) return true
-  const pairs = Arr.chunksOf(prevRanges, 2)
+  const pairs = Array.chunksOf(prevRanges, 2)
   let adjacent = false
   transform.mapping.maps[0].forEach((start, end) => {
     if (pairs.some(([from, to]) => start <= to && end >= from)) adjacent = true
@@ -448,10 +450,10 @@ function isAdjacentTo(transform: Transform<any>, ranges: Option.Option<ReadonlyA
 
 // The changed ranges of the last map that changed anything.
 const rangesFor = (maps: ReadonlyArray<StepMap>): Array<number> =>
-  Arr.findFirst(Arr.reverse(maps), (map) => {
+  Array.findFirst(Array.reverse(maps), (map) => {
     const ranges: Array<number> = []
     map.forEach((_from, _to, from, to) => ranges.push(from, to))
-    return Arr.isArrayNonEmpty(ranges) ? Option.some(ranges) : Option.none()
+    return Array.isArrayNonEmpty(ranges) ? Option.some(ranges) : Option.none()
   }).pipe(Option.getOrElse((): Array<number> => []))
 
 const mapRanges = (
@@ -459,7 +461,7 @@ const mapRanges = (
   mapping: Mapping
 ): Option.Option<ReadonlyArray<number>> =>
   Option.map(ranges, (prev) =>
-    Arr.flatMap(Arr.chunksOf(prev, 2), ([start, end]) => {
+    Array.flatMap(Array.chunksOf(prev, 2), ([start, end]) => {
       const from = mapping.map(start, 1),
         to = mapping.map(end, -1)
       return from <= to ? [from, to] : []
@@ -480,7 +482,7 @@ const endOfStep = (step: Step<any>, map: StepMap): Option.Option<number> => {
 // a position, or else the state's own. Steps before that one move nothing.
 const selectionFromChanges = <Sc extends AnySchema>(state: EditorState<Sc, any, any>, tr: Transform<Sc>) =>
   Option.match(
-    Arr.findFirst(tr.steps, (step, index) => endOfStep(step, tr.mapping.maps[index] ?? StepMap.empty)),
+    Array.findFirst(tr.steps, (step, index) => endOfStep(step, tr.mapping.maps[index] ?? StepMap.empty)),
     {
       onNone: () => state.selection,
       onSome: (pos) => Selection.near(state.doc.resolveUnsafe(pos))
@@ -642,11 +644,11 @@ export const history = (config: HistoryOptions = {}): Plugin<HistoryState> => {
 
     props: {
       handleDOMEvents: {
-        beforeinput(view, e) {
-          const inputType = e.inputType
+        beforeinput(view, inputEvent) {
+          const inputType = inputEvent.inputType
           const command = inputType === "historyUndo" ? undo : inputType === "historyRedo" ? redo : null
           if (!command || !view.editable) return false
-          e.preventDefault()
+          inputEvent.preventDefault()
           return command(view.state, view.dispatch)
         }
       }

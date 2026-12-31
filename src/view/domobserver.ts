@@ -4,7 +4,7 @@
  *
  * @internal
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import { Selection } from "../State.ts"
 import * as browser from "./browser.ts"
@@ -80,14 +80,15 @@ export class DOMObserver {
       Option.fromUndefinedOr(window.MutationObserver),
       (MutationObserver) =>
         new MutationObserver((mutations) => {
-          mutations.forEach((m) => this.queue.push(m))
+          mutations.forEach((mutation) => this.queue.push(mutation))
           if (
             browser.ie &&
             browser.ie_version <= 11 &&
             mutations.some(
-              (m) =>
-                (m.type == "childList" && m.removedNodes.length) ||
-                (m.type == "characterData" && (m.oldValue ?? "").length > (m.target.nodeValue ?? "").length)
+              (mutation) =>
+                (mutation.type == "childList" && mutation.removedNodes.length) ||
+                (mutation.type == "characterData" &&
+                  (mutation.oldValue ?? "").length > (mutation.target.nodeValue ?? "").length)
             )
           ) {
             // IE11 will sometimes (on backspacing out a single character
@@ -98,7 +99,7 @@ export class DOMObserver {
           } else if (
             browser.safari &&
             view.composing &&
-            mutations.some((m) => m.type == "childList" && m.target.nodeName == "TR")
+            mutations.some((mutation) => mutation.type == "childList" && mutation.target.nodeName == "TR")
           ) {
             // Safari does weird stuff when finishing a composition in a
             // table cell, which tends to involve inserting inappropriate
@@ -111,13 +112,13 @@ export class DOMObserver {
         })
     )
     if (useCharData) {
-      this.onCharData = Option.some((e: Event) => {
-        const event: Event & { readonly prevValue?: string } = e
-        if (!e.target || !isDOMNode(e.target)) return
+      this.onCharData = Option.some((entry: Event) => {
+        const event: Event & { readonly prevValue?: string } = entry
+        if (!entry.target || !isDOMNode(entry.target)) return
         // SAFETY: the observer reads only `type`, `target` and `oldValue` from a queued record.
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion
         this.queue.push({
-          target: e.target,
+          target: entry.target,
           type: "characterData",
           oldValue: event.prevValue
         } as MutationRecord)
@@ -158,7 +159,7 @@ export class DOMObserver {
     if (Option.isSome(this.observer)) {
       const take = this.observer.value.takeRecords()
       if (take.length) {
-        take.forEach((m) => this.queue.push(m))
+        take.forEach((mutationRecord) => this.queue.push(mutationRecord))
         window.setTimeout(() => this.flush(), 20)
       }
       this.observer.value.disconnect()
@@ -266,23 +267,24 @@ export class DOMObserver {
     }
 
     if (
-      added.some((n) => n.nodeName == "BR") &&
+      added.some((node) => node.nodeName == "BR") &&
       (view.input.lastKeyCode === 8 ||
         view.input.lastKeyCode === 46 ||
         (browser.chrome &&
           (view.composing || view.input.compositionEndedAt > now - 50) &&
-          mutations.some((m) => m.type == "childList" && m.removedNodes.length)))
+          mutations.some((mutation) => mutation.type == "childList" && mutation.removedNodes.length)))
     ) {
       // Browsers sometimes insert a bogus break node if you
       // backspace out the last bit of text before an inline-flex node
       added.filter(isBogusBreak).forEach((node) => node.parentNode?.removeChild(node))
     } else if (browser.gecko && added.length) {
-      const brs = added.filter(isElt).filter((n) => n.nodeName == "BR")
+      const brs = added.filter(isElt).filter((htmlElement) => htmlElement.nodeName == "BR")
       if (brs.length == 2) {
-        const a = brs[0],
-          b = brs[1]
-        if (a.parentNode && a.parentNode.parentNode == b.parentNode) b.remove()
-        else a.remove()
+        const firstBrsEntry = brs[0],
+          secondBrsEntry = brs[1]
+        if (firstBrsEntry.parentNode && firstBrsEntry.parentNode.parentNode == secondBrsEntry.parentNode)
+          secondBrsEntry.remove()
+        else firstBrsEntry.remove()
       } else {
         const { focusNode } = this.currentSelection.range
         const focusBlock = focusNode ? blockParent(view, focusNode) : Option.none()
@@ -355,8 +357,8 @@ export class DOMObserver {
         // insertions, so if there are added nodes, recompute those
         mut.addedNodes.forEach(({ nextSibling, previousSibling }) => {
           // A missing sibling isn't among the added nodes either.
-          if (Array.prototype.indexOf.call(mut.addedNodes, previousSibling) < 0) prev = previousSibling
-          if (Array.prototype.indexOf.call(mut.addedNodes, nextSibling) < 0) next = nextSibling
+          if (globalThis.Array.prototype.indexOf.call(mut.addedNodes, previousSibling) < 0) prev = previousSibling
+          if (globalThis.Array.prototype.indexOf.call(mut.addedNodes, nextSibling) < 0) next = nextSibling
         })
       }
       const fromOffset = prev && prev.parentNode == mut.target ? domIndex(prev) + 1 : 0
@@ -436,7 +438,7 @@ export function safariShadowSelectionRange(view: AnyView, selection: DOMSelectio
   function read(event: InputEvent) {
     event.preventDefault()
     event.stopImmediatePropagation()
-    found = Arr.head(event.getTargetRanges())
+    found = Array.head(event.getTargetRanges())
   }
 
   // Because Safari (at least in 2018-2022) doesn't provide regular
@@ -452,11 +454,11 @@ export function safariShadowSelectionRange(view: AnyView, selection: DOMSelectio
 }
 
 function blockParent(view: AnyView, node: DOMNode): Option.Option<DOMNode> {
-  const p = node.parentNode
-  if (!p || p == view.dom) return Option.none()
-  return Option.exists(view.docView.nearestDesc(p, true), (desc) => desc.node.isBlock)
-    ? Option.some(p)
-    : blockParent(view, p)
+  const parentNode = node.parentNode
+  if (!parentNode || parentNode == view.dom) return Option.none()
+  return Option.exists(view.docView.nearestDesc(parentNode, true), (desc) => desc.node.isBlock)
+    ? Option.some(parentNode)
+    : blockParent(view, parentNode)
 }
 
 // Whether `node` or one of its first descendants is an uneditable element.

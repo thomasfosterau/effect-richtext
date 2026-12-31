@@ -6,12 +6,12 @@
  */
 import type { NoKeys } from "../internal/types.ts"
 import type * as Types from "effect/Types"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import type * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Order from "effect/Order"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { type Bindings, type BindingsError, type BindingsRequirements, keymap } from "../Keymap.ts"
 import type { AnySchema, MarkSpec, MarkSpecs, NodeSpec, NodeSpecs, Role } from "../Model.ts"
 import type { AnyPlugin, Command, Plugin } from "../State.ts"
@@ -278,7 +278,7 @@ export type AnyExtension = Extension<any>
  * @since 0.1.0
  * @category guards
  */
-export const isExtension = (u: unknown): u is AnyExtension => u instanceof Extension
+export const isExtension = (input: unknown): input is AnyExtension => input instanceof Extension
 
 // -----------------------------------------------------------------------------
 // Type extraction helpers
@@ -576,7 +576,10 @@ const mergeSpec = <S extends NodeSpec | MarkSpec>(prev: Option.Option<S>, over: 
   // Roles add up; where both play a role, the higher priority's binding wins.
   const roles =
     base.roles && over.roles
-      ? [...over.roles, ...base.roles.filter((binding) => !over.roles?.some((o) => o.role.id === binding.role.id))]
+      ? [
+          ...over.roles,
+          ...base.roles.filter((binding) => !over.roles?.some((role) => role.role.id === binding.role.id))
+        ]
       : undefined
   const merged = { ...base, ...over, ...(roles && { roles }) }
   return attrs ? { ...merged, attrs } : merged
@@ -585,18 +588,19 @@ const mergeSpec = <S extends NodeSpec | MarkSpec>(prev: Option.Option<S>, over: 
 type Specs<A> = Readonly<Record<string, A>>
 
 // Every name the records declare, in first-seen order.
-const namesOf = <A>(records: ReadonlyArray<Specs<A>>): Array<string> => Arr.dedupe(Arr.flatMap(records, Rec.keys))
+const namesOf = <A>(records: ReadonlyArray<Specs<A>>): Array<string> =>
+  Array.dedupe(Array.flatMap(records, Record.keys))
 
 // Each name's spec, merged from the last record to the first so the
 // first (highest-priority) record wins.
 const mergeSpecs = <S extends NodeSpec | MarkSpec>(records: ReadonlyArray<Specs<S>>): Record<string, S> => {
-  const lowestFirst = Arr.reverse(records)
-  return Rec.getSomes(
-    Rec.fromEntries(
-      Arr.map(namesOf(records), (name) => [
+  const lowestFirst = Array.reverse(records)
+  return Record.getSomes(
+    Record.fromEntries(
+      Array.map(namesOf(records), (name) => [
         name,
-        Arr.reduce(lowestFirst, Option.none<S>(), (prev, record) =>
-          Option.match(Rec.get(record, name), {
+        Array.reduce(lowestFirst, Option.none<S>(), (prev, record) =>
+          Option.match(Record.get(record, name), {
             onNone: () => prev,
             onSome: (over) => Option.some(mergeSpec(prev, over))
           })
@@ -608,9 +612,9 @@ const mergeSpecs = <S extends NodeSpec | MarkSpec>(records: ReadonlyArray<Specs<
 
 // Each name's value from the first record that has it.
 const firstOf = <A>(records: ReadonlyArray<Specs<A>>): Record<string, A> =>
-  Rec.getSomes(
-    Rec.fromEntries(
-      Arr.map(namesOf(records), (name) => [name, Arr.findFirst(records, (record) => Rec.get(record, name))])
+  Record.getSomes(
+    Record.fromEntries(
+      Array.map(namesOf(records), (name) => [name, Array.findFirst(records, (record) => Record.get(record, name))])
     )
   )
 
@@ -620,7 +624,7 @@ interface Facet {
 }
 
 // Highest priority first.
-const byPriorityDesc: Order.Order<Facet> = (a, b) => Order.Number(b.priority, a.priority)
+const byPriorityDesc: Order.Order<Facet> = (left, right) => Order.Number(right.priority, left.priority)
 
 /**
  * Flatten an extension tree. Facets are sorted by priority (highest
@@ -644,14 +648,14 @@ export const flatten = (extension: AnyExtension): Flattened => {
   }
   visit(extension, Priority.default)
   // `Arr.sort` is stable, so equal priorities keep declaration order.
-  const facets = Arr.sort(collected, byPriorityDesc)
+  const facets = Array.sort(collected, byPriorityDesc)
 
   return {
-    requires: Arr.flatMap(facets, ({ spec }) => spec.requires ?? []),
-    nodes: mergeSpecs(Arr.map(facets, ({ spec }) => spec.nodes ?? {})),
-    marks: mergeSpecs(Arr.map(facets, ({ spec }) => spec.marks ?? {})),
-    plugins: Arr.flatMap(facets, ({ spec }) => spec.plugins ?? []),
-    commands: firstOf(Arr.map(facets, ({ spec }) => spec.commands ?? {}))
+    requires: Array.flatMap(facets, ({ spec }) => spec.requires ?? []),
+    nodes: mergeSpecs(Array.map(facets, ({ spec }) => spec.nodes ?? {})),
+    marks: mergeSpecs(Array.map(facets, ({ spec }) => spec.marks ?? {})),
+    plugins: Array.flatMap(facets, ({ spec }) => spec.plugins ?? []),
+    commands: firstOf(Array.map(facets, ({ spec }) => spec.commands ?? {}))
   }
 }
 
@@ -661,4 +665,4 @@ export const flatten = (extension: AnyExtension): Flattened => {
  * @internal
  */
 export const resolvePlugins = (inputs: ReadonlyArray<PluginInput>, schema: AnySchema): Array<AnyPlugin> =>
-  Arr.flatMap(inputs, (input) => Arr.ensure(Predicate.isFunction(input) ? input(schema) : input))
+  Array.flatMap(inputs, (input) => Array.ensure(Predicate.isFunction(input) ? input(schema) : input))

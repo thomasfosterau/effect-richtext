@@ -45,17 +45,17 @@
  *
  * @since 0.5.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import type * as Effect from "effect/Effect"
 import { dual, identity } from "effect/Function"
 import * as Match from "effect/Match"
 import * as MutableHashMap from "effect/MutableHashMap"
 import * as Option from "effect/Option"
 import * as Order from "effect/Order"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { type Pipeable, pipeArguments } from "effect/Pipeable"
 import * as Predicate from "effect/Predicate"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import { attempt } from "../internal/attempt.ts"
 import { AttributeError, SchemaDefinitionError } from "./errors.ts"
 import type { Mark } from "./mark.ts"
@@ -97,7 +97,7 @@ export interface Role<
   readonly id: Id
   readonly kind: K
   /** The view's Schema: the contract. Tests can check projections with it; hot paths never decode with it. */
-  readonly view: S.Top
+  readonly view: Schema.Top
   /** This role's id and those of every role it extends. */
   readonly ids: ReadonlyArray<Ids>
   /** The roles this role extends, with the projection of its view onto each of theirs. */
@@ -159,7 +159,7 @@ const RoleProto = {
 const makeRole = <Id extends string, View, K extends Kind, Ids>(
   id: Id,
   kind: K,
-  view: S.Top,
+  view: Schema.Top,
   parents: ReadonlyArray<Parent<View>>,
   ids: ReadonlyArray<Ids>
 ): Role<Id, View, K, Ids> => Object.assign(Object.create(RoleProto), { id, kind, view, parents, ids })
@@ -170,7 +170,7 @@ const makeRole = <Id extends string, View, K extends Kind, Ids>(
  * @since 0.5.0
  * @category guards
  */
-export const isRole = (u: unknown): u is Any => Predicate.hasProperty(u, TypeId)
+export const isRole = (input: unknown): input is Any => Predicate.hasProperty(input, TypeId)
 
 /**
  * Define a role. Namespace the ids of roles outside this package
@@ -179,7 +179,7 @@ export const isRole = (u: unknown): u is Any => Predicate.hasProperty(u, TypeId)
  * @since 0.5.0
  * @category constructors
  */
-export const make = <const Id extends string, V extends S.Top, const K extends Kind>(
+export const make = <const Id extends string, V extends Schema.Top, const K extends Kind>(
   id: Id,
   options: { readonly kind: K; readonly view: V }
 ): Role<Id, V["Type"], K> => makeRole(id, options.kind, options.view, [], [id])
@@ -215,7 +215,7 @@ export const extend: {
       [...self.parents, { role: parent, project }],
       // SAFETY: a role's `ids` are its `IdsOf`.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      Arr.dedupe<ReadonlyArray<Ids | IdsOf<P>>>([...self.ids, ...(parent.ids as ReadonlyArray<IdsOf<P>>)])
+      Array.dedupe<ReadonlyArray<Ids | IdsOf<P>>>([...self.ids, ...(parent.ids as ReadonlyArray<IdsOf<P>>)])
     )
 )
 
@@ -304,7 +304,7 @@ const addParents = (
 ): void =>
   role.parents.forEach((parent) => {
     const project = (attrs: Attrs) => parent.project(get(attrs))
-    if (!Rec.has(played, parent.role.id)) {
+    if (!Record.has(played, parent.role.id)) {
       played[parent.role.id] = { role: parent.role, direct: false, primary, get: project, set: Option.none() }
     }
     addParents(played, parent.role, project, primary)
@@ -319,7 +319,7 @@ const addParents = (
 export const resolve = (typeName: string, bindings: ReadonlyArray<Binding> = []): PlayedRoles => {
   const played: Record<string, Played> = Object.create(null)
   bindings.forEach((binding) => {
-    if (Rec.has(played, binding.role.id)) {
+    if (Record.has(played, binding.role.id)) {
       throw new SchemaDefinitionError({ message: `${typeName} plays role ${binding.role.id} twice` })
     }
     played[binding.role.id] = { ...binding, direct: true }
@@ -356,7 +356,7 @@ const fits = (kind: Kind, placement: Placement): boolean =>
  * @internal
  */
 export const checkKinds = (played: PlayedRoles, placement: Placement, typeName: string): void =>
-  Rec.values(played).forEach(({ role }) => {
+  Record.values(played).forEach(({ role }) => {
     if (!fits(role.kind, placement)) {
       throw new SchemaDefinitionError({
         message: `${typeName} can't play role ${role.id}, which needs a ${role.kind === "any" ? "type" : role.kind}`
@@ -450,7 +450,7 @@ export const get: {
 } = dual(2, <R extends Any>(carrier: Carrier, role: R): Option.Option<ViewOf<R>> => {
   // SAFETY: a binding for `role` reads its view (checked by `play`'s signature).
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  return Option.map(Rec.get(carrier.type.roles, role.id), (played) => played.get(carrier.attrs) as ViewOf<R>)
+  return Option.map(Record.get(carrier.type.roles, role.id), (played) => played.get(carrier.attrs) as ViewOf<R>)
 })
 
 /**
@@ -474,7 +474,7 @@ export function plays<Sc extends AnySchema, M extends MarkNames<Sc>, R extends A
   role: R
 ): mark is Mark<Sc, Extract<M, MarksPlaying<Sc, R>>>
 export function plays(carrier: Carrier, role: Any): boolean {
-  return Rec.has(carrier.type.roles, role.id)
+  return Record.has(carrier.type.roles, role.id)
 }
 
 /**
@@ -515,10 +515,14 @@ export const typesOf = <Sc extends AnySchema, R extends Any>(schema: Sc, role: R
   const types: Types<Sc, R> = {
     // SAFETY: a schema's `nodes` and `marks` hold its node and mark types.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    nodes: Rec.values(schema.nodes as Record<string, NodeType<Sc, any>>).filter((type) => Rec.has(type.roles, role.id)),
+    nodes: Record.values(schema.nodes as Record<string, NodeType<Sc, any>>).filter((type) =>
+      Record.has(type.roles, role.id)
+    ),
     // SAFETY: as above.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    marks: Rec.values(schema.marks as Record<string, MarkType<Sc, any>>).filter((type) => Rec.has(type.roles, role.id))
+    marks: Record.values(schema.marks as Record<string, MarkType<Sc, any>>).filter((type) =>
+      Record.has(type.roles, role.id)
+    )
   }
   MutableHashMap.set(cache, role.id, types)
   return types
@@ -541,11 +545,11 @@ export const primary = <Sc extends AnySchema, R extends Any>(
   const all: ReadonlyArray<NodeType<Sc, NodesPlaying<Sc, R>> | MarkType<Sc, MarksPlaying<Sc, R>>> =
     role.kind === "mark" || role.kind === "inline" || role.kind === "any" ? [...marks, ...nodes] : [...nodes, ...marks]
   const buildable = all.filter((type) => {
-    return Option.exists(Rec.get(type.roles, role.id), (played) => played.direct && Option.isSome(played.set))
+    return Option.exists(Record.get(type.roles, role.id), (played) => played.direct && Option.isSome(played.set))
   })
   return Option.orElse(
-    Arr.findFirst(buildable, (type) => Option.exists(Rec.get(type.roles, role.id), (played) => played.primary)),
-    () => Arr.head(buildable)
+    Array.findFirst(buildable, (type) => Option.exists(Record.get(type.roles, role.id), (played) => played.primary)),
+    () => Array.head(buildable)
   )
 }
 
@@ -568,7 +572,7 @@ export const buildUnsafe = <Sc extends AnySchema, R extends Any>(
 ): Option.Option<Node<Sc, NodesPlaying<Sc, R>> | Mark<Sc, MarksPlaying<Sc, R>>> =>
   Option.flatMap(primary(schema, role), (type) =>
     Option.map(
-      Option.flatMap(Rec.get(type.roles, role.id), (played) => played.set),
+      Option.flatMap(Record.get(type.roles, role.id), (played) => played.set),
       (set) => {
         const attrs = set(view)
         // SAFETY: the type plays `role`, so what it builds is in `NodesPlaying` / `MarksPlaying`.
@@ -594,7 +598,7 @@ export const build = <Sc extends AnySchema, R extends Any>(
 ): Effect.Effect<Option.Option<Node<Sc, NodesPlaying<Sc, R>> | Mark<Sc, MarksPlaying<Sc, R>>>, AttributeError> =>
   attempt(
     () => buildUnsafe(schema, role, view),
-    (u): u is AttributeError => u instanceof AttributeError
+    (input): input is AttributeError => input instanceof AttributeError
   )
 
 /**
@@ -635,12 +639,12 @@ export const find = <Sc extends AnySchema, R extends Any>(doc: Node<Sc, any>, ro
   let runs: ReadonlyArray<MarkRun<View>> = []
   doc.descendants((node, pos) => {
     const end = pos + node.nodeSize
-    Option.map(Rec.get(node.type.roles, role.id), (played) =>
+    Option.map(Record.get(node.type.roles, role.id), (played) =>
       found.push({ from: pos, to: end, view: read(played, node.attrs), carrier: node })
     )
-    runs = Arr.getSomes(
-      Arr.map(node.marks, (mark) =>
-        Option.map(Rec.get(mark.type.roles, role.id), (played): MarkRun<View> => {
+    runs = Array.getSomes(
+      Array.map(node.marks, (mark) =>
+        Option.map(Record.get(mark.type.roles, role.id), (played): MarkRun<View> => {
           const run = runs.find((candidate) => candidate.range.to === pos && candidate.mark.eq(mark))
           if (run) {
             run.range.to = end
@@ -654,7 +658,7 @@ export const find = <Sc extends AnySchema, R extends Any>(doc: Node<Sc, any>, ro
     )
   })
   // SAFETY: every entry was read through a binding for `role`.
-  return Arr.sort(found, byFrom) as ReadonlyArray<Found<Sc, R>>
+  return Array.sort(found, byFrom) as ReadonlyArray<Found<Sc, R>>
 }
 
 // -----------------------------------------------------------------------------
@@ -667,7 +671,7 @@ export const find = <Sc extends AnySchema, R extends Any>(doc: Node<Sc, any>, ro
  * @since 0.5.0
  * @category catalog
  */
-export const paragraph = make("paragraph", { kind: "textblock", view: S.Struct({}) })
+export const paragraph = make("paragraph", { kind: "textblock", view: Schema.Struct({}) })
 
 /**
  * A heading, with its level (1 to 6).
@@ -675,7 +679,7 @@ export const paragraph = make("paragraph", { kind: "textblock", view: S.Struct({
  * @since 0.5.0
  * @category catalog
  */
-export const heading = make("heading", { kind: "textblock", view: S.Struct({ level: S.Int }) })
+export const heading = make("heading", { kind: "textblock", view: Schema.Struct({ level: Schema.Int }) })
 
 /**
  * A block quotation.
@@ -683,7 +687,7 @@ export const heading = make("heading", { kind: "textblock", view: S.Struct({ lev
  * @since 0.5.0
  * @category catalog
  */
-export const blockquote = make("blockquote", { kind: "block", view: S.Struct({}) })
+export const blockquote = make("blockquote", { kind: "block", view: Schema.Struct({}) })
 
 /**
  * A block of code, with its language when known.
@@ -693,7 +697,7 @@ export const blockquote = make("blockquote", { kind: "block", view: S.Struct({})
  */
 export const codeBlock = make("code_block", {
   kind: "textblock",
-  view: S.Struct({ language: S.Option(S.String) })
+  view: Schema.Struct({ language: Schema.Option(Schema.String) })
 })
 
 /**
@@ -702,7 +706,7 @@ export const codeBlock = make("code_block", {
  * @since 0.5.0
  * @category catalog
  */
-export const horizontalRule = make("horizontal_rule", { kind: "block", view: S.Struct({}) })
+export const horizontalRule = make("horizontal_rule", { kind: "block", view: Schema.Struct({}) })
 
 /**
  * An image.
@@ -712,7 +716,7 @@ export const horizontalRule = make("horizontal_rule", { kind: "block", view: S.S
  */
 export const image = make("image", {
   kind: "node",
-  view: S.Struct({ src: S.String, alt: S.Option(S.String), title: S.Option(S.String) })
+  view: Schema.Struct({ src: Schema.String, alt: Schema.Option(Schema.String), title: Schema.Option(Schema.String) })
 })
 
 /**
@@ -721,7 +725,7 @@ export const image = make("image", {
  * @since 0.5.0
  * @category catalog
  */
-export const hardBreak = make("hard_break", { kind: "inline", view: S.Struct({}) })
+export const hardBreak = make("hard_break", { kind: "inline", view: Schema.Struct({}) })
 
 /**
  * A link: a mark over text, or an inline node (an atom such as a note
@@ -730,7 +734,10 @@ export const hardBreak = make("hard_break", { kind: "inline", view: S.Struct({})
  * @since 0.5.0
  * @category catalog
  */
-export const link = make("link", { kind: "inline", view: S.Struct({ href: S.String, title: S.Option(S.String) }) })
+export const link = make("link", {
+  kind: "inline",
+  view: Schema.Struct({ href: Schema.String, title: Schema.Option(Schema.String) })
+})
 
 /**
  * A reference to an entity, such as a person or a page: its kind, its
@@ -741,7 +748,7 @@ export const link = make("link", { kind: "inline", view: S.Struct({ href: S.Stri
  */
 export const mention = make("mention", {
   kind: "inline",
-  view: S.Struct({ kind: S.String, id: S.String, label: S.String })
+  view: Schema.Struct({ kind: Schema.String, id: Schema.String, label: Schema.String })
 })
 
 /**
@@ -750,7 +757,7 @@ export const mention = make("mention", {
  * @since 0.5.0
  * @category catalog
  */
-export const strong = make("strong", { kind: "mark", view: S.Struct({}) })
+export const strong = make("strong", { kind: "mark", view: Schema.Struct({}) })
 
 /**
  * Emphasis (italic).
@@ -758,7 +765,7 @@ export const strong = make("strong", { kind: "mark", view: S.Struct({}) })
  * @since 0.5.0
  * @category catalog
  */
-export const emphasis = make("emphasis", { kind: "mark", view: S.Struct({}) })
+export const emphasis = make("emphasis", { kind: "mark", view: Schema.Struct({}) })
 
 /**
  * Inline code.
@@ -766,7 +773,7 @@ export const emphasis = make("emphasis", { kind: "mark", view: S.Struct({}) })
  * @since 0.5.0
  * @category catalog
  */
-export const code = make("code", { kind: "mark", view: S.Struct({}) })
+export const code = make("code", { kind: "mark", view: Schema.Struct({}) })
 
 /**
  * A list whose items are marked with bullets.
@@ -774,7 +781,7 @@ export const code = make("code", { kind: "mark", view: S.Struct({}) })
  * @since 0.6.0
  * @category catalog
  */
-export const bulletList = make("bullet_list", { kind: "block", view: S.Struct({}) })
+export const bulletList = make("bullet_list", { kind: "block", view: Schema.Struct({}) })
 
 /**
  * A numbered list, with the number its first item has.
@@ -782,7 +789,7 @@ export const bulletList = make("bullet_list", { kind: "block", view: S.Struct({}
  * @since 0.6.0
  * @category catalog
  */
-export const orderedList = make("ordered_list", { kind: "block", view: S.Struct({ start: S.Int }) })
+export const orderedList = make("ordered_list", { kind: "block", view: Schema.Struct({ start: Schema.Int }) })
 
 /**
  * An item of a `bulletList` or an `orderedList`.
@@ -790,7 +797,7 @@ export const orderedList = make("ordered_list", { kind: "block", view: S.Struct(
  * @since 0.6.0
  * @category catalog
  */
-export const listItem = make("list_item", { kind: "block", view: S.Struct({}) })
+export const listItem = make("list_item", { kind: "block", view: Schema.Struct({}) })
 
 /**
  * A list item with a checkbox (a GFM task list item), and whether it is
@@ -800,7 +807,7 @@ export const listItem = make("list_item", { kind: "block", view: S.Struct({}) })
  * @category catalog
  */
 export const taskItem = extend(
-  make("task_item", { kind: "block", view: S.Struct({ isChecked: S.Boolean }) }),
+  make("task_item", { kind: "block", view: Schema.Struct({ isChecked: Schema.Boolean }) }),
   listItem,
   () => ({})
 )
@@ -811,7 +818,7 @@ export const taskItem = extend(
  * @since 0.11.0
  * @category catalog
  */
-export const strikethrough = make("strikethrough", { kind: "mark", view: S.Struct({}) })
+export const strikethrough = make("strikethrough", { kind: "mark", view: Schema.Struct({}) })
 
 /**
  * A reference to a footnote, by its label (GFM `[^label]`).
@@ -819,7 +826,10 @@ export const strikethrough = make("strikethrough", { kind: "mark", view: S.Struc
  * @since 0.11.0
  * @category catalog
  */
-export const footnoteReference = make("footnote_reference", { kind: "inline", view: S.Struct({ label: S.String }) })
+export const footnoteReference = make("footnote_reference", {
+  kind: "inline",
+  view: Schema.Struct({ label: Schema.String })
+})
 
 /**
  * A footnote's content, with the label its references use (GFM
@@ -830,10 +840,14 @@ export const footnoteReference = make("footnote_reference", { kind: "inline", vi
  */
 export const footnoteDefinition = make("footnote_definition", {
   kind: "block",
-  view: S.Struct({ label: S.String })
+  view: Schema.Struct({ label: Schema.String })
 })
 
-const cellView = S.Struct({ colspan: S.Int, rowspan: S.Int, colwidth: S.Option(S.Array(S.Int)) })
+const cellView = Schema.Struct({
+  colspan: Schema.Int,
+  rowspan: Schema.Int,
+  colwidth: Schema.Option(Schema.Array(Schema.Int))
+})
 
 /**
  * A table: a block holding `tableRow`s.
@@ -841,7 +855,7 @@ const cellView = S.Struct({ colspan: S.Int, rowspan: S.Int, colwidth: S.Option(S
  * @since 0.5.0
  * @category catalog
  */
-export const table = make("table", { kind: "block", view: S.Struct({}) })
+export const table = make("table", { kind: "block", view: Schema.Struct({}) })
 
 /**
  * A row of a table, holding `tableCell`s and `tableHeader`s.
@@ -849,7 +863,7 @@ export const table = make("table", { kind: "block", view: S.Struct({}) })
  * @since 0.5.0
  * @category catalog
  */
-export const tableRow = make("table_row", { kind: "block", view: S.Struct({}) })
+export const tableRow = make("table_row", { kind: "block", view: Schema.Struct({}) })
 
 /**
  * A table cell, with the columns and rows it spans and its column
@@ -887,8 +901,8 @@ const tableRoleBindings = {
   header_cell: play(tableHeader, { set: writeCell, get: readCell })
 } satisfies Readonly<Record<string, Binding>>
 
-const isTableRoleName = (u: unknown): u is keyof typeof tableRoleBindings =>
-  u === "table" || u === "row" || u === "cell" || u === "header_cell"
+const isTableRoleName = (input: unknown): input is keyof typeof tableRoleBindings =>
+  input === "table" || input === "row" || input === "cell" || input === "header_cell"
 
 /**
  * A spec's bindings, with the table role its `tableRole` names (as
@@ -904,6 +918,6 @@ export const specBindings = (spec: {
   const fromTableRole = isTableRoleName(spec.tableRole) ? Option.some(tableRoleBindings[spec.tableRole]) : Option.none()
   return Option.match(fromTableRole, {
     onNone: () => roles,
-    onSome: (binding) => (roles.some((b) => b.role.id === binding.role.id) ? roles : [...roles, binding])
+    onSome: (binding) => (roles.some((role) => role.role.id === binding.role.id) ? roles : [...roles, binding])
   })
 }

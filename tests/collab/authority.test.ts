@@ -124,14 +124,14 @@ describe("connect", () => {
         views,
         (view, client) =>
           Effect.forEach(
-            Array.from({ length: 12 }, (_, i) => i),
-            (i) =>
+            Array.from({ length: 12 }, (_, index) => index),
+            (index) =>
               Effect.gen(function* () {
-                yield* Effect.replicateEffect(Effect.yieldNow, (i * (client + 2)) % 7, { discard: true })
+                yield* Effect.replicateEffect(Effect.yieldNow, (index * (client + 2)) % 7, { discard: true })
                 const { size } = view.state.doc.content
-                if (i % 4 === 3) view.dispatchUnsafe(view.state.tr.deleteUnsafe(1, 3))
-                else if (i % 6 === 4) view.dispatchUnsafe(view.state.tr.splitUnsafe(2))
-                else type(view, `${client}`, i % 2 ? 1 : size - 1)
+                if (index % 4 === 3) view.dispatchUnsafe(view.state.tr.deleteUnsafe(1, 3))
+                else if (index % 6 === 4) view.dispatchUnsafe(view.state.tr.splitUnsafe(2))
+                else type(view, `${client}`, index % 2 ? 1 : size - 1)
               }),
             { concurrency: 1, discard: true }
           ),

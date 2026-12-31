@@ -167,7 +167,7 @@ describe("Editor (view)", () => {
       const ticks = new Plugin({
         state: {
           init: () => 0,
-          apply: (_tr: Transaction, n: number) => Effect.map(Effect.service(Tick), (t) => n + t.by)
+          apply: (_tr: Transaction, count: number) => Effect.map(Effect.service(Tick), (target) => count + target.by)
         }
       })
       const editor = yield* createEditor(union(defineBasicExtension(), definePlugin(ticks)), { doc: "<p>x</p>" })

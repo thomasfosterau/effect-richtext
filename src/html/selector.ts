@@ -5,7 +5,7 @@
  * sibling combinators.
  */
 import * as Option from "effect/Option"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import type { SElement, SNode } from "./dom.ts"
 
 /** A compiled selector. @internal */
@@ -73,12 +73,12 @@ function matchFrom(compounds: ReadonlyArray<Compound>, index: number, el: SEleme
 }
 
 const attrTests = {
-  "=": (a, e) => a === e,
-  "~=": (a, e) => e !== "" && a.split(/\s+/).includes(e),
-  "|=": (a, e) => a === e || a.startsWith(e + "-"),
-  "^=": (a, e) => e !== "" && a.startsWith(e),
-  "$=": (a, e) => e !== "" && a.endsWith(e),
-  "*=": (a, e) => e !== "" && a.includes(e)
+  "=": (left, entry) => left === entry,
+  "~=": (left, entry) => entry !== "" && left.split(/\s+/).includes(entry),
+  "|=": (left, entry) => left === entry || left.startsWith(entry + "-"),
+  "^=": (left, entry) => entry !== "" && left.startsWith(entry),
+  "$=": (left, entry) => entry !== "" && left.endsWith(entry),
+  "*=": (left, entry) => entry !== "" && left.includes(entry)
 } satisfies Record<string, (actual: string, expected: string) => boolean>
 
 const pseudoClasses = {
@@ -178,7 +178,7 @@ class SelectorReader {
         tests.push((el) => !inner(el))
       } else if (this.eat(":")) {
         const pseudo = Option.getOrUndefined(
-          Rec.get<string, Simple>(pseudoClasses, this.readIdentifier().toLowerCase())
+          Record.get<string, Simple>(pseudoClasses, this.readIdentifier().toLowerCase())
         )
         if (!pseudo) this.fail()
         tests.push(pseudo)
@@ -226,7 +226,9 @@ class SelectorReader {
     const insensitive = this.eat("i") || this.eat("I")
     this.skipSpace()
     if (!this.eat("]")) this.fail()
-    const test = Option.getOrUndefined(Rec.get<string, (actual: string, expected: string) => boolean>(attrTests, op[0]))
+    const test = Option.getOrUndefined(
+      Record.get<string, (actual: string, expected: string) => boolean>(attrTests, op[0])
+    )
     if (!test) this.fail()
     const expected = insensitive ? value.toLowerCase() : value
     return (el) => {

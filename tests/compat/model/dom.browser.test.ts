@@ -81,7 +81,11 @@ function open(html: string, nodes: (string | PMNode)[], openStart: number, openE
     const result = parser.parseSlice(dom, options)
     ist(
       result,
-      new Slice(Fragment.from(nodes.map((n) => (Predicate.isString(n) ? schema.text(n) : n))), openStart, openEnd),
+      new Slice(
+        Fragment.from(nodes.map((node) => (Predicate.isString(node) ? schema.text(node) : node))),
+        openStart,
+        openEnd
+      ),
       eq
     )
   }
@@ -227,9 +231,16 @@ describe("DOMParser", () => {
         })
       })
       // SAFETY: the tests call each builder as the node or mark builder it is.
-      const b = builders(commentSchema) as any
+      const buildersResult = builders(commentSchema) as any
       test(
-        b.doc(b.paragraph("one"), b.comment(b.paragraph("two"), b.paragraph(b.strong("three"))), b.paragraph("four")),
+        buildersResult.doc(
+          buildersResult.paragraph("one"),
+          buildersResult.comment(
+            buildersResult.paragraph("two"),
+            buildersResult.paragraph(buildersResult.strong("three"))
+          ),
+          buildersResult.paragraph("four")
+        ),
         '<p>one</p><div class="comment"><p>two</p><p><strong>three</strong></p></div><p>four</p>'
       )()
     })
@@ -253,15 +264,15 @@ describe("DOMParser", () => {
           }
         })
       })
-      const b = builders(commentSchema)
+      const buildersResult = builders(commentSchema)
       test(
         present(
-          b.schema.nodes.doc.createAndFill(undefined, [
+          buildersResult.schema.nodes.doc.createAndFill(undefined, [
             present(
-              b.schema.nodes.paragraph.createAndFill(undefined, [
-                b.schema.text("double comment", [
-                  b.schema.marks.comment.create({ id: 1 }),
-                  b.schema.marks.comment.create({ id: 2 })
+              buildersResult.schema.nodes.paragraph.createAndFill(undefined, [
+                buildersResult.schema.text("double comment", [
+                  buildersResult.schema.marks.comment.create({ id: 1 }),
+                  buildersResult.schema.marks.comment.create({ id: 2 })
                 ])
               ])
             )
@@ -283,9 +294,9 @@ describe("DOMParser", () => {
         })
       })
       // SAFETY: the tests call each builder as the node or mark builder it is.
-      const b = builders(markSchema) as any
+      const buildersResult = builders(markSchema) as any
       test(
-        b.doc(b.paragraph(b.test("a", b.image({ src: "x" }), "b"))),
+        buildersResult.doc(buildersResult.paragraph(buildersResult.test("a", buildersResult.image({ src: "x" }), "b"))),
         '<p><test>a</test><test><img src="x"></test><test>b</test></p>'
       )()
     })
@@ -306,16 +317,18 @@ describe("DOMParser", () => {
       })
 
       // SAFETY: the tests call each builder as the node or mark builder it is.
-      const b = builders(xmlnsSchema) as any
-      const d = b.doc(b.svg())
+      const buildersResult = builders(xmlnsSchema) as any
+      const docResult = buildersResult.doc(buildersResult.svg())
       test(
-        d,
+        docResult,
         '<svg xmlns="http://www.w3.org/2000/svg"><use xmlns:ns1="http://www.w3.org/1999/xlink" ns1:href="#svg-id"/></svg>',
         xmlDocument
       )()
 
       const dom = xmlDocument.createElement("div")
-      dom.appendChild(DOMSerializer.fromSchema(xmlnsSchema).serializeFragment(d.content, { document: xmlDocument }))
+      dom.appendChild(
+        DOMSerializer.fromSchema(xmlnsSchema).serializeFragment(docResult.content, { document: xmlDocument })
+      )
       ist(dom.querySelector("svg").namespaceURI, "http://www.w3.org/2000/svg")
       ist(dom.querySelector("use").namespaceURI, "http://www.w3.org/2000/svg")
       ist(dom.querySelector("use").attributes[0].namespaceURI, "http://www.w3.org/1999/xlink")
@@ -547,7 +560,7 @@ describe("DOMParser", () => {
           ]
         })
       })
-      const b = builders(markSchema)
+      const buildersResult = builders(markSchema)
       const dom = document.createElement("div")
       dom.innerHTML = "<p style='text-decoration: line-through;'>o<s style='text-decoration: line-through;'>o</s>o</p>"
       let result = DOMParser.fromSchema(markSchema).parseSlice(dom)
@@ -555,13 +568,13 @@ describe("DOMParser", () => {
         result,
         new Slice(
           Fragment.from(
-            b.schema.nodes.paragraph.create(undefined, [
-              b.schema.text("o", [b.schema.marks.s.create({ "data-s": "style" })]),
-              b.schema.text("o", [
-                b.schema.marks.s.create({ "data-s": "style" }),
-                b.schema.marks.s.create({ "data-s": "tag" })
+            buildersResult.schema.nodes.paragraph.create(undefined, [
+              buildersResult.schema.text("o", [buildersResult.schema.marks.s.create({ "data-s": "style" })]),
+              buildersResult.schema.text("o", [
+                buildersResult.schema.marks.s.create({ "data-s": "style" }),
+                buildersResult.schema.marks.s.create({ "data-s": "tag" })
               ]),
-              b.schema.text("o", [b.schema.marks.s.create({ "data-s": "style" })])
+              buildersResult.schema.text("o", [buildersResult.schema.marks.s.create({ "data-s": "style" })])
             ])
           ),
           1,
@@ -577,13 +590,13 @@ describe("DOMParser", () => {
         result,
         new Slice(
           Fragment.from(
-            b.schema.nodes.paragraph.create(undefined, [
-              b.schema.text("o", [
-                b.schema.marks.s.create({ "data-s": "style" }),
-                b.schema.marks.s.create({ "data-s": "tag" })
+            buildersResult.schema.nodes.paragraph.create(undefined, [
+              buildersResult.schema.text("o", [
+                buildersResult.schema.marks.s.create({ "data-s": "style" }),
+                buildersResult.schema.marks.s.create({ "data-s": "tag" })
               ]),
-              b.schema.text("o", [b.schema.marks.s.create({ "data-s": "style" })]),
-              b.schema.text("o")
+              buildersResult.schema.text("o", [buildersResult.schema.marks.s.create({ "data-s": "style" })]),
+              buildersResult.schema.text("o")
             ])
           ),
           1,
@@ -594,26 +607,26 @@ describe("DOMParser", () => {
     })
 
     it("can temporary shadow a mark with another configuration of the same type", () => {
-      const s = new Schema({
+      const state = new Schema({
         nodes: schema.spec.nodes,
         marks: {
           color: {
             attrs: { color: {} },
-            toDOM: (m) => ["span", { style: `color: ${m.attrs.color}` }],
-            parseDOM: [{ style: "color", getAttrs: (v) => ({ color: v }) }]
+            toDOM: (mark) => ["span", { style: `color: ${mark.attrs.color}` }],
+            parseDOM: [{ style: "color", getAttrs: (value) => ({ color: value }) }]
           }
         }
       })
-      const d = DOMParser.fromSchema(s).parse(
+      const node = DOMParser.fromSchema(state).parse(
         domFrom('<p><span style="color: red">abc<span style="color: blue">def</span>ghi</span></p>')
       )
       ist(
-        d,
-        s.node("doc", null, [
-          s.node("paragraph", null, [
-            s.text("abc", [s.mark("color", { color: "red" })]),
-            s.text("def", [s.mark("color", { color: "blue" })]),
-            s.text("ghi", [s.mark("color", { color: "red" })])
+        node,
+        state.node("doc", null, [
+          state.node("paragraph", null, [
+            state.text("abc", [state.mark("color", { color: "red" })]),
+            state.text("def", [state.mark("color", { color: "blue" })]),
+            state.text("ghi", [state.mark("color", { color: "red" })])
           ])
         ]),
         eq
@@ -782,20 +795,20 @@ describe("DOMParser", () => {
     })
 
     it("inserts line break replacements", () => {
-      const s = new Schema({
+      const state = new Schema({
         nodes: schema.spec.nodes.update("hard_break", {
           ...schema.spec.nodes.get("hard_break"),
           linebreakReplacement: true
         })
       })
       ist(
-        DOMParser.fromSchema(s)
+        DOMParser.fromSchema(state)
           .parse(domFrom("<p><span style='white-space: pre'>one\ntwo\n\nthree</span></p>"))
           .toString(),
         'doc(paragraph("one", hard_break, "two", hard_break, hard_break, "three"))'
       )
       ist(
-        DOMParser.fromSchema(s).parse(domFrom("<p><span>one\ntwo\n\nthree</span></p>")).toString(),
+        DOMParser.fromSchema(state).parse(domFrom("<p><span>one\ntwo\n\nthree</span></p>")).toString(),
         'doc(paragraph("one two three"))'
       )
     })
@@ -814,7 +827,7 @@ describe("DOMParser", () => {
       })
       ist(
         DOMParser.schemaRules(schema)
-          .map((r) => ("tag" in r ? r.tag : undefined))
+          .map((schemaRule) => ("tag" in schemaRule ? schemaRule.tag : undefined))
           .join(" "),
         "i em foo bar"
       )
@@ -839,7 +852,7 @@ describe("DOMParser", () => {
       })
       ist(
         DOMParser.schemaRules(schema)
-          .map((r) => ("tag" in r ? r.tag : undefined))
+          .map((schemaRule) => ("tag" in schemaRule ? schemaRule.tag : undefined))
           .join(" "),
         "em bar foo i"
       )
@@ -847,15 +860,15 @@ describe("DOMParser", () => {
 
     it("includes nodes when namespace is correct", () => {
       const doc = xmlDocument.createElement("doc")
-      const h = xmlDocument.createElementNS("urn:ns", "h")
-      doc.appendChild(h)
+      const elementNS = xmlDocument.createElementNS("urn:ns", "h")
+      doc.appendChild(elementNS)
       ist(nsParse(doc, "urn:ns").childCount, 1)
     })
 
     it("excludes nodes when namespace is wrong", () => {
       const doc = xmlDocument.createElement("doc")
-      const h = xmlDocument.createElementNS("urn:nt", "h")
-      doc.appendChild(h)
+      const elementNS = xmlDocument.createElementNS("urn:nt", "h")
+      doc.appendChild(elementNS)
       ist(nsParse(doc, "urn:ns").childCount, 0)
     })
 
@@ -863,29 +876,29 @@ describe("DOMParser", () => {
       const doc = xmlDocument.createElement("doc")
       // in HTML documents, createElement gives namespace
       // 'http://www.w3.org/1999/xhtml' so use createElementNS
-      const h = xmlDocument.createElementNS(null, "h")
-      doc.appendChild(h)
+      const elementNS = xmlDocument.createElementNS(null, "h")
+      doc.appendChild(elementNS)
       ist(nsParse(doc, "urn:ns").childCount, 0)
     })
 
     it("excludes nodes when namespace is wrong and xhtml", () => {
       const doc = xmlDocument.createElement("doc")
-      const h = xmlDocument.createElementNS("urn:nt", "h")
-      doc.appendChild(h)
+      const elementNS = xmlDocument.createElementNS("urn:nt", "h")
+      doc.appendChild(elementNS)
       ist(nsParse(doc, "http://www.w3.org/1999/xhtml").childCount, 0)
     })
 
     it("excludes nodes when namespace is wrong and empty", () => {
       const doc = xmlDocument.createElement("doc")
-      const h = xmlDocument.createElementNS("urn:nt", "h")
-      doc.appendChild(h)
+      const elementNS = xmlDocument.createElementNS("urn:nt", "h")
+      doc.appendChild(elementNS)
       ist(nsParse(doc, "").childCount, 0)
     })
 
     it("includes nodes when namespace is correct and empty", () => {
       const doc = xmlDocument.createElement("doc")
-      const h = xmlDocument.createElementNS(null, "h")
-      doc.appendChild(h)
+      const elementNS = xmlDocument.createElementNS(null, "h")
+      doc.appendChild(elementNS)
       ist(nsParse(doc).childCount, 1)
     })
   })

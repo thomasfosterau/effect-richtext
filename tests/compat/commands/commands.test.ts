@@ -63,9 +63,9 @@ function t(node: Node): { readonly [name: string]: number } {
 }
 
 function selFor(doc: Node) {
-  const a = t(doc).a
-  if (a != null) {
-    const $a = doc.resolve(a)
+  const amount = t(doc).a
+  if (amount != null) {
+    const $a = doc.resolve(amount)
     if ($a.parent.inlineContent) return new TextSelection($a, t(doc).b != null ? doc.resolve(t(doc).b) : undefined)
     else return new NodeSelection($a)
   }
@@ -127,7 +127,7 @@ describe("joinBackward", () => {
   it("does nothing at start of doc", () => apply(doc(p("<a>foo")), joinBackward, null))
 
   it("can join single-textblock-child nodes", () => {
-    const s = new Schema({
+    const value = new Schema({
       nodes: {
         text: { inline: true },
         doc: { content: "block+" },
@@ -135,9 +135,9 @@ describe("joinBackward", () => {
         para: { content: "text*" }
       }
     })
-    const doc = s.node("doc", null, [
-      s.node("block", null, [s.node("para", null, [s.text("a")])]),
-      s.node("block", null, [s.node("para", null, [s.text("b")])])
+    const doc = value.node("doc", null, [
+      value.node("block", null, [value.node("para", null, [value.text("a")])]),
+      value.node("block", null, [value.node("para", null, [value.text("b")])])
     ])
     let state = EditorState.create({ doc, selection: TextSelection.near(doc.resolve(7)) })
     ist(joinBackward(state, (tr) => (state = state.apply(tr))))
@@ -389,9 +389,9 @@ describe("splitBlock", () => {
         content: "inline*"
       })
   })
-  function hDoc(a: number) {
+  function hDoc(amount: number) {
     const hDoc = hSchema.node("doc", null, [hSchema.node("heading", { level: 1 }, hSchema.text("foobar"))])
-    Reflect.set(hDoc, "tag", { a })
+    Reflect.set(hDoc, "tag", { a: amount })
     return hDoc
   }
 
@@ -416,12 +416,12 @@ describe("splitBlock", () => {
     ))
 
   it("can split an inline node", () => {
-    const d = hSchema.node("doc", null, [
+    const node = hSchema.node("doc", null, [
       hSchema.node("heading", { level: 1 }, [hSchema.node("span", null, hSchema.text("abcd"))])
     ])
-    Reflect.set(d, "tag", { a: 4 })
+    Reflect.set(node, "tag", { a: 4 })
     apply(
-      d,
+      node,
       splitBlock,
       hSchema.node("doc", null, [
         hSchema.node("heading", { level: 1 }, hSchema.node("span", null, hSchema.text("ab"))),
@@ -431,7 +431,7 @@ describe("splitBlock", () => {
   })
 
   it("prefers textblocks", () => {
-    const s = new Schema({
+    const state = new Schema({
       nodes: {
         text: {},
         para: {
@@ -449,12 +449,15 @@ describe("splitBlock", () => {
         doc: { content: "para* section*" }
       }
     })
-    const doc = s.node("doc", null, [s.node("para", null, [s.text("hello")])])
+    const doc = state.node("doc", null, [state.node("para", null, [state.text("hello")])])
     Reflect.set(doc, "tag", { a: 3 })
     apply(
       doc,
       splitBlock,
-      s.node("doc", null, [s.node("para", null, [s.text("he")]), s.node("para", null, [s.text("llo")])])
+      state.node("doc", null, [
+        state.node("para", null, [state.text("he")]),
+        state.node("para", null, [state.text("llo")])
+      ])
     )
   })
 })
@@ -463,14 +466,14 @@ describe("splitBlockAs", () => {
   it("splits to the appropriate type", () =>
     apply(
       doc(p("on<a>e")),
-      splitBlockAs((n) => ({ type: n.type.schema.nodes.heading, attrs: { level: 1 } })),
+      splitBlockAs((node) => ({ type: node.type.schema.nodes.heading, attrs: { level: 1 } })),
       doc(p("on"), h1("<a>e"))
     ))
 
   it("passes an end-of-block flag", () =>
     apply(
       doc(p("one<a>")),
-      splitBlockAs((n, e) => (e ? { type: n.type.schema.nodes.code_block } : null)),
+      splitBlockAs((node, flag) => (flag ? { type: node.type.schema.nodes.code_block } : null)),
       doc(p("one"), pre("<a>"))
     ))
 })

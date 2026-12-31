@@ -1,6 +1,6 @@
 // Ported from prosemirror-transform/test/trans.ts (MIT, Marijn Haverbeke and others)
-import * as Rec from "effect/Record"
-import * as Arr from "effect/Array"
+import * as Record from "effect/Record"
+import * as Array from "effect/Array"
 import * as Schema from "effect/Schema"
 import type { Node } from "@thomasfosterau/effect-richtext/Model"
 import { eq } from "@thomasfosterau/effect-richtext/TestBuilder"
@@ -11,7 +11,9 @@ import { jsonRoundTrip } from "../utils/json.ts"
 
 function invert(transform: Transform<any>): Transform<any> {
   const out = new Transform(transform.doc)
-  Arr.reverse(transform.steps.map((step, i) => step.invert(transform.docs[i]))).forEach((step) => out.stepUnsafe(step))
+  Array.reverse(transform.steps.map((step, index) => step.invert(transform.docs[index]))).forEach((step) =>
+    out.stepUnsafe(step)
+  )
   return out
 }
 
@@ -19,9 +21,11 @@ function testMapping(mapping: Mapping, pos: number, newPos: number) {
   const mapped = mapping.map(pos, 1)
   ist(mapped, newPos)
 
-  const remap = new Mapping(mapping.maps.map((m) => m.invert()))
+  const remap = new Mapping(mapping.maps.map((map) => map.invert()))
   // Each map mirrors its inverse, which sits at the same index.
-  Arr.reverse(mapping.maps.map((map, i) => [map, i] as const)).forEach(([map, i]) => remap.appendMap(map, i))
+  Array.reverse(mapping.maps.map((map, index) => [map, index] as const)).forEach(([map, index]) =>
+    remap.appendMap(map, index)
+  )
   ist(remap.map(pos, 1), pos)
 }
 
@@ -49,5 +53,5 @@ export function testTransform(tr: Transform<any>, expect: Node<any>) {
 
   const expectTags = tagsOf(expect),
     beforeTags = tagsOf(tr.before)
-  Rec.keys(expectTags).forEach((tag) => testMapping(tr.mapping, beforeTags[tag], expectTags[tag]))
+  Record.keys(expectTags).forEach((tag) => testMapping(tr.mapping, beforeTags[tag], expectTags[tag]))
 }

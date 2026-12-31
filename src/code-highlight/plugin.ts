@@ -1,8 +1,8 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
-import * as P from "effect/Predicate"
-import * as R from "effect/Record"
-import * as Str from "effect/String"
+import * as Predicate from "effect/Predicate"
+import * as Record from "effect/Record"
+import * as String from "effect/String"
 import { type AnySchema, type DOMOutputSpec, DOMSerializer, type Node, Role } from "../Model.ts"
 import { Plugin, PluginKey, type Transaction } from "../State.ts"
 import type { StepMap } from "../Transform.ts"
@@ -23,13 +23,13 @@ export const languageOf = (node: Node<any, any>): Option.Option<string> => {
   return Option.orElse(
     Option.flatMap(Role.get(node, Role.codeBlock), (view) => view.language),
     () =>
-      Arr.findFirst(["language", "params"], (name) => {
+      Array.findFirst(["language", "params"], (name) => {
         const value: unknown = node.attrs[name]
-        return P.isString(value)
-          ? Arr.head(Str.split(value.trim(), /\s+/)).pipe(Option.filter(Str.isNonEmpty))
+        return Predicate.isString(value)
+          ? Array.head(String.split(value.trim(), /\s+/)).pipe(Option.filter(String.isNonEmpty))
           : Option.none()
       })
-  ).pipe(Option.filter(Str.isNonEmpty))
+  ).pipe(Option.filter(String.isNonEmpty))
 }
 
 /**
@@ -46,7 +46,7 @@ const blockDecorations = (node: Node<any, any>, pos: number, highlighter: Highli
   Option.match(highlightNode(node, highlighter), {
     onNone: () => [],
     onSome: (tokens) =>
-      Arr.map(tokens, (token) =>
+      Array.map(tokens, (token) =>
         Decoration.inline(pos + 1 + token.from, pos + 1 + token.to, { class: token.className })
       )
   })
@@ -90,12 +90,12 @@ const update = (tr: Transaction<any>, set: DecorationSet, highlighter: Highlight
       return false
     })
   )
-  const touched = Arr.dedupeWith(found, (a, b) => a[0] === b[0])
-  return Arr.match(touched, {
+  const touched = Array.dedupeWith(found, (left, right) => left[0] === right[0])
+  return Array.match(touched, {
     onEmpty: () => mapped,
     onNonEmpty: (blocks) => {
-      const stale = Arr.flatMap(blocks, ([pos, node]) => mapped.find(pos + 1, pos + node.nodeSize - 1))
-      const fresh = Arr.flatMap(blocks, ([pos, node]) => blockDecorations(node, pos, highlighter))
+      const stale = Array.flatMap(blocks, ([pos, node]) => mapped.find(pos + 1, pos + node.nodeSize - 1))
+      const fresh = Array.flatMap(blocks, ([pos, node]) => blockDecorations(node, pos, highlighter))
       return mapped.remove(stale).add(tr.doc, fresh)
     }
   })
@@ -135,11 +135,11 @@ export const codeHighlight = <Sc extends AnySchema = AnySchema>(options: {
 type DomAttrs = Readonly<Record<string, string>>
 
 const isAttrs = (value: unknown): value is DomAttrs =>
-  P.isObject(value) && !Array.isArray(value) && !P.hasProperty(value, "nodeType")
+  Predicate.isObject(value) && !globalThis.Array.isArray(value) && !Predicate.hasProperty(value, "nodeType")
 
 const withClass = (attrs: DomAttrs, className: string) => {
-  const existing = Arr.filter((attrs.class ?? "").split(/\s+/), Str.isNonEmpty)
-  return { ...attrs, class: Arr.join(Arr.dedupe([...existing, className]), " ") }
+  const existing = Array.filter((attrs.class ?? "").split(/\s+/), String.isNonEmpty)
+  return { ...attrs, class: Array.join(Array.dedupe([...existing, className]), " ") }
 }
 
 const spans = (text: string, tokens: ReadonlyArray<Token>): ReadonlyArray<DOMOutputSpec> => {
@@ -159,7 +159,7 @@ const fillHole = (
   children: ReadonlyArray<DOMOutputSpec>,
   className: string
 ): Option.Option<DOMOutputSpec> => {
-  if (!Array.isArray(spec) || !P.isString(spec[0])) return Option.none()
+  if (!globalThis.Array.isArray(spec) || !Predicate.isString(spec[0])) return Option.none()
   const second: unknown = spec[1]
   const attrs: Option.Option<DomAttrs> = isAttrs(second) ? Option.some(second) : Option.none()
   const rest: ReadonlyArray<DOMOutputSpec | 0> = spec.slice(Option.isSome(attrs) ? 2 : 1)
@@ -173,11 +173,11 @@ const fillHole = (
       ...children
     ])
   }
-  return Arr.findFirst(rest, (child, index) =>
+  return Array.findFirst(rest, (child, index) =>
     Option.map(fillHole(child, children, className), (filled): DOMOutputSpec => [
       spec[0],
       ...Option.toArray(attrs),
-      ...Arr.map(rest, (other, at) => (at === index ? filled : other))
+      ...Array.map(rest, (other, at) => (at === index ? filled : other))
     ])
   )
 }
@@ -219,7 +219,7 @@ export const highlightSerializer = <Sc extends AnySchema>(
   base: DOMSerializer<Sc> = DOMSerializer.fromSchema(schema)
 ): DOMSerializer<Sc> => {
   const nodes = { ...base.nodes }
-  R.values(schema.nodes).forEach((type) => {
+  Record.values(schema.nodes).forEach((type) => {
     const serialize = nodes[type.name]
     if (!type.isTextblock || !type.spec.code || serialize === undefined) return
     nodes[type.name] = (node) => {

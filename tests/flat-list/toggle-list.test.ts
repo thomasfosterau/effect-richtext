@@ -4,37 +4,42 @@ import { createToggleListCommand } from "@thomasfosterau/effect-richtext/FlatLis
 import { setupTestingEditor } from "./setup.ts"
 
 describe("toggleList", () => {
-  const t = setupTestingEditor()
-  const { doc, p, orderedList, bulletList, uncheckedTaskList } = t
+  const testingEditor = setupTestingEditor()
+  const { doc, p: nodeBuilder, orderedList, bulletList, uncheckedTaskList } = testingEditor
   const toggleList = createToggleListCommand({ kind: "ordered" })
 
   it("can toggle list", () => {
-    const doc1 = doc(p("P1<a>"), p("P2"))
-    const doc2 = doc(orderedList(p("P1<a>")), p("P2"))
+    const doc1 = doc(nodeBuilder("P1<a>"), nodeBuilder("P2"))
+    const doc2 = doc(orderedList(nodeBuilder("P1<a>")), nodeBuilder("P2"))
 
-    t.applyCommand(toggleList, doc1, doc2)
-    t.applyCommand(toggleList, doc2, doc1)
+    testingEditor.applyCommand(toggleList, doc1, doc2)
+    testingEditor.applyCommand(toggleList, doc2, doc1)
   })
 
   it("can toggle list with multiple selected paragraphs", () => {
-    const doc1 = doc(p("P1"), p("<a>P2"), p("P3<b>"), p("P4"))
-    const doc2 = doc(p("P1"), orderedList(p("<a>P2")), orderedList(p("P3<b>")), p("P4"))
+    const doc1 = doc(nodeBuilder("P1"), nodeBuilder("<a>P2"), nodeBuilder("P3<b>"), nodeBuilder("P4"))
+    const doc2 = doc(
+      nodeBuilder("P1"),
+      orderedList(nodeBuilder("<a>P2")),
+      orderedList(nodeBuilder("P3<b>")),
+      nodeBuilder("P4")
+    )
 
-    t.applyCommand(toggleList, doc1, doc2)
-    t.applyCommand(toggleList, doc2, doc1)
+    testingEditor.applyCommand(toggleList, doc1, doc2)
+    testingEditor.applyCommand(toggleList, doc2, doc1)
   })
 
   it("can toggle a list to another kind", () => {
     const toggleBullet = createToggleListCommand({ kind: "bullet" })
     const toggleTask = createToggleListCommand({ kind: "task" })
 
-    const doc1 = doc(p("P1<a>"), p("P2"))
-    const doc2 = doc(uncheckedTaskList(p("P1<a>")), p("P2"))
-    const doc3 = doc(bulletList(p("P1<a>")), p("P2"))
+    const doc1 = doc(nodeBuilder("P1<a>"), nodeBuilder("P2"))
+    const doc2 = doc(uncheckedTaskList(nodeBuilder("P1<a>")), nodeBuilder("P2"))
+    const doc3 = doc(bulletList(nodeBuilder("P1<a>")), nodeBuilder("P2"))
 
-    t.applyCommand(toggleTask, doc1, doc2)
-    t.applyCommand(toggleBullet, doc2, doc3)
-    t.applyCommand(toggleTask, doc3, doc2)
-    t.applyCommand(toggleTask, doc2, doc1)
+    testingEditor.applyCommand(toggleTask, doc1, doc2)
+    testingEditor.applyCommand(toggleBullet, doc2, doc3)
+    testingEditor.applyCommand(toggleTask, doc3, doc2)
+    testingEditor.applyCommand(toggleTask, doc2, doc1)
   })
 })

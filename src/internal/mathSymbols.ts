@@ -1,8 +1,8 @@
 // TeX command names and the characters they stand for.
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as HashSet from "effect/HashSet"
 import type * as Option from "effect/Option"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as Result from "effect/Result"
 
 /**
@@ -10,10 +10,10 @@ import * as Result from "effect/Result"
  *
  * @internal
  */
-export type Table<V = string> = Rec.ReadonlyRecord<string, V>
+export type Table<V = string> = Record.ReadonlyRecord<string, V>
 
 /** @internal */
-export const lookup = <V>(table: Table<V>, key: string): Option.Option<V> => Rec.get(table, key)
+export const lookup = <V>(table: Table<V>, key: string): Option.Option<V> => Record.get(table, key)
 
 export const greek = {
   alpha: "α",
@@ -238,9 +238,9 @@ const aliases = HashSet.make(
   "prime"
 )
 
-export const commandFor: Table = Rec.fromEntries([
-  ...Arr.map(Rec.toEntries(greek), ([name, char]) => [char, name] as const),
-  ...Arr.filterMap(Rec.toEntries(operators), ([name, char]) =>
+export const commandFor: Table = Record.fromEntries([
+  ...Array.map(Record.toEntries(greek), ([name, char]) => [char, name] as const),
+  ...Array.filterMap(Record.toEntries(operators), ([name, char]) =>
     HashSet.has(aliases, name) ? Result.failVoid : Result.succeed([char, name] as const)
   )
 ])

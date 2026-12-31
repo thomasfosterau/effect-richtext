@@ -1,9 +1,9 @@
 import { assert, describe, it } from "@effect/vitest"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Order from "effect/Order"
-import * as Rec from "effect/Record"
-import * as S from "effect/Schema"
+import * as Record from "effect/Record"
+import * as Schema from "effect/Schema"
 import { Content, DocJSONSchema, DocSchema, NodeJSONSchemaOf } from "@thomasfosterau/effect-richtext/Model"
 import {
   a,
@@ -25,8 +25,8 @@ import {
 } from "@thomasfosterau/effect-richtext/TestBuilder"
 
 const DocJSON = DocJSONSchema(schema)
-const is = S.is(DocJSON)
-const decodeDoc = S.decodeUnknownSync(DocJSON)
+const is = Schema.is(DocJSON)
+const decodeDoc = Schema.decodeUnknownSync(DocJSON)
 const text = (value: string, ...marks: ReadonlyArray<object>) =>
   marks.length ? { type: "text", text: value, marks } : { type: "text", text: value }
 const para = (...content: ReadonlyArray<object>) => ({ type: "paragraph", content })
@@ -40,7 +40,7 @@ describe("DocJSONSchema", () => {
       doc(p(a({ href: "x" }, "link"), br(), img({ src: "i.png", alt: "x" }))),
       doc(code_block("let x"), ul(li(p("a")), li(p("b"), ol({ order: 3 }, li(p("c"))))))
     ]
-    docs.forEach((d) => assert.ok(is(d.toJSON()), d.toString()))
+    docs.forEach((taggedNode) => assert.ok(is(taggedNode.toJSON()), taggedNode.toString()))
   })
 
   it("checks content against content expressions", () => {
@@ -70,7 +70,7 @@ describe("DocJSONSchema", () => {
   })
 
   it("checks a node with a very long content", () => {
-    const blocks = Arr.makeBy(100_000, () => para(text("a")))
+    const blocks = Array.makeBy(100_000, () => para(text("a")))
     assert.ok(is({ type: "doc", content: blocks }))
     assert.ok(!is({ type: "doc", content: [...blocks, text("x")] }))
   })
@@ -94,7 +94,7 @@ describe("DocJSONSchema", () => {
       nodes: { doc: { content: Content.zeroOrMore("text") }, text: {} },
       marks: { a: { excludes: "b" }, b: {} }
     })
-    const isExclusive = S.is(DocJSONSchema(exclusive))
+    const isExclusive = Schema.is(DocJSONSchema(exclusive))
     assert.ok(isExclusive(docOf(text("x", { type: "a" }))))
     assert.ok(!isExclusive(docOf(text("x", { type: "a" }, { type: "b" }))))
   })
@@ -111,29 +111,29 @@ describe("DocJSONSchema", () => {
     const dated = DocSchema.makeUnsafe({
       nodes: {
         doc: { content: Content.zeroOrMore("note") },
-        note: { attrs: { at: S.DateTimeUtcFromString, tag: { validate: "string|null", default: null } } },
+        note: { attrs: { at: Schema.DateTimeUtcFromString, tag: { validate: "string|null", default: null } } },
         text: {}
       }
     })
-    const decoded = S.decodeUnknownSync(DocJSONSchema(dated))(
+    const decoded = Schema.decodeUnknownSync(DocJSONSchema(dated))(
       docOf({ type: "note", attrs: { at: "2026-01-02T00:00:00Z" } })
     )
     const note = decoded.content?.[0]
     assert.strictEqual(note?.type, "note")
     assert.strictEqual(note?.attrs.at.epochMilliseconds, 1_767_312_000_000)
-    assert.ok(!S.is(DocJSONSchema(dated))(docOf({ type: "note", attrs: { at: "2026-01-02", tag: 3 } })))
+    assert.ok(!Schema.is(DocJSONSchema(dated))(docOf({ type: "note", attrs: { at: "2026-01-02", tag: 3 } })))
   })
 
   it("drops unknown keys, or rejects them on request", () => {
     const input = docOf({ ...para(text("x")), extra: 1 })
-    const decoded = S.decodeUnknownSync(DocJSON)(input)
+    const decoded = Schema.decodeUnknownSync(DocJSON)(input)
     assert.deepStrictEqual<unknown>(decoded, docOf(para(text("x"))))
-    assert.throws(() => S.decodeUnknownSync(DocJSON)(input, { onExcessProperty: "error" }))
+    assert.throws(() => Schema.decodeUnknownSync(DocJSON)(input, { onExcessProperty: "error" }))
   })
 
   it.effect("fails in the error channel", () =>
     Effect.gen(function* () {
-      const result = yield* Effect.result(S.decodeUnknownEffect(DocJSON)(docOf()))
+      const result = yield* Effect.result(Schema.decodeUnknownEffect(DocJSON)(docOf()))
       assert.strictEqual(result._tag, "Failure")
     })
   )
@@ -144,14 +144,14 @@ describe("DocJSONSchema", () => {
   })
 
   it("has schemas for single node types", () => {
-    const isParagraph = S.is(NodeJSONSchemaOf(schema, "paragraph"))
+    const isParagraph = Schema.is(NodeJSONSchemaOf(schema, "paragraph"))
     assert.ok(isParagraph(para(text("x", { type: "em" }))))
     assert.ok(!isParagraph(docOf(para())))
   })
 
   it("converts to a JSON Schema with a definition per node and mark type", () => {
-    const document = S.toJsonSchemaDocument(DocJSON, { onExcessProperty: "error" })
-    assert.deepStrictEqual(Arr.sort(Rec.keys(document.definitions), Order.String), [
+    const document = Schema.toJsonSchemaDocument(DocJSON, { onExcessProperty: "error" })
+    assert.deepStrictEqual(Array.sort(Record.keys(document.definitions), Order.String), [
       "MarkJSON.code",
       "MarkJSON.em",
       "MarkJSON.link",

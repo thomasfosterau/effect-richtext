@@ -8,7 +8,7 @@ import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
 import * as Result from "effect/Result"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import * as SchemaGetter from "effect/SchemaGetter"
 import * as SchemaIssue from "effect/SchemaIssue"
 import { showJson } from "../internal/json.ts"
@@ -38,10 +38,10 @@ const decodeAttrsOrFail = (
   if (!Predicate.isObject(attrs)) return fail(`Invalid attributes for ${kind} ${name}`)
   const decoded = Result.try(() => decodeAttrs(defs, attrs))
   if (Result.isSuccess(decoded)) return Option.some(decoded.success)
-  const e = decoded.failure
-  if (isModelError(e)) throw e
+  const failure = decoded.failure
+  if (isModelError(failure)) throw failure
   return fail(
-    `Invalid attributes for ${kind} ${name}: ${Predicate.hasProperty(e, "message") ? String(e.message) : String(e)}`
+    `Invalid attributes for ${kind} ${name}: ${Predicate.hasProperty(failure, "message") ? String(failure.message) : String(failure)}`
   )
 }
 
@@ -59,7 +59,7 @@ export function nodeFromJSON<Sc extends AnySchema>(schema: Sc, json: any): Node<
   if (!Predicate.isObjectOrArray(json)) fail("Invalid input for Node.fromJSON")
   if (json.marks && !Array.isArray(json.marks)) fail("Invalid mark data for Node.fromJSON")
   const marks: ReadonlyArray<Mark<Sc>> = json.marks
-    ? json.marks.map((m: unknown) => markFromJSON(schema, m))
+    ? json.marks.map((mark: unknown) => markFromJSON(schema, mark))
     : Mark.none
   if (json.type === "text") {
     if (!Predicate.isString(json.text)) fail("Invalid text node in JSON")
@@ -84,7 +84,7 @@ export function nodeFromJSON<Sc extends AnySchema>(schema: Sc, json: any): Node<
 export function fragmentFromJSON<Sc extends AnySchema>(schema: Sc, value: any): Fragment<Sc> {
   if (!value) return Fragment.empty
   if (!Array.isArray(value)) fail("Invalid input for Fragment.fromJSON")
-  return Fragment.fromArray(value.map((n: unknown) => nodeFromJSON(schema, n)))
+  return Fragment.fromArray(value.map((node: unknown) => nodeFromJSON(schema, node)))
 }
 
 /** @internal */
@@ -115,28 +115,30 @@ export function sliceFromJSON<Sc extends AnySchema>(schema: Sc, value: any): Sli
  * @since 0.2.2
  * @category schemas
  */
-export const NodeJSONSchema: S.Codec<NodeJSON> = S.suspend(() =>
-  S.Struct({
-    type: S.String,
-    attrs: S.optionalKey(S.Record(S.String, S.Unknown)),
-    content: S.optionalKey(S.Array(NodeJSONSchema)),
-    marks: S.optionalKey(
-      S.Array(
-        S.Struct({
-          type: S.String,
-          attrs: S.optionalKey(S.Record(S.String, S.Unknown))
+export const NodeJSONSchema: Schema.Codec<NodeJSON> = Schema.suspend(() =>
+  Schema.Struct({
+    type: Schema.String,
+    attrs: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
+    content: Schema.optionalKey(Schema.Array(NodeJSONSchema)),
+    marks: Schema.optionalKey(
+      Schema.Array(
+        Schema.Struct({
+          type: Schema.String,
+          attrs: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown))
         })
       )
     ),
-    text: S.optionalKey(S.String)
+    text: Schema.optionalKey(Schema.String)
   }).annotate({ identifier: "NodeJSON" })
 )
 
-const wrap = <A>(f: () => A): Effect.Effect<A, SchemaIssue.Issue> =>
+const wrap = <A>(transform: () => A): Effect.Effect<A, SchemaIssue.Issue> =>
   Effect.try({
-    try: f,
-    catch: (e) =>
-      new SchemaIssue.InvalidValue({ message: Predicate.hasProperty(e, "message") ? String(e.message) : String(e) })
+    try: transform,
+    catch: (entry) =>
+      new SchemaIssue.InvalidValue({
+        message: Predicate.hasProperty(entry, "message") ? String(entry.message) : String(entry)
+      })
   })
 
 /**
@@ -169,12 +171,15 @@ const wrap = <A>(f: () => A): Effect.Effect<A, SchemaIssue.Issue> =>
  * @since 0.1.0
  * @category schemas
  */
-export const NodeFromJSON = <Sc extends AnySchema>(schema: Sc): S.Codec<Node<Sc>, NodeJSON> => {
-  const target = S.declare((u: unknown): u is Node<Sc> => u instanceof Node && u.type.schema === schema, {
-    title: "Node"
-  })
+export const NodeFromJSON = <Sc extends AnySchema>(schema: Sc): Schema.Codec<Node<Sc>, NodeJSON> => {
+  const target = Schema.declare(
+    (input: unknown): input is Node<Sc> => input instanceof Node && input.type.schema === schema,
+    {
+      title: "Node"
+    }
+  )
   return NodeJSONSchema.pipe(
-    S.decodeTo(target, {
+    Schema.decodeTo(target, {
       decode: SchemaGetter.transformEffect((json: NodeJSON) =>
         wrap(() => {
           const node = nodeFromJSON(schema, json)
@@ -236,12 +241,15 @@ export const applyUrlPolicy = <N extends Node<any, any>>(node: N, options: DocFr
 export const DocFromJSON = <Sc extends AnySchema>(
   schema: Sc,
   options: DocFromJSONOptions = {}
-): S.Codec<Node<Sc>, NodeJSON> => {
-  const target = S.declare((u: unknown): u is Node<Sc> => u instanceof Node && u.type === schema.topNodeType, {
-    title: "Document"
-  })
+): Schema.Codec<Node<Sc>, NodeJSON> => {
+  const target = Schema.declare(
+    (input: unknown): input is Node<Sc> => input instanceof Node && input.type === schema.topNodeType,
+    {
+      title: "Document"
+    }
+  )
   return NodeJSONSchema.pipe(
-    S.decodeTo(target, {
+    Schema.decodeTo(target, {
       decode: SchemaGetter.transformEffect((json: NodeJSON) =>
         wrap(() => {
           const node = nodeFromJSON(schema, json)

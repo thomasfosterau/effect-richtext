@@ -31,11 +31,11 @@ import { tagsOf } from "../utils/tags.ts"
 type Query = SearchQueryConfig & { readonly range?: SearchRange }
 
 const mkState = ({ range, ...config }: Query, start: Node<any>): EditorState<any> => {
-  const { a, b } = tagsOf(start)
+  const { a: first, b: second } = tagsOf(start)
   const initialQuery = new SearchQuery(config)
   return EditorState.createUnsafe({
     doc: start,
-    selection: a == null ? Selection.atStart(start) : TextSelection.createUnsafe(start, a, b),
+    selection: first == null ? Selection.atStart(start) : TextSelection.createUnsafe(start, first, second),
     plugins: [search(range ? { initialQuery, initialRange: range } : { initialQuery })]
   })
 }
@@ -54,9 +54,9 @@ const run = (state: EditorState<any>, command: SearchCommand) => {
 
 const testSelection = (query: Query, start: Node<any>, command: SearchCommand) => {
   const { result, state } = run(mkState(query, start), command)
-  const { c, d } = tagsOf(start)
-  ist(result, c != null)
-  if (c != null) ist(state.selection, TextSelection.createUnsafe(start, c, d), eq)
+  const { c: third, d: delta } = tagsOf(start)
+  ist(result, third != null)
+  if (third != null) ist(state.selection, TextSelection.createUnsafe(start, third, delta), eq)
 }
 
 const testReplace = (query: Query, start: Node<any>, next: Node<any>, command: SearchCommand) => {
@@ -70,7 +70,7 @@ const testReplace = (query: Query, start: Node<any>, next: Node<any>, command: S
 const filter: SearchQueryConfig["filter"] = (state, result) =>
   state.doc.rangeHasMark(result.from, result.to, state.schema.marks.em)
 
-const b = builders(
+const buildersResult = builders(
   DocSchema.makeUnsafe({
     nodes: {
       ...schema.spec.nodes,
@@ -225,16 +225,16 @@ describe("search", () => {
     it("replaces inside non-leaf atoms", () => {
       testReplace(
         { search: "footnote", replace: "NOTE" },
-        b.p("text", b.footnote("This is the <a>footnote<b> text")),
-        b.p("text", b.footnote("This is the <a>NOTE<b> text")),
+        buildersResult.p("text", buildersResult.footnote("This is the <a>footnote<b> text")),
+        buildersResult.p("text", buildersResult.footnote("This is the <a>NOTE<b> text")),
         replaceCurrent
       )
     })
     it("replaces delimiters with regexp inside non-leaf atoms", () => {
       testReplace(
         { search: "“([^”]+)”", replace: "$1", regexp: true },
-        b.p("text", b.footnote("This is the <a>“footnote”<b> text")),
-        b.p("text", b.footnote("This is the <a>footnote<b> text")),
+        buildersResult.p("text", buildersResult.footnote("This is the <a>“footnote”<b> text")),
+        buildersResult.p("text", buildersResult.footnote("This is the <a>footnote<b> text")),
         replaceCurrent
       )
     })

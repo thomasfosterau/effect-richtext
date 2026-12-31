@@ -4,23 +4,23 @@ import { atEndBlockBoundary, atStartBlockBoundary } from "../../src/flat-list/ut
 import { setupTestingEditor } from "./setup.ts"
 
 describe("boundary", () => {
-  const t = setupTestingEditor()
+  const testingEditor = setupTestingEditor()
 
-  const doc = t.doc(
+  const doc = testingEditor.doc(
     /*0*/
-    t.bulletList(
+    testingEditor.bulletList(
       /*1*/
-      t.p(/*2*/ "A1" /*4*/),
+      testingEditor.p(/*2*/ "A1" /*4*/),
       /*5*/
-      t.p(/*6*/ "A2" /*8*/)
+      testingEditor.p(/*6*/ "A2" /*8*/)
       /*9*/
     ),
     /*10*/
-    t.bulletList(
+    testingEditor.bulletList(
       /*11*/
-      t.bulletList(
+      testingEditor.bulletList(
         /*12*/
-        t.p(/*13*/ "B1" /*15*/)
+        testingEditor.p(/*13*/ "B1" /*15*/)
         /*16*/
       )
     )

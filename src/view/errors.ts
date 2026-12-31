@@ -20,4 +20,4 @@ export class ViewError extends Schema.TaggedError<ViewError, { readonly brand: u
  * @since 0.1.0
  * @category guards
  */
-export const isViewError = (u: unknown): u is ViewError => u instanceof ViewError
+export const isViewError = (input: unknown): input is ViewError => input instanceof ViewError

@@ -1,5 +1,5 @@
 // Ported from prosemirror-search (MIT, Marijn Haverbeke and others)
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
 import * as Result from "effect/Result"
@@ -144,8 +144,8 @@ const scanTextblocks = (
   let pos = isBackward ? start + node.content.size : start
   // Stops at the first result, for each step through a document's matches.
   // oxlint-disable-next-line effect/imperative-loops
-  for (let i = 0; i < node.childCount && Option.isNone(found); i++) {
-    const child = node.childUnsafe(isBackward ? node.childCount - 1 - i : i)
+  for (let index = 0; index < node.childCount && Option.isNone(found); index++) {
+    const child = node.childUnsafe(isBackward ? node.childCount - 1 - index : index)
     const childStart = isBackward ? pos - child.nodeSize : pos
     if (childStart < high && childStart + child.nodeSize > low) {
       found = scanTextblocks(child, from, to, scan, childStart + 1)
@@ -238,8 +238,8 @@ const isWordBoundary = (doc: Node<any, any>, pos: number): boolean => {
 type Part = string | number
 
 const partsOf = (replace: string): ReadonlyArray<Part> =>
-  Arr.map(
-    Arr.filter(replace.split(/(\$[$&\d])/), (part) => part !== ""),
+  Array.map(
+    Array.filter(replace.split(/(\$[$&\d])/), (part) => part !== ""),
     (part) => {
       if (!/^\$[$&\d]$/.test(part)) return part
       return part === "$$" ? "$" : part === "$&" ? 0 : Number(part.charAt(1))

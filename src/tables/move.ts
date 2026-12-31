@@ -1,7 +1,7 @@
 // Ported from prosemirror-tables (MIT, Marijn Haverbeke and others),
 // whose row and column moves come from Atlassian's editor-tables
 // (Apache-2.0).
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import type { Node } from "../Model.ts"
 import type { Transaction } from "../State.ts"
@@ -22,24 +22,25 @@ function selectionRangeIndexes(
 ): Option.Option<ReadonlyArray<number>> {
   let startIndex = start
   let endIndex = start
-  const cells = (i: number) => Option.getOrElse(cellsAt(i, tr.selection), () => [])
-  for (let i = start; i >= 0; i--) {
-    for (const cell of cells(i)) {
-      const maybeEndIndex = cell.node.attrs[span] + i - 1
-      if (maybeEndIndex >= startIndex) startIndex = i
+  const cells = (index: number) => Option.getOrElse(cellsAt(index, tr.selection), () => [])
+  for (let index = start; index >= 0; index--) {
+    for (const cell of cells(index)) {
+      const maybeEndIndex = cell.node.attrs[span] + index - 1
+      if (maybeEndIndex >= startIndex) startIndex = index
       if (maybeEndIndex > endIndex) endIndex = maybeEndIndex
     }
   }
-  for (let i = start; i <= endIndex; i++) {
-    for (const cell of cells(i)) {
-      const maybeEndIndex = cell.node.attrs[span] + i - 1
+  for (let index = start; index <= endIndex; index++) {
+    for (const cell of cells(index)) {
+      const maybeEndIndex = cell.node.attrs[span] + index - 1
       if (cell.node.attrs[span] > 1 && maybeEndIndex > endIndex) endIndex = maybeEndIndex
     }
   }
   // Leave out rows (or columns) without cells of their own.
   const indexes: Array<number> = []
-  for (let i = startIndex; i <= endIndex; i++) if (Arr.isReadonlyArrayNonEmpty(cells(i))) indexes.push(i)
-  return Arr.isReadonlyArrayNonEmpty(indexes) ? Option.some(indexes) : Option.none()
+  for (let index = startIndex; index <= endIndex; index++)
+    if (Array.isReadonlyArrayNonEmpty(cells(index))) indexes.push(index)
+  return Array.isReadonlyArrayNonEmpty(indexes) ? Option.some(indexes) : Option.none()
 }
 
 function moveRowInArrayOfRows<T>(
@@ -56,7 +57,7 @@ function moveRowInArrayOfRows<T>(
 }
 
 const transpose = <T>(array: ReadonlyArray<ReadonlyArray<T>>): Array<Array<T>> =>
-  array[0].map((_, i) => array.map((column) => column[i]))
+  array[0].map((_, index) => array.map((column) => column[index]))
 
 // The table's cells by row and column, with `None` in the slots that
 // a merged cell starting elsewhere covers.

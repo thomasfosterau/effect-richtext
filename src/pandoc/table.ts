@@ -1,4 +1,4 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as HashMap from "effect/HashMap"
 import * as HashSet from "effect/HashSet"
 import * as Option from "effect/Option"
@@ -16,25 +16,25 @@ export interface Span {
 // Cells may say they span any number of columns, so what is worked out for them is limited.
 const maxColumns = 1000
 
-const range = (length: number): ReadonlyArray<number> => Arr.makeBy(Math.min(length, maxColumns), (index) => index)
+const range = (length: number): ReadonlyArray<number> => Array.makeBy(Math.min(length, maxColumns), (index) => index)
 
 // `covered` is how many more rows each column is taken for, by cells above.
 const placeRow = (covered: ReadonlyArray<number>, row: ReadonlyArray<Span>) => {
   const isFree = (column: number) => (covered[column] ?? 0) === 0
   const firstFree = (from: number): number => (isFree(from) ? from : firstFree(from + 1))
-  const [, starts] = Arr.mapAccum(row, 0, (from, { colspan }) => {
+  const [, starts] = Array.mapAccum(row, 0, (from, { colspan }) => {
     const start = firstFree(from)
     return [start + Math.min(colspan, maxColumns), start]
   })
   const taken = HashMap.fromIterable(
-    Arr.zip(starts, row).flatMap(([start, { colspan, rowspan }]) =>
+    Array.zip(starts, row).flatMap(([start, { colspan, rowspan }]) =>
       range(colspan).map((offset) => [start + offset, rowspan - 1] as const)
     )
   )
-  const width = Math.max(covered.length, ...Array.from(HashMap.keys(taken), (column) => column + 1))
+  const width = Math.max(covered.length, ...globalThis.Array.from(HashMap.keys(taken), (column) => column + 1))
   return {
     starts,
-    covered: Arr.makeBy(width, (column) =>
+    covered: Array.makeBy(width, (column) =>
       Option.getOrElse(HashMap.get(taken, column), () => Math.max(0, (covered[column] ?? 0) - 1))
     )
   }
@@ -49,7 +49,7 @@ const placeRow = (covered: ReadonlyArray<number>, row: ReadonlyArray<Span>) => {
 export const placeCells = (
   rows: ReadonlyArray<ReadonlyArray<Span>>
 ): ReadonlyArray<{ readonly starts: ReadonlyArray<number>; readonly reach: number }> => {
-  const [, placed] = Arr.mapAccum(rows, Arr.empty<number>(), (before, row) => {
+  const [, placed] = Array.mapAccum(rows, Array.empty<number>(), (before, row) => {
     const { covered, starts } = placeRow(before, row)
     return [covered, { starts, reach: Math.max(0, ...covered) }]
   })
@@ -62,7 +62,7 @@ export const placeCells = (
  * @internal
  */
 export const runs = <A>(items: ReadonlyArray<A>, isSame: (a: A, b: A) => boolean): ReadonlyArray<ReadonlyArray<A>> =>
-  Arr.match(items, { onEmpty: () => [], onNonEmpty: Arr.groupWith(isSame) })
+  Array.match(items, { onEmpty: () => [], onNonEmpty: Array.groupWith(isSame) })
 
 /**
  * The value that every entry with the same key has, by key.

@@ -8,13 +8,13 @@ import { blockquote, doc, em, h1, h2, p, strong } from "@thomasfosterau/effect-r
 import ist from "../../utils/ist.ts"
 import { tagsOf } from "../../utils/tags.ts"
 
-function start(a: Node, b: Node) {
-  ist(a.content.findDiffStart(b.content), tagsOf(a).a)
+function start(left: Node, right: Node) {
+  ist(left.content.findDiffStart(right.content), tagsOf(left).a)
 }
 
-function end(a: Node, b: Node) {
-  const found = a.content.findDiffEnd(b.content)
-  ist(found && found.a, tagsOf(a).a)
+function end(left: Node, right: Node) {
+  const found = left.content.findDiffEnd(right.content)
+  ist(found && found.a, tagsOf(left).a)
 }
 
 describe("Fragment", () => {

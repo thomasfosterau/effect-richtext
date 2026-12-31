@@ -45,4 +45,5 @@ export type StateFailure = StateError | SelectionError
  * @since 0.1.0
  * @category guards
  */
-export const isStateFailure = (u: unknown): u is StateFailure => u instanceof StateError || u instanceof SelectionError
+export const isStateFailure = (input: unknown): input is StateFailure =>
+  input instanceof StateError || input instanceof SelectionError

@@ -1,8 +1,8 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Queue from "effect/Queue"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import type * as Scope from "effect/Scope"
 import * as Stream from "effect/Stream"
 import type { AnySchema } from "../Model.ts"
@@ -19,7 +19,7 @@ import { getVersion, receiveTransaction, type ReceiveOptions, sendableSteps } fr
  * @since 0.11.0
  * @category errors
  */
-export type SyncError = InvalidSteps | VersionConflict | S.SchemaError | StepError | StateFailure
+export type SyncError = InvalidSteps | VersionConflict | Schema.SchemaError | StepError | StateFailure
 
 /**
  * Options for `connect`.
@@ -52,7 +52,7 @@ export const connect = Effect.fn("Collab.connect")(function* <Sc extends AnySche
   options: ConnectOptions
 ): Effect.fn.Return<void, never, Scope.Scope> {
   const { authority } = options
-  const decode = S.decodeUnknownEffect(S.Array(StepFromJSON(view.state.schema)))
+  const decode = Schema.decodeUnknownEffect(Schema.Array(StepFromJSON(view.state.schema)))
 
   // Holds an item whenever the state changed since the last look at it.
   const updated = yield* Effect.acquireRelease(Queue.sliding<void>(1), Queue.shutdown)
@@ -90,7 +90,7 @@ export const connect = Effect.fn("Collab.connect")(function* <Sc extends AnySche
             : authority
                 .submit(
                   version,
-                  Arr.map(steps, (step) => step.toJSON()),
+                  Array.map(steps, (step) => step.toJSON()),
                   clientID
                 )
                 .pipe(

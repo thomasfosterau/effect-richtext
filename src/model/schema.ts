@@ -13,10 +13,10 @@
  */
 import type { NoKeys } from "../internal/types.ts"
 import type * as Effect from "effect/Effect"
-import * as Arr from "effect/Array"
-import * as Rec from "effect/Record"
+import * as Array from "effect/Array"
+import * as Record from "effect/Record"
 import * as Option from "effect/Option"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import * as SchemaAST from "effect/SchemaAST"
 import * as Predicate from "effect/Predicate"
 import { attempt } from "../internal/attempt.ts"
@@ -63,7 +63,7 @@ import { type Binding, checkKinds, type PlayedRoles, resolve as resolveRoles, sp
  * @category models
  */
 export interface AttributeSpec<A = any, I = any> {
-  readonly schema?: S.Codec<A, I>
+  readonly schema?: Schema.Codec<A, I>
   readonly default?: A
   readonly validate?: string | ((value: unknown) => void)
 }
@@ -75,7 +75,7 @@ export interface AttributeSpec<A = any, I = any> {
  * @since 0.1.0
  * @category models
  */
-export type AttributeDefinition = S.Top | AttributeSpec
+export type AttributeDefinition = Schema.Top | AttributeSpec
 
 /**
  * @since 0.1.0
@@ -440,9 +440,9 @@ type ValidateType<V extends string> = string extends V
  * @since 0.1.0
  * @category type-level
  */
-export type AttributeType<D> = D extends S.Top
+export type AttributeType<D> = D extends Schema.Top
   ? D["Type"]
-  : D extends { readonly schema: infer Sc extends S.Top }
+  : D extends { readonly schema: infer Sc extends Schema.Top }
     ? Sc["Type"]
     : D extends { readonly validate: infer V extends string }
       ? ValidateType<V>
@@ -556,7 +556,7 @@ type Fail<Bad, Message extends string> = [Bad] extends [never] ? unknown : { rea
 
 // The attributes whose `default` is not a value of their `schema`.
 type BadDefaults<Defs> = {
-  [K in keyof Defs]: Defs[K] extends { readonly schema: infer Sch extends S.Top; readonly default: infer D }
+  [K in keyof Defs]: Defs[K] extends { readonly schema: infer Sch extends Schema.Top; readonly default: infer D }
     ? [D] extends [Sch["Type"]]
       ? never
       : K
@@ -690,20 +690,22 @@ export type FragmentInput<Sc extends AnySchema = AnySchema, N extends string = s
 export class Attribute {
   readonly hasDefault: boolean
   readonly default: unknown
-  readonly schema: Option.Option<S.Codec<any, any>>
+  readonly schema: Option.Option<Schema.Codec<any, any>>
   readonly validate: Option.Option<(value: unknown) => void>
   readonly is: Option.Option<(value: unknown) => boolean>
   // The schema has no transformation (see attrsCodec).
   readonly identityCodec: boolean
 
   constructor(typeName: string, attrName: string, definition: AttributeDefinition) {
-    // SAFETY: attribute schemas decode the JSON values stored in attributes.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const options: AttributeSpec = S.isSchema(definition) ? { schema: definition as S.Codec<any, any> } : definition
+    const options: AttributeSpec = Schema.isSchema(definition)
+      ? // SAFETY: attribute schemas decode the JSON values stored in attributes.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+        { schema: definition as Schema.Codec<any, any> }
+      : definition
     this.hasDefault = Object.prototype.hasOwnProperty.call(options, "default")
     this.default = options.default
     this.schema = Option.fromUndefinedOr(options.schema)
-    this.is = Option.map(this.schema, (schema) => S.is(schema))
+    this.is = Option.map(this.schema, (schema) => Schema.is(schema))
     this.identityCodec = !options.schema || SchemaAST.toEncoded(options.schema.ast) === options.schema.ast
     this.validate = Predicate.isString(options.validate)
       ? Option.some(validateType(typeName, attrName, options.validate))
@@ -741,13 +743,13 @@ function validateType(typeName: string, attrName: string, type: string) {
 }
 
 const identityAttrs = (attrs: Record<string, Attribute>): boolean =>
-  Arr.every(Rec.values(attrs), (a) => a.identityCodec)
+  Array.every(Record.values(attrs), (value) => value.identityCodec)
 
 function initAttrs(typeName: string, attrs?: AttributeDefinitions) {
   const result: Record<string, Attribute> = Object.create(null)
   if (attrs) {
     const defs: Readonly<Record<string, AttributeDefinition>> = attrs
-    Rec.toEntries(defs).forEach(([name, def]) => {
+    Record.toEntries(defs).forEach(([name, def]) => {
       result[name] = new Attribute(typeName, name, def)
     })
   }
@@ -760,7 +762,7 @@ function initAttrs(typeName: string, attrs?: AttributeDefinitions) {
 // attributes.
 function defaultAttrs(attrs: Record<string, Attribute>): Option.Option<Attrs> {
   const defaults = Object.create(null)
-  const complete = Rec.toEntries(attrs).every(([name, attr]) => {
+  const complete = Record.toEntries(attrs).every(([name, attr]) => {
     defaults[name] = attr.default
     return attr.hasDefault
   })
@@ -807,12 +809,12 @@ export function computeAttrs(
 
 /** @internal */
 export function checkAttrs(attrs: Record<string, Attribute>, values: Attrs, type: string, typeName: string): void {
-  Rec.keys(values).forEach((name) => {
+  Record.keys(values).forEach((name) => {
     if (!(name in attrs)) {
       throw new AttributeError({ message: `Unsupported attribute ${name} for ${type} of type ${typeName}` })
     }
   })
-  Rec.toEntries(attrs).forEach(([name, attr]) => {
+  Record.toEntries(attrs).forEach(([name, attr]) => {
     if (Option.isSome(attr.validate)) attr.validate.value(values[name])
     if (Option.isSome(attr.is) && !attr.is.value(values[name])) {
       throw new AttributeError({
@@ -906,7 +908,7 @@ export class NodeType<Sc extends AnySchema = AnySchema, out N extends NodeNames<
 
   /** Tells you whether this node type has any required attributes. */
   hasRequiredAttrs(): boolean {
-    return Rec.some(this.attrs, (attr) => attr.isRequired)
+    return Record.some(this.attrs, (attr) => attr.isRequired)
   }
 
   /** Indicates whether this node allows some of the same content as the given node type. */
@@ -1097,8 +1099,8 @@ export class NodeType<Sc extends AnySchema = AnySchema, out N extends NodeNames<
     // content, and callbacks cost the block-moves benchmark a fifth of
     // its speed.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < content.childCount; i++) {
-      if (!this.allowsMarks(content.content[i].marks)) return false
+    for (let index = 0; index < content.childCount; index++) {
+      if (!this.allowsMarks(content.content[index].marks)) return false
     }
     return true
   }
@@ -1126,7 +1128,7 @@ export class NodeType<Sc extends AnySchema = AnySchema, out N extends NodeNames<
   allowsMarks(marks: ReadonlyArray<Mark<any>>): boolean {
     if (Option.isNone(this.markSet)) return true
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < marks.length; i++) if (!this.allowsMarkType(marks[i].type)) return false
+    for (let index = 0; index < marks.length; index++) if (!this.allowsMarkType(marks[index].type)) return false
     return true
   }
 
@@ -1145,7 +1147,7 @@ export class NodeType<Sc extends AnySchema = AnySchema, out N extends NodeNames<
   }
 }
 
-const isAttributeError = (u: unknown): u is AttributeError => u instanceof AttributeError
+const isAttributeError = (input: unknown): input is AttributeError => input instanceof AttributeError
 
 // -----------------------------------------------------------------------------
 // MarkType
@@ -1246,7 +1248,7 @@ export class MarkType<Sc extends AnySchema = AnySchema, out M extends MarkNames<
   isInSet(set: ReadonlyArray<Mark<any>>): Option.Option<Mark<Sc, M>> {
     // SAFETY: a mark of this type is a `Mark<Sc, M>`.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    return Arr.findFirst(set, (mark) => mark.type === this) as Option.Option<Mark<Sc, M>>
+    return Array.findFirst(set, (mark) => mark.type === this) as Option.Option<Mark<Sc, M>>
   }
 
   /** @internal */
@@ -1364,7 +1366,7 @@ export class DocSchema<N extends NodeSpecs = NodeSpecs, M extends MarkSpecs = Ma
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     this.spec = { ...spec, nodes: spec.nodes, marks: (spec.marks ?? {}) as M }
     const nodes: Record<string, NodeType<any, any>> = Object.create(null)
-    Rec.toEntries(this.spec.nodes).forEach(([name, nodeSpec]) => {
+    Record.toEntries(this.spec.nodes).forEach(([name, nodeSpec]) => {
       nodes[name] = new NodeType<AnySchema, string>(name, this, nodeSpec)
     })
     const topType = this.spec.topNode || "doc"
@@ -1373,11 +1375,11 @@ export class DocSchema<N extends NodeSpecs = NodeSpecs, M extends MarkSpecs = Ma
       throw new SchemaDefinitionError({ message: "Schema is missing its top node type ('" + topType + "')" })
     }
     if (!nodes.text) throw new SchemaDefinitionError({ message: "Every schema needs a 'text' type" })
-    if (!Rec.isEmptyRecord(nodes.text.attrs)) {
+    if (!Record.isEmptyRecord(nodes.text.attrs)) {
       throw new SchemaDefinitionError({ message: "The text node type should not have attributes" })
     }
     const marks: Record<string, MarkType<any, any>> = Object.create(null)
-    Rec.toEntries(this.spec.marks).forEach(([name, markSpec], rank) => {
+    Record.toEntries(this.spec.marks).forEach(([name, markSpec], rank) => {
       marks[name] = new MarkType<AnySchema, string>(name, rank, this, markSpec)
     })
     // SAFETY: built with one type per name in the spec.
@@ -1388,7 +1390,7 @@ export class DocSchema<N extends NodeSpecs = NodeSpecs, M extends MarkSpecs = Ma
     this.marks = marks as DocSchema<N, M>["marks"]
 
     let linebreak = Option.none<NodeType<any, any>>()
-    Rec.toEntries(nodes).forEach(([prop, type]) => {
+    Record.toEntries(nodes).forEach(([prop, type]) => {
       if (prop in marks) throw new SchemaDefinitionError({ message: prop + " can not be both a node and a mark" })
       const markExpr = type.spec.marks
       type.contentMatch = ContentMatch.compile(Option.fromUndefinedOr(type.spec.content), nodes, prop)
@@ -1411,7 +1413,7 @@ export class DocSchema<N extends NodeSpecs = NodeSpecs, M extends MarkSpecs = Ma
               ? Option.some([])
               : Option.none()
     })
-    Rec.values(marks).forEach((type) => {
+    Record.values(marks).forEach((type) => {
       const excl = type.spec.excludes
       type.excluded = excl == null ? [type] : excl === "" ? [] : gatherMarks(this, excl.split(" "))
     })
@@ -1419,10 +1421,10 @@ export class DocSchema<N extends NodeSpecs = NodeSpecs, M extends MarkSpecs = Ma
     this.topNodeType = topNodeType
     // SAFETY: each group holds the types whose specs name it.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    this.groups = byGroup(Rec.values(nodes)) as DocSchema<N, M>["groups"]
+    this.groups = byGroup(Record.values(nodes)) as DocSchema<N, M>["groups"]
     // SAFETY: as above.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    this.markGroups = byGroup(Rec.values(marks)) as DocSchema<N, M>["markGroups"]
+    this.markGroups = byGroup(Record.values(marks)) as DocSchema<N, M>["markGroups"]
   }
 
   /**
@@ -1439,7 +1441,7 @@ export class DocSchema<N extends NodeSpecs = NodeSpecs, M extends MarkSpecs = Ma
   ): Effect.Effect<DocSchema<N, M>, SchemaDefinitionError> {
     return attempt(
       () => new DocSchema(spec),
-      (u): u is SchemaDefinitionError => u instanceof SchemaDefinitionError
+      (input): input is SchemaDefinitionError => input instanceof SchemaDefinitionError
     )
   }
 
@@ -1511,7 +1513,7 @@ export class DocSchema<N extends NodeSpecs = NodeSpecs, M extends MarkSpecs = Ma
   text(text: string, marks?: MarksInput<DocSchema<N, M>>): Effect.Effect<TextNode<this>, ContentError> {
     return attempt(
       () => this.textUnsafe(text, marks),
-      (u): u is ContentError => u instanceof ContentError
+      (input): input is ContentError => input instanceof ContentError
     )
   }
 
@@ -1590,12 +1592,12 @@ function gatherMarks(schema: DocSchema<any, any>, marks: ReadonlyArray<string>) 
   return marks.flatMap((name): ReadonlyArray<MarkType<any, any>> => {
     const mark: Option.Option<MarkType<any, any>> = Option.fromUndefinedOr(schema.marks[name])
     if (Option.isSome(mark)) return [mark.value]
-    const all: ReadonlyArray<MarkType<any, any>> = Rec.values(schema.marks)
+    const all: ReadonlyArray<MarkType<any, any>> = Record.values(schema.marks)
     const inGroup = all.filter(
       (candidate) =>
         name === "_" || (candidate.spec.group !== undefined && candidate.spec.group.split(" ").indexOf(name) > -1)
     )
-    if (Arr.isArrayEmpty(inGroup)) throw new SchemaDefinitionError({ message: "Unknown mark type: '" + name + "'" })
+    if (Array.isArrayEmpty(inGroup)) throw new SchemaDefinitionError({ message: "Unknown mark type: '" + name + "'" })
     return inGroup
   })
 }

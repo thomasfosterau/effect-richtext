@@ -5,7 +5,7 @@
  */
 // Ported from prosemirror-markdown (MIT, Marijn Haverbeke and others)
 import * as Option from "effect/Option"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import { Content, DocSchema, nodeSpec, Role, type UrlPolicy } from "../Model.ts"
 import { imageSpec, linkSpec, marks as basicMarks, nodes as basicNodes } from "../SchemaBasic.ts"
 import { bulletList, listItem, orderedList } from "../SchemaList.ts"
@@ -23,7 +23,7 @@ export interface MarkdownUrlPolicy {
   readonly image?: UrlPolicy
 }
 
-const tightAttr = { schema: S.Boolean, default: false } as const
+const tightAttr = { schema: Schema.Boolean, default: false } as const
 
 /**
  * The node specs of a Markdown schema whose images admit the URLs `policy`
@@ -54,12 +54,14 @@ export const makeNodes = (policy: UrlPolicy = {}) => ({
 
   code_block: nodeSpec({
     ...basicNodes.code_block,
-    attrs: { params: { schema: S.String, default: "" } },
+    attrs: { params: { schema: Schema.String, default: "" } },
     // The info string's first word is the language, as CommonMark renders it.
     roles: [
       Role.play(Role.codeBlock, {
         set: ({ language }) => ({ params: Option.getOrElse(language, () => "") }),
-        get: ({ params }) => ({ language: Option.liftPredicate(params.trim().split(/\s+/)[0] ?? "", (s) => s !== "") })
+        get: ({ params }) => ({
+          language: Option.liftPredicate(params.trim().split(/\s+/)[0] ?? "", (text) => text !== "")
+        })
       })
     ],
     parseDOM: [

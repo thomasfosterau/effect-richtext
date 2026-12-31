@@ -30,7 +30,7 @@ catalog:
   # from the rendered page. Same version as `effect`.
   "@effect/platform-browser": 4.2.1
   "@effect/vitest": 4.2.1
-  "@enfect/oxlint": 0.10.0
+  "@enfect/oxlint": 0.15.0
   # The Markdown parser behind /Markdown, and the document model /Pandoc converts to.
   "@thomasfosterau/effect-document": ^0.9.0
   # /Annotation only: Web Annotation selectors and anchoring.

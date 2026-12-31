@@ -51,8 +51,8 @@ describe("fromHTML", () => {
   })
 
   it("round-trips through toHTML", () => {
-    const d = doc(p("one ", em("two")), p(img({ src: "i.png" })))
-    ist(Html.fromHTMLUnsafe(schema, Html.toHTML(d)), d, eq)
+    const taggedNode = doc(p("one ", em("two")), p(img({ src: "i.png" })))
+    ist(Html.fromHTMLUnsafe(schema, Html.toHTML(taggedNode)), taggedNode, eq)
   })
 
   it("accepts an explicit document", () => {

@@ -26,22 +26,25 @@ export const schema = DocSchema.makeUnsafe({
   marks
 })
 
-const b = builders(schema, { p: { nodeType: "paragraph" }, tr: { nodeType: "table_row" } })
-export const { doc, p, table, tr } = b
-export const td = b.table_cell
-export const th = b.table_header
+const buildersResult = builders(schema, { p: { nodeType: "paragraph" }, tr: { nodeType: "table_row" } })
+export const { doc, table, tr } = buildersResult
+const paragraph = buildersResult.p
+export { paragraph as p }
+export const td = buildersResult.table_cell
+export const th = buildersResult.table_header
 
-export const c = (colspan: number, rowspan: number) => td({ colspan, rowspan }, p("x"))
-export const c11 = c(1, 1)
-export const cEmpty = td(p())
-export const cCursor = td(p("x<cursor>"))
-export const cAnchor = td(p("x<anchor>"))
-export const cHead = td(p("x<head>"))
+const spanningCell = (colspan: number, rowspan: number) => td({ colspan, rowspan }, paragraph("x"))
+export { spanningCell as c }
+export const c11 = spanningCell(1, 1)
+export const cEmpty = td(paragraph())
+export const cCursor = td(paragraph("x<cursor>"))
+export const cAnchor = td(paragraph("x<anchor>"))
+export const cHead = td(paragraph("x<head>"))
 
-const h = (colspan: number, rowspan: number) => th({ colspan, rowspan }, p("x"))
-export const h11 = h(1, 1)
-export const hEmpty = th(p())
-export const hCursor = th(p("x<cursor>"))
+const headerCell = (colspan: number, rowspan: number) => th({ colspan, rowspan }, paragraph("x"))
+export const h11 = headerCell(1, 1)
+export const hEmpty = th(paragraph())
+export const hCursor = th(paragraph("x<cursor>"))
 
 const resolveCell = (doc: Node<any>, tag: string) =>
   Option.flatMap(Option.fromUndefinedOr(tagsOf(doc)[tag]), (pos) => cellAround(doc.resolveUnsafe(pos)))

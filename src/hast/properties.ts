@@ -1,6 +1,6 @@
 import * as Match from "effect/Match"
 import * as Option from "effect/Option"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import type { PropertyValue } from "./nodes.ts"
 
 // The names and the kinds of value that `property-information`, which the
@@ -23,9 +23,9 @@ interface Names extends Partial<Record<Kind, string>> {
 }
 
 interface Table {
-  readonly properties: Rec.ReadonlyRecord<string, string>
-  readonly attributes: Rec.ReadonlyRecord<string, string>
-  readonly kinds: Rec.ReadonlyRecord<string, Kind>
+  readonly properties: Record.ReadonlyRecord<string, string>
+  readonly attributes: Record.ReadonlyRecord<string, string>
+  readonly kinds: Record.ReadonlyRecord<string, Kind>
 }
 
 const words = (list = ""): ReadonlyArray<string> => list.split(/\s+/).filter((word) => word !== "")
@@ -126,15 +126,15 @@ const makeTable = (names: Names): Table => {
   )
   const regular = named.map(({ attribute, property }) => [property, attribute] as const)
   // The names a rule gives come last, so that they count.
-  const attributes = Rec.fromEntries([
+  const attributes = Record.fromEntries([
     ...regular,
     ...words(names.hyphenated).map((property) => [property, hyphenate(property)] as const),
-    ...Rec.toEntries(names.irregular).map(([attribute, property]) => [property, attribute] as const)
+    ...Record.toEntries(names.irregular).map(([attribute, property]) => [property, attribute] as const)
   ])
   return {
     attributes,
-    properties: Rec.fromEntries(Rec.toEntries(attributes).map(([property, attribute]) => [attribute, property])),
-    kinds: Rec.fromEntries(named.map(({ kind, property }) => [property, kind]))
+    properties: Record.fromEntries(Record.toEntries(attributes).map(([property, attribute]) => [attribute, property])),
+    kinds: Record.fromEntries(named.map(({ kind, property }) => [property, kind]))
   }
 }
 
@@ -152,13 +152,13 @@ const camelCase = (name: string): string => name.replace(/-([a-z])/g, (_, letter
 const upperFirst = (name: string): string => name.charAt(0).toUpperCase() + name.slice(1)
 
 const propertyName = (attribute: string, table: Table): string =>
-  Option.getOrElse(Rec.get(table.properties, attribute), () => {
+  Option.getOrElse(Record.get(table.properties, attribute), () => {
     if (/^data-./.test(attribute)) return `data${upperFirst(camelCase(attribute.slice(5)))}`
     return attribute.startsWith("aria-") ? camelCase(attribute) : attribute
   })
 
 const attributeName = (property: string, table: Table): string =>
-  Option.getOrElse(Rec.get(table.attributes, property), () => {
+  Option.getOrElse(Record.get(table.attributes, property), () => {
     if (/^data[A-Z0-9]/.test(property)) return `data${hyphenate(property.slice(4)).replace(/^(?!-)/, "-")}`
     return /^aria[A-Z]/.test(property) ? ariaAttribute(property) : property
   })
@@ -172,7 +172,7 @@ const parseCommas = (value: string): Array<string> => {
 }
 
 const parseValue = (attribute: string, property: string, value: string, table: Table): PropertyValue =>
-  Match.value(Option.getOrElse(Rec.get(table.kinds, property), (): Kind => "strings")).pipe(
+  Match.value(Option.getOrElse(Record.get(table.kinds, property), (): Kind => "strings")).pipe(
     Match.withReturnType<PropertyValue>(),
     Match.when("strings", () => value),
     Match.when("numbers", () => numeric(value)),
@@ -206,7 +206,7 @@ export const toAttribute = (
 ): Option.Option<readonly [string, string]> => {
   if (value === null || value === undefined || value === false || Number.isNaN(value)) return Option.none()
   const table = tableFor(isSvg)
-  const separator = Option.contains(Rec.get(table.kinds, property), "commas") ? ", " : " "
+  const separator = Option.contains(Record.get(table.kinds, property), "commas") ? ", " : " "
   const text = Array.isArray(value) ? value.join(separator) : value === true ? "" : String(value)
   return Option.some([attributeName(property, table), text])
 }

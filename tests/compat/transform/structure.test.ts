@@ -96,7 +96,7 @@ describe("canSplit", () => {
   it("can't at the end of the document", noInCansplit(97))
 
   it("doesn't return true when the split-off content doesn't fit in the given node type", () => {
-    const s = new Schema({
+    const state = new Schema({
       nodes: schema.spec.nodes
         .addBefore("heading", "title", { content: "text*" })
         .addToEnd("chapter", { content: "title scene+" })
@@ -105,17 +105,17 @@ describe("canSplit", () => {
     })
     ist(
       !canSplit(
-        s.node(
+        state.node(
           "doc",
           null,
-          s.node("chapter", null, [
-            s.node("title", null, s.text("title")),
-            s.node("scene", null, s.node("para", null, s.text("scene")))
+          state.node("chapter", null, [
+            state.node("title", null, state.text("title")),
+            state.node("scene", null, state.node("para", null, state.text("scene")))
           ])
         ),
         4,
         1,
-        [{ type: s.nodes.scene }]
+        [{ type: state.nodes.scene }]
       )
     )
   })
@@ -123,15 +123,15 @@ describe("canSplit", () => {
 
 function yesInLifttarget(pos: number) {
   return () => {
-    const r = range(pos)
-    ist(r && liftTarget(r))
+    const nodeRange = range(pos)
+    ist(nodeRange && liftTarget(nodeRange))
   }
 }
 
 function noInLifttarget(pos: number) {
   return () => {
-    const r = range(pos)
-    ist(!(r && liftTarget(r)))
+    const nodeRange = range(pos)
+    ist(!(nodeRange && liftTarget(nodeRange)))
   }
 }
 
@@ -144,7 +144,7 @@ describe("liftTarget", () => {
   it("can't in a section head", noInLifttarget(86))
 
   it("notices unliftable content after or before", () => {
-    const s = new Schema({
+    const state = new Schema({
       nodes: {
         doc: { content: "section+" },
         section: { content: "heading? p+" },
@@ -153,26 +153,28 @@ describe("liftTarget", () => {
         text: { inline: true }
       }
     })
-    const p = s.node("p", null, [s.text("A")])
-    const d = s.node("doc", null, [s.node("section", null, [s.node("heading", null, [p, p, p]), p])])
-    ist(liftTarget(present(d.resolve(3).blockRange())), null)
-    ist(liftTarget(present(d.resolve(6).blockRange())), null)
-    ist(liftTarget(present(d.resolve(3).blockRange(d.resolve(6)))), null)
-    ist(liftTarget(present(d.resolve(9).blockRange())), 1)
+    const firstNode = state.node("p", null, [state.text("A")])
+    const secondNode = state.node("doc", null, [
+      state.node("section", null, [state.node("heading", null, [firstNode, firstNode, firstNode]), firstNode])
+    ])
+    ist(liftTarget(present(secondNode.resolve(3).blockRange())), null)
+    ist(liftTarget(present(secondNode.resolve(6).blockRange())), null)
+    ist(liftTarget(present(secondNode.resolve(3).blockRange(secondNode.resolve(6)))), null)
+    ist(liftTarget(present(secondNode.resolve(9).blockRange())), 1)
   })
 })
 
 function yesInFindwrapping(pos: number, end: number, type: string) {
   return () => {
-    const r = range(pos, end)
-    ist(r && findWrapping(r, schema.nodes[type]))
+    const nodeRange = range(pos, end)
+    ist(nodeRange && findWrapping(nodeRange, schema.nodes[type]))
   }
 }
 
 function noInFindwrapping(pos: number, end: number, type: string) {
   return () => {
-    const r = range(pos, end)
-    ist(!r || !findWrapping(r, schema.nodes[type]))
+    const nodeRange = range(pos, end)
+    ist(!nodeRange || !findWrapping(nodeRange, schema.nodes[type]))
   }
 }
 

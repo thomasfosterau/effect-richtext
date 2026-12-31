@@ -12,8 +12,8 @@ import EditorHost from "./EditorHost.svelte"
 import ImageView from "./ImageView.svelte"
 import QuoteView from "./QuoteView.svelte"
 
-const stateFor = (d: ReturnType<typeof doc>): EditorState<typeof schema> =>
-  EditorState.createUnsafe({ doc: d, selection: selFor(d) })
+const stateFor = (taggedNode: ReturnType<typeof doc>): EditorState<typeof schema> =>
+  EditorState.createUnsafe({ doc: taggedNode, selection: selFor(taggedNode) })
 
 const host = (editor: Editor<any>) => {
   const target = document.createElement("div")

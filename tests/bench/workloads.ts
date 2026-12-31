@@ -5,7 +5,7 @@
  * must return equal documents (workloads.test.ts) and can be
  * timed against each other (`run.ts`).
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import type { NodeJSON } from "@thomasfosterau/effect-richtext/Model"
 import { type Append, between, deepListJSON, type Filter, type Lib, proseJSON, random, type Types } from "./lib.ts"
@@ -19,17 +19,17 @@ import { type Append, between, deepListJSON, type Filter, type Lib, proseJSON, r
  */
 export type Workload = <T extends Types>(A: Lib<T>) => T["node"]
 
-const repeat = <S>(n: number, init: S, f: (s: S, i: number) => S): S =>
-  Arr.reduce(
-    Arr.makeBy(n, (i) => i),
+const repeat = <S>(count: number, init: S, transform: (s: S, i: number) => S): S =>
+  Array.reduce(
+    Array.makeBy(count, (index) => index),
     init,
-    f
+    transform
   )
 
 // The start of every occurrence of `word` in the document's text.
-const findAll = <T extends Types>(A: Lib<T>, doc: T["node"], word: string): Array<number> => {
+const findAll = <T extends Types>(lib: Lib<T>, doc: T["node"], word: string): Array<number> => {
   const out: Array<number> = []
-  A.forEachText(doc, (text, pos) => {
+  lib.forEachText(doc, (text, pos) => {
     const parts = text.split(word)
     parts.slice(0, -1).reduce((at, part) => {
       out.push(at + part.length)
@@ -39,28 +39,28 @@ const findAll = <T extends Types>(A: Lib<T>, doc: T["node"], word: string): Arra
   return out
 }
 
-const sampleInline = <T extends Types>(A: Lib<T>, doc: T["node"], r: () => number): number => {
-  const pos = between(r, 1, A.contentSize(doc))
-  return A.inlineAt(doc, pos) ? pos : sampleInline(A, doc, r)
+const sampleInline = <T extends Types>(lib: Lib<T>, doc: T["node"], resolve: () => number): number => {
+  const pos = between(resolve, 1, lib.contentSize(doc))
+  return lib.inlineAt(doc, pos) ? pos : sampleInline(lib, doc, resolve)
 }
 
 // `n` random positions inside textblocks.
-const textPositions = <T extends Types>(A: Lib<T>, doc: T["node"], n: number, seed: number): Array<number> => {
-  const r = random(seed)
-  return Arr.makeBy(n, () => sampleInline(A, doc, r))
+const textPositions = <T extends Types>(lib: Lib<T>, doc: T["node"], count: number, seed: number): Array<number> => {
+  const resolve = random(seed)
+  return Array.makeBy(count, () => sampleInline(lib, doc, resolve))
 }
 
-const firstTextPosition = <T extends Types>(A: Lib<T>, doc: T["node"], seed: number): number =>
-  sampleInline(A, doc, random(seed))
+const firstTextPosition = <T extends Types>(lib: Lib<T>, doc: T["node"], seed: number): number =>
+  sampleInline(lib, doc, random(seed))
 
 const range = (from: number, to: number): readonly [number, number] => [from, to]
 
-const tick = (k: number): readonly [string, number] => ["tick", k]
+const tick = (position: number): readonly [string, number] => ["tick", position]
 
-const typeText = <T extends Types>(A: Lib<T>, state: T["state"], text: string): T["state"] => {
-  const tr = A.tr(state)
-  A.insertText(tr, text)
-  return A.apply(state, tr)
+const typeText = <T extends Types>(lib: Lib<T>, state: T["state"], text: string): T["state"] => {
+  const tr = lib.tr(state)
+  lib.insertText(tr, text)
+  return lib.apply(state, tr)
 }
 
 const medium = (): NodeJSON => proseJSON(400)
@@ -68,169 +68,177 @@ const big = (): NodeJSON => proseJSON(2000)
 
 // prosemirror-collab's `rebaseSteps`: undo the local steps, apply the
 // remote ones, then map each local step over them and reapply it.
-const collab: Workload = (A) => {
-  const base = A.fromJSON(medium())
+const collab: Workload = (lib) => {
+  const base = lib.fromJSON(medium())
   const edit = (seed: number) => {
-    const tr = A.tr(A.create(base, []))
-    const t = A.asTransform(tr)
-    textPositions(A, base, 40, seed).forEach((p) => A.replaceText(tr, "x", A.mapPos(t, p), A.mapPos(t, p)))
-    return t
+    const tr = lib.tr(lib.create(base, []))
+    const transform = lib.asTransform(tr)
+    textPositions(lib, base, 40, seed).forEach((textPosition) =>
+      lib.replaceText(tr, "x", lib.mapPos(transform, textPosition), lib.mapPos(transform, textPosition))
+    )
+    return transform
   }
   const local = edit(11)
   const remote = edit(12)
-  const localSteps = A.steps(local)
-  const t = A.transform(A.transformDoc(local))
-  const mapping = A.mapping()
-  const apply = (step: ReturnType<typeof A.invert>) => {
-    A.step(t, step)
-    A.appendStepMap(mapping, step, Option.none())
+  const localSteps = lib.steps(local)
+  const transformResult = lib.transform(lib.transformDoc(local))
+  const mapping = lib.mapping()
+  const apply = (step: ReturnType<typeof lib.invert>) => {
+    lib.step(transformResult, step)
+    lib.appendStepMap(mapping, step, Option.none())
   }
-  Arr.reverse(Arr.zipWith(localSteps, A.docs(local), A.invert)).forEach(apply)
-  A.steps(remote).forEach(apply)
+  Array.reverse(Array.zipWith(localSteps, lib.docs(local), lib.invert)).forEach(apply)
+  lib.steps(remote).forEach(apply)
   localSteps.reduce((mapFrom, step) => {
     const mirror = mapFrom - 1
-    Option.map(A.mapStep(step, mapping, mapFrom), (mapped) => {
-      if (A.maybeStep(t, mapped)) A.appendStepMap(mapping, mapped, Option.some(mirror))
+    Option.map(lib.mapStep(step, mapping, mapFrom), (mapped) => {
+      if (lib.maybeStep(transformResult, mapped)) lib.appendStepMap(mapping, mapped, Option.some(mirror))
     })
     return mirror
   }, localSteps.length)
-  return A.transformDoc(t)
+  return lib.transformDoc(transformResult)
 }
 
-const history: Workload = (A) => {
-  const doc = A.fromJSON(medium())
-  const start = A.createAt(doc, [A.history()], firstTextPosition(A, doc, 3))
-  const typed = repeat(1500, start, (state, i) => {
-    const tr = A.tr(state)
-    A.insertText(tr, i % 7 === 0 ? " " : "a")
-    A.setTime(tr, Math.floor(i / 20) * 1000)
-    return A.apply(state, tr)
+const history: Workload = (lib) => {
+  const doc = lib.fromJSON(medium())
+  const start = lib.createAt(doc, [lib.history()], firstTextPosition(lib, doc, 3))
+  const typed = repeat(1500, start, (state, index) => {
+    const tr = lib.tr(state)
+    lib.insertText(tr, index % 7 === 0 ? " " : "a")
+    lib.setTime(tr, Math.floor(index / 20) * 1000)
+    return lib.apply(state, tr)
   })
-  const undone = repeat(40, typed, (state) => A.run(A.undo, state))
-  return A.doc(repeat(40, undone, (state) => A.run(A.redo, state)))
+  const undone = repeat(40, typed, (state) => lib.run(lib.undo, state))
+  return lib.doc(repeat(40, undone, (state) => lib.run(lib.redo, state)))
 }
 
-const findReplace: Workload = (A) => {
-  const doc = A.fromJSON(big())
-  const tr = A.tr(A.create(doc, []))
-  const t = A.asTransform(tr)
-  findAll(A, doc, "dolor").forEach((p) => A.replaceText(tr, "DOLOR SIT", A.mapPos(t, p), A.mapPos(t, p + 5)))
-  return A.transformDoc(t)
+const findReplace: Workload = (lib) => {
+  const doc = lib.fromJSON(big())
+  const tr = lib.tr(lib.create(doc, []))
+  const transform = lib.asTransform(tr)
+  findAll(lib, doc, "dolor").forEach((position) =>
+    lib.replaceText(tr, "DOLOR SIT", lib.mapPos(transform, position), lib.mapPos(transform, position + 5))
+  )
+  return lib.transformDoc(transform)
 }
 
-const liveSearch: Workload = <T extends Types>(A: Lib<T>) => {
-  const doc = A.fromJSON(medium())
-  const matches = (d: typeof doc) =>
-    A.decorations(
-      d,
-      findAll(A, d, "lorem").map((p) => range(p, p + 5)),
+const liveSearch: Workload = <T extends Types>(lib: Lib<T>) => {
+  const doc = lib.fromJSON(medium())
+  const matches = (data: typeof doc) =>
+    lib.decorations(
+      data,
+      findAll(lib, data, "lorem").map((position) => range(position, position + 5)),
       "m"
     )
-  const search = A.statePlugin({
+  const search = lib.statePlugin({
     init: matches,
-    apply: (tr, set) => (A.docChanged(tr) ? matches(A.trDoc(tr)) : set),
+    apply: (tr, set) => (lib.docChanged(tr) ? matches(lib.trDoc(tr)) : set),
     filter: Option.none<Filter<T>>(),
     append: Option.none<Append<T, T["decorations"]>>()
   })
-  const start = A.createAt(doc, [search], firstTextPosition(A, doc, 4))
-  return A.doc(repeat(100, start, (state, i) => typeText(A, state, i % 5 === 0 ? "lorem " : "l")))
+  const start = lib.createAt(doc, [search], firstTextPosition(lib, doc, 4))
+  return lib.doc(repeat(100, start, (state, index) => typeText(lib, state, index % 5 === 0 ? "lorem " : "l")))
 }
 
-const mappedDecorations: Workload = <T extends Types>(A: Lib<T>) => {
-  const doc = A.fromJSON(big())
-  const highlight = A.statePlugin({
-    init: (d) =>
-      A.decorations(
-        d,
-        findAll(A, d, "sit").map((p) => range(p, p + 3)),
+const mappedDecorations: Workload = <T extends Types>(lib: Lib<T>) => {
+  const doc = lib.fromJSON(big())
+  const highlight = lib.statePlugin({
+    init: (data) =>
+      lib.decorations(
+        data,
+        findAll(lib, data, "sit").map((position) => range(position, position + 3)),
         "h"
       ),
-    apply: (tr, set) => A.mapDecorations(set, tr),
+    apply: (tr, set) => lib.mapDecorations(set, tr),
     filter: Option.none<Filter<T>>(),
     append: Option.none<Append<T, T["decorations"]>>()
   })
-  const start = A.createAt(doc, [highlight], firstTextPosition(A, doc, 6))
-  return A.doc(repeat(300, start, (state) => typeText(A, state, "s")))
+  const start = lib.createAt(doc, [highlight], firstTextPosition(lib, doc, 6))
+  return lib.doc(repeat(300, start, (state) => typeText(lib, state, "s")))
 }
 
 // Every fifth plugin appends a transaction whenever its step count hits a
 // multiple of 50.
-const pluginHeavy: Workload = <T extends Types>(A: Lib<T>) => {
-  const doc = A.fromJSON(medium())
-  const appendTick = (k: number) => (trs: ReadonlyArray<T["transaction"]>, n: number) =>
-    trs.some((tr) => A.docChanged(tr)) && n % 50 === 0 ? Option.some(tick(k)) : Option.none()
-  const plugins = Arr.makeBy(25, (k) =>
-    A.statePlugin({
+const pluginHeavy: Workload = <T extends Types>(lib: Lib<T>) => {
+  const doc = lib.fromJSON(medium())
+  const appendTick = (position: number) => (trs: ReadonlyArray<T["transaction"]>, count: number) =>
+    trs.some((tr) => lib.docChanged(tr)) && count % 50 === 0 ? Option.some(tick(position)) : Option.none()
+  const plugins = Array.makeBy(25, (index) =>
+    lib.statePlugin({
       init: () => 0,
-      apply: (tr, n) => (A.docChanged(tr) ? n + A.stepCount(tr) : n),
+      apply: (tr, count) => (lib.docChanged(tr) ? count + lib.stepCount(tr) : count),
       filter: Option.some(() => true),
-      append: k % 5 === 0 ? Option.some(appendTick(k)) : Option.none<Append<T, number>>()
+      append: index % 5 === 0 ? Option.some(appendTick(index)) : Option.none<Append<T, number>>()
     })
   )
-  const start = A.createAt(doc, plugins, firstTextPosition(A, doc, 7))
-  return A.doc(repeat(300, start, (state) => typeText(A, state, "p")))
+  const start = lib.createAt(doc, plugins, firstTextPosition(lib, doc, 7))
+  return lib.doc(repeat(300, start, (state) => typeText(lib, state, "p")))
 }
 
-const deepLists: Workload = (A) => {
-  const doc = A.fromJSON(deepListJSON(7, 3))
-  const targets = textPositions(A, doc, 200, 8)
+const deepLists: Workload = (lib) => {
+  const doc = lib.fromJSON(deepListJSON(7, 3))
+  const targets = textPositions(lib, doc, 200, 8)
   const end = targets.reduce(
-    (state, target, i) => {
-      const pos = Math.min(target, A.contentSize(A.doc(state)) - 2)
-      return A.run(i % 2 === 0 ? A.sinkListItem : A.liftListItem, A.select(state, pos, pos))
+    (state, target, index) => {
+      const pos = Math.min(target, lib.contentSize(lib.doc(state)) - 2)
+      return lib.run(index % 2 === 0 ? lib.sinkListItem : lib.liftListItem, lib.select(state, pos, pos))
     },
-    A.create(doc, [])
+    lib.create(doc, [])
   )
-  return A.doc(end)
+  return lib.doc(end)
 }
 
-const markChurn: Workload = (A) => {
-  const doc = A.fromJSON(big())
-  const t = A.transform(doc)
-  const em = A.mark("em")
-  findAll(A, doc, "amet")
+const markChurn: Workload = (lib) => {
+  const doc = lib.fromJSON(big())
+  const transformResult = lib.transform(doc)
+  const em = lib.mark("em")
+  findAll(lib, doc, "amet")
     .slice(0, 1500)
-    .forEach((p, i) => (i % 2 === 0 ? A.addMark(t, p, p + 4, em) : A.removeMark(t, p, p + 4, em)))
-  A.clearMarks(t, 0, A.contentSize(A.transformDoc(t)))
-  return A.transformDoc(t)
+    .forEach((position, index) =>
+      index % 2 === 0
+        ? lib.addMark(transformResult, position, position + 4, em)
+        : lib.removeMark(transformResult, position, position + 4, em)
+    )
+  lib.clearMarks(transformResult, 0, lib.contentSize(lib.transformDoc(transformResult)))
+  return lib.transformDoc(transformResult)
 }
 
-const snapshot: Workload = (A) => {
-  const doc = A.fromJSON(big())
-  const start = A.create(doc, [A.history()])
-  const tr = A.tr(start)
-  A.replaceText(tr, "x", 5, 5)
-  return A.doc(A.roundTrip(A.apply(start, tr), [A.history()]))
+const snapshot: Workload = (lib) => {
+  const doc = lib.fromJSON(big())
+  const start = lib.create(doc, [lib.history()])
+  const tr = lib.tr(start)
+  lib.replaceText(tr, "x", 5, 5)
+  return lib.doc(lib.roundTrip(lib.apply(start, tr), [lib.history()]))
 }
 
-const commandStream: Workload = (A) => {
-  const r = random(13)
-  const end = repeat(600, A.create(A.fromJSON(medium()), []), (state) => {
-    const doc = A.doc(state)
-    const size = A.contentSize(doc)
-    const from = between(r, 1, size)
-    const to = r() < 0.7 ? from : between(r, 1, size)
-    if (!A.inlineAt(doc, from) || !A.inlineAt(doc, to)) return state
-    const selected = A.select(state, from, to)
-    return Option.match(Arr.get(A.commands, between(r, 0, A.commands.length)), {
+const commandStream: Workload = (lib) => {
+  const resolve = random(13)
+  const end = repeat(600, lib.create(lib.fromJSON(medium()), []), (state) => {
+    const doc = lib.doc(state)
+    const size = lib.contentSize(doc)
+    const from = between(resolve, 1, size)
+    const to = resolve() < 0.7 ? from : between(resolve, 1, size)
+    if (!lib.inlineAt(doc, from) || !lib.inlineAt(doc, to)) return state
+    const selected = lib.select(state, from, to)
+    return Option.match(Array.get(lib.commands, between(resolve, 0, lib.commands.length)), {
       onNone: () => selected,
-      onSome: (command) => A.run(command, selected)
+      onSome: (command) => lib.run(command, selected)
     })
   })
-  return A.doc(end)
+  return lib.doc(end)
 }
 
-const blockMoves: Workload = (A) => {
-  const r = random(21)
-  return repeat(300, A.fromJSON(big()), (doc) => {
-    const index = between(r, 0, A.childCount(doc) - 2)
-    const pos = repeat(index, 0, (at, j) => at + A.nodeSize(A.child(doc, j)))
-    const node = A.child(doc, index)
-    const next = A.child(doc, index + 1)
-    const t = A.transform(doc)
-    A.delete(t, pos, pos + A.nodeSize(node))
-    A.insert(t, pos + A.nodeSize(next), node)
-    return A.transformDoc(t)
+const blockMoves: Workload = (lib) => {
+  const resolve = random(21)
+  return repeat(300, lib.fromJSON(big()), (doc) => {
+    const index = between(resolve, 0, lib.childCount(doc) - 2)
+    const pos = repeat(index, 0, (at, innerIndex) => at + lib.nodeSize(lib.child(doc, innerIndex)))
+    const node = lib.child(doc, index)
+    const next = lib.child(doc, index + 1)
+    const transformResult = lib.transform(doc)
+    lib.delete(transformResult, pos, pos + lib.nodeSize(node))
+    lib.insert(transformResult, pos + lib.nodeSize(next), node)
+    return lib.transformDoc(transformResult)
   })
 }
 

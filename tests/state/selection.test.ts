@@ -116,7 +116,7 @@ describe("Selection", () => {
     state.deleteSelection()
     ist(
       getSome(state.state.storedMarks)
-        .map((x) => x.type.name)
+        .map((mark) => mark.type.name)
         .join(),
       "em"
     )
@@ -202,21 +202,27 @@ describe("Selection", () => {
 
 describe("TextSelection.between", () => {
   it("uses arguments when possible", () => {
-    const d = doc(p("f<a>o<b>o"))
-    const s = TextSelection.between(d.resolveUnsafe(d.tag.b), d.resolveUnsafe(d.tag.a))
-    ist(s.anchor, d.tag.b)
-    ist(s.head, d.tag.a)
+    const taggedNode = doc(p("f<a>o<b>o"))
+    const selection = TextSelection.between(
+      taggedNode.resolveUnsafe(taggedNode.tag.b),
+      taggedNode.resolveUnsafe(taggedNode.tag.a)
+    )
+    ist(selection.anchor, taggedNode.tag.b)
+    ist(selection.head, taggedNode.tag.a)
   })
 
   it("will adjust when necessary", () => {
-    const d = doc("<a>", p("foo"))
-    const s = TextSelection.between(d.resolveUnsafe(d.tag.a), d.resolveUnsafe(d.tag.a))
-    ist(s.anchor, 1)
+    const taggedNode = doc("<a>", p("foo"))
+    const selection = TextSelection.between(
+      taggedNode.resolveUnsafe(taggedNode.tag.a),
+      taggedNode.resolveUnsafe(taggedNode.tag.a)
+    )
+    ist(selection.anchor, 1)
   })
 
   it("uses bias when adjusting", () => {
-    const d = doc(p("foo"), "<a>", p("bar")),
-      pos = d.resolveUnsafe(d.tag.a)
+    const taggedNode = doc(p("foo"), "<a>", p("bar")),
+      pos = taggedNode.resolveUnsafe(taggedNode.tag.a)
     const sUp = TextSelection.between(pos, pos, -1)
     ist(sUp.anchor, 4)
     const sDown = TextSelection.between(pos, pos, 1)
@@ -224,57 +230,70 @@ describe("TextSelection.between", () => {
   })
 
   it("will fall back to a node selection", () => {
-    const d = doc(hr, "<a>")
-    const s = TextSelection.between(d.resolveUnsafe(d.tag.a), d.resolveUnsafe(d.tag.a))
-    ist(instanceOf(NodeSelection, s).node, getSome(d.firstChild))
+    const taggedNode = doc(hr, "<a>")
+    const selection = TextSelection.between(
+      taggedNode.resolveUnsafe(taggedNode.tag.a),
+      taggedNode.resolveUnsafe(taggedNode.tag.a)
+    )
+    ist(instanceOf(NodeSelection, selection).node, getSome(taggedNode.firstChild))
   })
 
   it("will collapse towards the other argument", () => {
-    const d = doc("<a>", p("foo"), "<b>")
-    let s = TextSelection.between(d.resolveUnsafe(d.tag.a), d.resolveUnsafe(d.tag.b))
-    ist(s.anchor, 1)
-    ist(s.head, 4)
-    s = TextSelection.between(d.resolveUnsafe(d.tag.b), d.resolveUnsafe(d.tag.a))
-    ist(s.anchor, 4)
-    ist(s.head, 1)
+    const taggedNode = doc("<a>", p("foo"), "<b>")
+    let selection = TextSelection.between(
+      taggedNode.resolveUnsafe(taggedNode.tag.a),
+      taggedNode.resolveUnsafe(taggedNode.tag.b)
+    )
+    ist(selection.anchor, 1)
+    ist(selection.head, 4)
+    selection = TextSelection.between(
+      taggedNode.resolveUnsafe(taggedNode.tag.b),
+      taggedNode.resolveUnsafe(taggedNode.tag.a)
+    )
+    ist(selection.anchor, 4)
+    ist(selection.head, 1)
   })
 })
 
 describe("Selection (Effect API)", () => {
   it("finds selections with options", () => {
-    const d = doc(p("foo"), hr(), p("bar"))
-    ist(getSome(Selection.findFrom(d.resolveUnsafe(0), 1)).from, 1)
-    ist(Option.isNone(Selection.findFrom(d.resolveUnsafe(0), -1)))
-    ist(Option.isSome(Selection.findFrom(d.resolveUnsafe(5), 1, false)))
-    ist(Selection.atEnd(d).from, 10)
+    const taggedNode = doc(p("foo"), hr(), p("bar"))
+    ist(getSome(Selection.findFrom(taggedNode.resolveUnsafe(0), 1)).from, 1)
+    ist(Option.isNone(Selection.findFrom(taggedNode.resolveUnsafe(0), -1)))
+    ist(Option.isSome(Selection.findFrom(taggedNode.resolveUnsafe(5), 1, false)))
+    ist(Selection.atEnd(taggedNode).from, 10)
     const allHr = doc(hr())
     ist(Option.isNone(Selection.findFrom(allHr.resolveUnsafe(0), 1, true)))
     ist(Selection.near(allHr.resolveUnsafe(0)) instanceof NodeSelection)
-    ist(Option.isSome(TextSelection.createUnsafe(d, 2).$cursor))
-    ist(Option.isNone(TextSelection.createUnsafe(d, 2, 3).$cursor))
+    ist(Option.isSome(TextSelection.createUnsafe(taggedNode, 2).$cursor))
+    ist(Option.isNone(TextSelection.createUnsafe(taggedNode, 2, 3).$cursor))
   })
 
   it.effect("creates selections as effects", () =>
     Effect.gen(function* () {
-      const d = doc(p("foo"), hr())
-      const sel = yield* TextSelection.create(d, 1, 3)
+      const taggedNode = doc(p("foo"), hr())
+      const sel = yield* TextSelection.create(taggedNode, 1, 3)
       ist(sel.from, 1)
       ist(sel.to, 3)
-      const posErr = yield* Effect.flip(TextSelection.create(d, 100))
+      const posErr = yield* Effect.flip(TextSelection.create(taggedNode, 100))
       assert.strictEqual(posErr._tag, "PositionError")
-      const nodeSel = yield* NodeSelection.create(d, 5)
+      const nodeSel = yield* NodeSelection.create(taggedNode, 5)
       ist(nodeSel.node.type.name, "horizontal_rule")
       ist(!nodeSel.visible)
-      const selErr = yield* Effect.flip(NodeSelection.create(d, 6))
+      const selErr = yield* Effect.flip(NodeSelection.create(taggedNode, 6))
       assert.strictEqual(selErr._tag, "SelectionError")
     })
   )
 
   it.effect("round-trips selections through JSON", () =>
     Effect.gen(function* () {
-      const d = doc(p("foo"), hr())
-      const codec = SelectionFromJSON(d)
-      const selections = [TextSelection.createUnsafe(d, 1, 3), NodeSelection.createUnsafe(d, 5), new AllSelection(d)]
+      const taggedNode = doc(p("foo"), hr())
+      const codec = SelectionFromJSON(taggedNode)
+      const selections = [
+        TextSelection.createUnsafe(taggedNode, 1, 3),
+        NodeSelection.createUnsafe(taggedNode, 5),
+        new AllSelection(taggedNode)
+      ]
       yield* Effect.forEach(
         selections,
         (sel) =>
@@ -283,14 +302,14 @@ describe("Selection (Effect API)", () => {
             assert.deepStrictEqual(json, sel.toJSON())
             const back = yield* Schema.decodeUnknownEffect(codec)(jsonRoundTrip(json))
             ist(back.eq(sel))
-            const viaFromJSON = yield* Selection.fromJSON(d, json)
+            const viaFromJSON = yield* Selection.fromJSON(taggedNode, json)
             ist(viaFromJSON.eq(sel))
           }),
         { concurrency: 1 }
       )
       const bad = yield* Effect.flip(Schema.decodeEffect(codec)({ type: "bogus" }))
       assert.match(bad.message, /No selection type bogus/)
-      const err = yield* Effect.flip(Selection.fromJSON(d, { type: "text", anchor: 1 }))
+      const err = yield* Effect.flip(Selection.fromJSON(taggedNode, { type: "text", anchor: 1 }))
       assert.strictEqual(err._tag, "JSONError")
     })
   )

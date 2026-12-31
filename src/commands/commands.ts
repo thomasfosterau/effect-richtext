@@ -5,9 +5,9 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
-import * as Num from "effect/Number"
+import * as Number from "effect/Number"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
 import {
@@ -173,12 +173,12 @@ function pathToLastTextblock(node: Node<any>): Option.Option<Array<Node<any>>> {
 function isDeletingStep(step: unknown): step is ReplaceStep<any> {
   // SAFETY: callers pass the step of a deletion, a `ReplaceStep`.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  const s = step as ReplaceStep<any>
-  return s.slice.size < s.to - s.from
+  const currentStep = step as ReplaceStep<any>
+  return currentStep.slice.size < currentStep.to - currentStep.from
 }
 
 const defaultBlockAt = (match: ContentMatch): Option.Option<NodeType<any, any>> =>
-  Arr.findFirst(match.next, ({ type }) => type.isTextblock && !type.hasRequiredAttrs()).pipe(
+  Array.findFirst(match.next, ({ type }) => type.isTextblock && !type.hasRequiredAttrs()).pipe(
     Option.map(({ type }) => type)
   )
 
@@ -256,7 +256,10 @@ function deleteBarrier(
   const canDelAfter = !isolated && $cut.parent.canReplace($cut.index(), $cut.index() + 1)
   const match = before.contentMatchAtUnsafe(before.childCount)
   const conn = canDelAfter ? match.findWrapping(after.type) : Option.none()
-  if (Option.isSome(conn) && Option.exists(match.matchType(conn.value[0] || after.type), (m) => m.validEnd)) {
+  if (
+    Option.isSome(conn) &&
+    Option.exists(match.matchType(conn.value[0] || after.type), (contentMatch) => contentMatch.validEnd)
+  ) {
     const wrappers = conn.value
     return done(dispatching, () => {
       const end = $cut.pos + after.nodeSize
@@ -269,7 +272,7 @@ function deleteBarrier(
         new ReplaceAroundStep($cut.pos - 1, end, $cut.pos, end, new Slice(wrap, 1, 0), wrappers.length, true)
       )
       const $joinAt = tr.doc.resolveUnsafe(end + 2 * wrappers.length)
-      if (Option.exists($joinAt.nodeAfter, (n) => n.type === before.type) && canJoin(tr.doc, $joinAt.pos)) {
+      if (Option.exists($joinAt.nodeAfter, (node) => node.type === before.type) && canJoin(tr.doc, $joinAt.pos)) {
         tr.joinUnsafe($joinAt.pos)
       }
       return tr.scrollIntoView()
@@ -457,7 +460,7 @@ export const selectNodeBackward: Command = syncCommand((state, dispatching, view
     cut = findCutBefore($head)
   }
   if (Option.isNone(cut)) return false
-  const found = Option.filter(cut.value.nodeBefore, (n) => NodeSelection.isSelectable(n))
+  const found = Option.filter(cut.value.nodeBefore, (value) => NodeSelection.isSelectable(value))
   if (Option.isNone(found)) return false
   const node = found.value,
     cutPos = cut.value.pos
@@ -542,7 +545,7 @@ export const selectNodeForward: Command = syncCommand((state, dispatching, view)
     cut = findCutAfter($head)
   }
   if (Option.isNone(cut)) return false
-  if (!Option.exists(cut.value.nodeAfter, (n) => NodeSelection.isSelectable(n))) return false
+  if (!Option.exists(cut.value.nodeAfter, (node) => NodeSelection.isSelectable(node))) return false
   const cutPos = cut.value.pos
   return done(dispatching, () =>
     state.tr.setSelectionUnsafe(NodeSelection.createUnsafe(state.doc, cutPos)).scrollIntoView()
@@ -738,9 +741,9 @@ export const splitBlockAs = <Sc extends AnySchema = AnySchema>(splitNode?: Split
     const { $from } = tr.selection,
       mapFrom = tr.steps.length
     // The innermost block around the cursor (giving up below depth 1).
-    const block = Arr.findFirst(
-      Arr.makeBy(Math.max(1, $from.depth), (k) => $from.depth - k),
-      (d) => $from.node(d).isBlock
+    const block = Array.findFirst(
+      Array.makeBy(Math.max(1, $from.depth), (index) => $from.depth - index),
+      (delta) => $from.node(delta).isBlock
     )
     if (Option.isNone(block)) return false
     const splitDepth = block.value
@@ -751,7 +754,7 @@ export const splitBlockAs = <Sc extends AnySchema = AnySchema>(splitNode?: Split
     const splitType = splitNode ? splitNode($from.parent, atEnd, $from) : Option.none()
     const types: Array<Option.Option<NodeTypeWithAttrs<any>>> = [
       Option.orElse(splitType, () => (atEnd ? defaultSplit : Option.none())),
-      ...Array.from({ length: $from.depth - splitDepth }, () => Option.none())
+      ...globalThis.Array.from({ length: $from.depth - splitDepth }, () => Option.none())
     ]
 
     const splitPos = $from.pos
@@ -820,9 +823,9 @@ function selectTextblockSide(side: number): Command {
   return syncCommand((state, dispatching) => {
     const sel = state.selection,
       $pos = side < 0 ? sel.$from : sel.$to
-    const found = Arr.findFirst(
-      Arr.makeBy($pos.depth + 1, (k) => $pos.depth - k),
-      (d) => !$pos.node(d).isInline
+    const found = Array.findFirst(
+      Array.makeBy($pos.depth + 1, (index) => $pos.depth - index),
+      (delta) => !$pos.node(delta).isInline
     )
     if (Option.isNone(found)) return false
     const depth = found.value
@@ -867,7 +870,7 @@ export const wrapIn = <Sc extends AnySchema, N extends NodeNames<Sc>>(
   syncCommand<Sc>((state, dispatching) => {
     const { $from, $to } = state.selection
     const range = $from.blockRange($to)
-    const wrapping = Option.flatMap(range, (r) => findWrapping(r, nodeType, attrs))
+    const wrapping = Option.flatMap(range, (nodeRange) => findWrapping(nodeRange, nodeType, attrs))
     if (Option.isNone(range) || Option.isNone(wrapping)) return false
     return done(dispatching, () => state.tr.wrapUnsafe(range.value, wrapping.value).scrollIntoView())
   })
@@ -1031,11 +1034,11 @@ export const toggleMark = <Sc extends AnySchema, M extends MarkNames<Sc>>(
     const tr = state.tr
     if (!enterAtoms) ranges = removeInlineAtoms(ranges)
     if (removeWhenPresent) {
-      add = !ranges.some((r) => state.doc.rangeHasMark(r.$from.pos, r.$to.pos, markType))
+      add = !ranges.some((range) => state.doc.rangeHasMark(range.$from.pos, range.$to.pos, markType))
     } else {
-      add = !ranges.every((r) => {
+      add = !ranges.every((range) => {
         let missing = false
-        tr.doc.nodesBetween(r.$from.pos, r.$to.pos, (node, pos, parent) => {
+        tr.doc.nodesBetween(range.$from.pos, range.$to.pos, (node, pos, parent) => {
           if (missing) return false
           missing =
             Option.isNone(markType.isInSet(node.marks)) &&
@@ -1043,7 +1046,9 @@ export const toggleMark = <Sc extends AnySchema, M extends MarkNames<Sc>>(
             parent.value.type.allowsMarkType(markType) &&
             !(
               node.isText &&
-              /^\s*$/.test(node.textBetween(Math.max(0, r.$from.pos - pos), Math.min(node.nodeSize, r.$to.pos - pos)))
+              /^\s*$/.test(
+                node.textBetween(Math.max(0, range.$from.pos - pos), Math.min(node.nodeSize, range.$to.pos - pos))
+              )
             )
           return true
         })
@@ -1089,15 +1094,15 @@ function wrapDispatchForJoin<Sc extends AnySchema>(
       // Figure out which joinable points exist inside those ranges,
       // by checking all node boundaries in their parent nodes.
       const joinable: Array<number> = []
-      Arr.chunksOf(ranges, 2).forEach(([from, to]) => {
+      Array.chunksOf(ranges, 2).forEach(([from, to]) => {
         const $from = tr.doc.resolveUnsafe(from),
           depth = $from.sharedDepth(to),
           parent = $from.node(depth),
           start = $from.indexAfter(depth)
         let pos = $from.afterUnsafe(depth + 1)
-        parent.content.content.slice(start).some((after, i) => {
+        parent.content.content.slice(start).some((after, position) => {
           if (pos > to) return true
-          const index = start + i
+          const index = start + position
           if (index && joinable.indexOf(pos) === -1) {
             const before = parent.content.content[index - 1]
             if (before.type === after.type && isJoinable(before, after)) joinable.push(pos)
@@ -1107,7 +1112,7 @@ function wrapDispatchForJoin<Sc extends AnySchema>(
         })
       })
       // Join the joinable points
-      Arr.reverse(Arr.sort(joinable, Num.Order)).forEach((pos) => {
+      Array.reverse(Array.sort(joinable, Number.Order)).forEach((pos) => {
         if (canJoin(tr.doc, pos)) tr.joinUnsafe(pos)
       })
       return dispatch(tr)
@@ -1167,12 +1172,12 @@ export const chainCommands =
     type E = CommandError<Commands[number]>
     type R = CommandRequirements<Commands[number]>
     const typed: ReadonlyArray<Command<AnySchema, E, R>> = commands
-    const loop = (i: number): Effect.Effect<boolean, E, R> =>
-      i === typed.length
+    const loop = (index: number): Effect.Effect<boolean, E, R> =>
+      index === typed.length
         ? succeedFalse
         : Effect.flatMap(
-            Effect.suspend(() => typed[i](state, dispatch, view)),
-            (handled) => (handled ? succeedTrue : loop(i + 1))
+            Effect.suspend(() => typed[index](state, dispatch, view)),
+            (handled) => (handled ? succeedTrue : loop(index + 1))
           )
     return loop(0)
   }

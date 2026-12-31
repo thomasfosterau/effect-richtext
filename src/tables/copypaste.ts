@@ -45,10 +45,10 @@ export const pastedCells = (slice: Slice<any>): Option.Option<Area> => {
   const schema = first.type.schema
   const rows: Array<Fragment<any>> = []
   if (role === "row") {
-    for (let i = 0; i < content.childCount; i++) {
-      let cells = content.childUnsafe(i).content
-      const left = i ? 0 : Math.max(0, openStart - 1)
-      const right = i < content.childCount - 1 ? 0 : Math.max(0, openEnd - 1)
+    for (let index = 0; index < content.childCount; index++) {
+      let cells = content.childUnsafe(index).content
+      const left = index ? 0 : Math.max(0, openStart - 1)
+      const right = index < content.childCount - 1 ? 0 : Math.max(0, openEnd - 1)
       if (left || right) cells = fitSlice(tableNodeTypes(schema).row, new Slice(cells, left, right)).content
       rows.push(cells)
     }
@@ -68,18 +68,19 @@ export const pastedCells = (slice: Slice<any>): Option.Option<Area> => {
 // the same number of cells.
 function ensureRectangular(schema: AnySchema, rows: Array<Fragment<any>>): Area {
   const widths: Array<number> = []
-  rows.forEach((row, i) => {
-    for (let j = row.childCount - 1; j >= 0; j--) {
-      const { rowspan, colspan } = row.childUnsafe(j).attrs
-      for (let r = i; r < i + rowspan; r++) widths[r] = (widths[r] || 0) + colspan
+  rows.forEach((row, index) => {
+    for (let innerIndex = row.childCount - 1; innerIndex >= 0; innerIndex--) {
+      const { rowspan, colspan } = row.childUnsafe(innerIndex).attrs
+      for (let currentIndex = index; currentIndex < index + rowspan; currentIndex++)
+        widths[currentIndex] = (widths[currentIndex] || 0) + colspan
     }
   })
   const width = Math.max(0, ...widths)
-  for (let r = 0; r < widths.length; r++) {
-    if (r >= rows.length) rows.push(Fragment.empty)
-    if (widths[r] < width) {
+  for (let row = 0; row < widths.length; row++) {
+    if (row >= rows.length) rows.push(Fragment.empty)
+    if (widths[row] < width) {
       const empty = fillCell(tableNodeTypes(schema).cell)
-      rows[r] = rows[r].append(Fragment.from(Array.from({ length: width - widths[r] }, () => empty)))
+      rows[row] = rows[row].append(Fragment.from(Array.from({ length: width - widths[row] }, () => empty)))
     }
   }
   return { height: rows.length, width, rows }
@@ -108,8 +109,8 @@ export const clipCells = ({ width, height, rows }: Area, newWidth: number, newHe
     const newRows: Array<Fragment<any>> = []
     rows.forEach((frag, row) => {
       const cells: Array<Node<any>> = []
-      for (let col = added[row] || 0, i = 0; col < newWidth; i++) {
-        let cell = frag.childUnsafe(i % frag.childCount)
+      for (let col = added[row] || 0, index = 0; col < newWidth; index++) {
+        let cell = frag.childUnsafe(index % frag.childCount)
         if (col + cell.attrs.colspan > newWidth) {
           cell = cell.type.createCheckedUnsafe(
             removeColSpan(cellAttrs(cell), cell.attrs.colspan, col + cell.attrs.colspan - newWidth),
@@ -118,7 +119,8 @@ export const clipCells = ({ width, height, rows }: Area, newWidth: number, newHe
         }
         cells.push(cell)
         col += cell.attrs.colspan
-        for (let j = 1; j < cell.attrs.rowspan; j++) added[row + j] = (added[row + j] || 0) + cell.attrs.colspan
+        for (let innerIndex = 1; innerIndex < cell.attrs.rowspan; innerIndex++)
+          added[row + innerIndex] = (added[row + innerIndex] || 0) + cell.attrs.colspan
       }
       newRows.push(Fragment.from(cells))
     })
@@ -127,11 +129,11 @@ export const clipCells = ({ width, height, rows }: Area, newWidth: number, newHe
   }
   if (height !== newHeight) {
     const newRows: Array<Fragment<any>> = []
-    for (let row = 0, i = 0; row < newHeight; row++, i++) {
+    for (let row = 0, index = 0; row < newHeight; row++, index++) {
       const cells: Array<Node<any>> = []
-      const source = rows[i % height]
-      for (let j = 0; j < source.childCount; j++) {
-        let cell = source.childUnsafe(j)
+      const source = rows[index % height]
+      for (let innerIndex = 0; innerIndex < source.childCount; innerIndex++) {
+        let cell = source.childUnsafe(innerIndex)
         if (row + cell.attrs.rowspan > newHeight) {
           cell = cell.type.createUnsafe(
             { ...cell.attrs, rowspan: Math.max(1, newHeight - cell.attrs.rowspan) },
@@ -186,8 +188,8 @@ function growTable({ tr, map, table, start, mapFrom }: TableAt, width: number, h
   }
   if (height > map.height) {
     const cells: Array<Node<any>> = []
-    for (let i = 0, rowStart = (map.height - 1) * map.width; i < Math.max(map.width, width); i++) {
-      const header = i >= map.width ? false : cellAt(table, map.map[rowStart + i]).type === types.header_cell
+    for (let index = 0, rowStart = (map.height - 1) * map.width; index < Math.max(map.width, width); index++) {
+      const header = index >= map.width ? false : cellAt(table, map.map[rowStart + index]).type === types.header_cell
       cells.push(header ? emptyHeader() : emptyCell())
     }
     const emptyRow = types.row.createUnsafe(undefined, Fragment.from(cells))

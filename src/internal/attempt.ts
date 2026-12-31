@@ -12,12 +12,15 @@ import * as Result from "effect/Result"
  *
  * @internal
  */
-export const attempt = <A, E extends W, W = E>(f: () => A, isExpected: (u: unknown) => u is W): Effect.Effect<A, E> =>
+export const attempt = <A, E extends W, W = E>(
+  transform: () => A,
+  isExpected: (u: unknown) => u is W
+): Effect.Effect<A, E> =>
   Effect.suspend(() =>
-    Result.match(Result.try(f), {
+    Result.match(Result.try(transform), {
       onSuccess: Effect.succeed,
       // SAFETY: `f` throws only the `E` subset of `W` (see above).
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      onFailure: (e) => (isExpected(e) ? Effect.fail(e as E) : Effect.die(e))
+      onFailure: (entry) => (isExpected(entry) ? Effect.fail(entry as E) : Effect.die(entry))
     })
   )

@@ -1,7 +1,7 @@
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
-import * as S from "effect/Schema"
+import * as Record from "effect/Record"
+import * as Schema from "effect/Schema"
 import { fromMdast, type FromMdastHandler } from "../mdast/from_mdast.ts"
 import type { Custom } from "../mdast/nodes.ts"
 import { toMdast, type ToMdastHandlers, type ToMdastState } from "../mdast/to_mdast.ts"
@@ -60,12 +60,12 @@ interface IslandNode {
   readonly children: ReadonlyArray<unknown>
 }
 
-const isAttributes = S.is(S.Record(S.String, S.String))
+const isAttributes = Schema.is(Schema.Record(Schema.String, Schema.String))
 
 const readIsland =
   (islands: Readonly<Record<string, IslandCodec<any>>>): FromMdastHandler<IslandNode> =>
   (island, state) =>
-    Option.match(Rec.get(islands, island.name), {
+    Option.match(Record.get(islands, island.name), {
       onNone: () => state.fail(`There is no codec for the island ${island.name}`),
       onSome: ({ mark, node, toAttrs }) => {
         if (!isAttributes(island.attributes)) return state.fail("An island's attributes must be strings")
@@ -90,7 +90,7 @@ const islandAttributes = (
   { fromAttrs }: IslandAttributes,
   fail: (message: string) => never
 ): Readonly<Record<string, string>> => {
-  const attributes = fromAttrs?.(attrs) ?? Rec.filter(attrs, Predicate.isNotNullish)
+  const attributes = fromAttrs?.(attrs) ?? Record.filter(attrs, Predicate.isNotNullish)
   return isAttributes(attributes) ? attributes : fail("An island's attributes must be strings: pass `fromAttrs`")
 }
 
@@ -98,26 +98,26 @@ const islandHandlers = (
   schema: AnySchema,
   islands: Readonly<Record<string, IslandCodec<any>>>
 ): ToMdastHandlers<any> => {
-  const entries = Rec.toEntries(islands)
+  const entries = Record.toEntries(islands)
   // What Markdown has and Effect's doesn't.
-  const footnotes = Rec.filter(
+  const footnotes = Record.filter(
     schema.nodes,
-    ({ roles }) => Rec.has(roles, Role.footnoteReference.id) || Rec.has(roles, Role.footnoteDefinition.id)
+    ({ roles }) => Record.has(roles, Role.footnoteReference.id) || Record.has(roles, Role.footnoteDefinition.id)
   )
   return {
     nodes: {
-      ...Rec.map(
+      ...Record.map(
         footnotes,
         (type) => (_: Node<any, any>, state: ToMdastState) =>
           state.fail(`Effect's Markdown has no node for ${type.name} nodes`)
       ),
-      ...Rec.fromEntries(
+      ...Record.fromEntries(
         entries.flatMap(([name, island]) =>
           island.node === undefined ? [] : [[island.node, writeIslandNode(name, island)]]
         )
       )
     },
-    marks: Rec.fromEntries(
+    marks: Record.fromEntries(
       entries.flatMap(([name, island]) =>
         island.mark === undefined ? [] : [[island.mark, writeIslandMark(name, island)]]
       )
@@ -148,8 +148,8 @@ const writeIslandNode =
     }
   }
 
-const DocumentTree = S.declare(
-  (u: unknown): u is DocumentEncoded => Predicate.hasProperty(u, "blocks") && Array.isArray(u.blocks),
+const DocumentTree = Schema.declare(
+  (input: unknown): input is DocumentEncoded => Predicate.hasProperty(input, "blocks") && Array.isArray(input.blocks),
   { expected: "an Effect Markdown document" }
 )
 
@@ -172,7 +172,7 @@ const DocumentTree = S.declare(
 export const codec = <Sc extends AnySchema>(
   schema: Sc,
   options: EffectMarkdownOptions<Sc> = {}
-): S.Codec<Node<Sc>, DocumentEncoded> => {
+): Schema.Codec<Node<Sc>, DocumentEncoded> => {
   const islands = options.islands ?? {}
   const handlers = islandHandlers(schema, islands)
   return treeCodec(

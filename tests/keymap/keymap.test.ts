@@ -40,22 +40,22 @@ function counter() {
 
 describe("keymap", () => {
   it("calls the correct handler", () => {
-    const a = counter(),
-      b = counter()
-    dispatch(keymap({ KeyA: a, KeyB: b }), "KeyA")
-    ist(a.count, 1)
-    ist(b.count, 0)
+    const firstCallback = counter(),
+      secondCallback = counter()
+    dispatch(keymap({ KeyA: firstCallback, KeyB: secondCallback }), "KeyA")
+    ist(firstCallback.count, 1)
+    ist(secondCallback.count, 0)
   })
 
   it("distinguishes between modifiers", () => {
-    const s = counter(),
+    const callback = counter(),
       c_s = counter(),
       s_c_s = counter(),
       a_s = counter()
-    const map = keymap({ Space: s, "Control-Space": c_s, "s-c-Space": s_c_s, "alt-Space": a_s })
+    const map = keymap({ Space: callback, "Control-Space": c_s, "s-c-Space": s_c_s, "alt-Space": a_s })
     dispatch(map, " ", { ctrlKey: true })
     dispatch(map, " ", { ctrlKey: true, shiftKey: true })
-    ist(s.count, 0)
+    ist(callback.count, 0)
     ist(c_s.count, 1)
     ist(s_c_s.count, 1)
     ist(a_s.count, 0)
@@ -113,6 +113,7 @@ class ReadOnly extends Schema.TaggedError<ReadOnly, { readonly brand: unique sym
 const copy: Command<AnySchema, never, Clipboard> = () =>
   Effect.gen(function* () {
     const clipboard = yield* Clipboard
+
     clipboard.copied.push("copy")
     return true
   })
@@ -141,11 +142,11 @@ describe("keymap (Effect API)", () => {
   it("throws a KeymapError for invalid key names", () => {
     ist.throws(
       () => keymap({ "Hyper-a": unhandled }),
-      (e) => e instanceof KeymapError
+      (entry) => entry instanceof KeymapError
     )
     ist.throws(
       () => keymap({ "Ctrl-a": unhandled, "c-a": unhandled }),
-      (e) => e instanceof KeymapError
+      (entry) => entry instanceof KeymapError
     )
   })
 

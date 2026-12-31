@@ -1,6 +1,6 @@
 // Ported from prosemirror-tables (MIT, Marijn Haverbeke and others).
 import * as Option from "effect/Option"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import { type Attrs, Fragment, type Node, type NodeType, type ResolvedPos, Slice } from "../Model.ts"
 import { type Command, type EditorState, TextSelection, type Transaction } from "../State.ts"
 import { fromSync } from "../state/sync-command.ts"
@@ -32,8 +32,8 @@ type SyncDispatch = (tr: Transaction<any>) => void
  * @internal
  */
 export const syncCommand = (
-  f: (state: EditorState<any, any, any>, dispatch?: SyncDispatch, view?: EditorView<any, any, any>) => boolean
-): Command => fromSync(f)
+  transform: (state: EditorState<any, any, any>, dispatch?: SyncDispatch, view?: EditorView<any, any, any>) => boolean
+): Command => fromSync(transform)
 
 /**
  * The selected rectangle of a table, with the table, its map and the
@@ -175,9 +175,9 @@ export const deleteColumn: Command = syncCommand((state, dispatch) => {
     const tr = state.tr
     if (rect.left === 0 && rect.right === rect.map.width) return false
     let table = rect.table
-    for (let i = rect.right - 1; ; i--) {
-      removeColumn(tr, { ...rect, table, map: TableMap.get(table) }, i)
-      if (i === rect.left) break
+    for (let index = rect.right - 1; ; index--) {
+      removeColumn(tr, { ...rect, table, map: TableMap.get(table) }, index)
+      if (index === rect.left) break
       table = tableAt(tr.doc, rect.tableStart)
     }
     dispatch(tr)
@@ -207,7 +207,7 @@ export const rowIsHeader = (map: TableMap, table: Node<any>, row: number): boole
  */
 export const addRow = <T extends Transaction<any>>(tr: T, { map, tableStart, table }: TableRect, row: number): T => {
   let rowPos = tableStart
-  for (let i = 0; i < row; i++) rowPos += table.childUnsafe(i).nodeSize
+  for (let index = 0; index < row; index++) rowPos += table.childUnsafe(index).nodeSize
   const cells: Array<Node<any>> = []
   let refRow = Option.some(row > 0 ? -1 : 0)
   if (rowIsHeader(map, table, row + (row > 0 ? -1 : 0))) {
@@ -228,7 +228,7 @@ export const addRow = <T extends Transaction<any>>(tr: T, { map, tableStart, tab
         onSome: (ref) => Option.map(table.nodeAt(map.map[index + ref * map.width]), (cell) => cell.type)
       })
       Option.map(
-        Option.flatMap(type, (t) => t.createAndFillOption()),
+        Option.flatMap(type, (nodeType) => nodeType.createAndFillOption()),
         (node) => cells.push(node)
       )
     }
@@ -275,7 +275,7 @@ export const addRowAfter: Command = syncCommand((state, dispatch) => {
  */
 export const removeRow = (tr: Transaction<any>, { map, table, tableStart }: TableRect, row: number): void => {
   let rowPos = 0
-  for (let i = 0; i < row; i++) rowPos += table.childUnsafe(i).nodeSize
+  for (let index = 0; index < row; index++) rowPos += table.childUnsafe(index).nodeSize
   const nextRow = rowPos + table.childUnsafe(row).nodeSize
   const mapFrom = tr.mapping.maps.length
   tr.deleteUnsafe(rowPos + tableStart, nextRow + tableStart)
@@ -318,9 +318,9 @@ export const deleteRow: Command = syncCommand((state, dispatch) => {
     const tr = state.tr
     if (rect.top === 0 && rect.bottom === rect.map.height) return false
     let table = rect.table
-    for (let i = rect.bottom - 1; ; i--) {
-      removeRow(tr, { ...rect, table, map: TableMap.get(table) }, i)
-      if (i === rect.top) break
+    for (let index = rect.bottom - 1; ; index--) {
+      removeRow(tr, { ...rect, table, map: TableMap.get(table) }, index)
+      if (index === rect.top) break
       table = tableAt(tr.doc, rect.tableStart)
     }
     dispatch(tr)
@@ -329,8 +329,8 @@ export const deleteRow: Command = syncCommand((state, dispatch) => {
 })
 
 const isEmpty = (cell: Node<any>): boolean => {
-  const c = cell.content
-  return c.childCount === 1 && c.childUnsafe(0).isTextblock && c.childUnsafe(0).childCount === 0
+  const content = cell.content
+  return content.childCount === 1 && content.childUnsafe(0).isTextblock && content.childUnsafe(0).childCount === 0
 }
 
 function cellsOverlapRectangle({ width, height, map }: TableMap, rect: Rect): boolean {
@@ -338,7 +338,7 @@ function cellsOverlapRectangle({ width, height, map }: TableMap, rect: Rect): bo
   let indexLeft = indexTop
   let indexBottom = (rect.bottom - 1) * width + rect.left
   let indexRight = indexTop + (rect.right - rect.left - 1)
-  for (let i = rect.top; i < rect.bottom; i++) {
+  for (let index = rect.top; index < rect.bottom; index++) {
     if (
       (rect.left > 0 && map[indexLeft] === map[indexLeft - 1]) ||
       (rect.right < width && map[indexRight] === map[indexRight + 1])
@@ -348,7 +348,7 @@ function cellsOverlapRectangle({ width, height, map }: TableMap, rect: Rect): bo
     indexLeft += width
     indexRight += width
   }
-  for (let i = rect.left; i < rect.right; i++) {
+  for (let index = rect.left; index < rect.right; index++) {
     if (
       (rect.top > 0 && map[indexTop] === map[indexTop - width]) ||
       (rect.bottom < height && map[indexBottom] === map[indexBottom + width])
@@ -455,18 +455,18 @@ export const splitCellWithType = (getCellType: (options: GetCellTypeOptions) => 
       if (baseAttrs.colspan > 1) baseAttrs = { ...baseAttrs, colspan: 1 }
       const rect = selectedRect(state)
       const tr = state.tr
-      for (let i = 0; i < rect.right - rect.left; i++) {
-        attrs.push(colwidth ? { ...baseAttrs, colwidth: colwidth[i] ? [colwidth[i]] : null } : baseAttrs)
+      for (let index = 0; index < rect.right - rect.left; index++) {
+        attrs.push(colwidth ? { ...baseAttrs, colwidth: colwidth[index] ? [colwidth[index]] : null } : baseAttrs)
       }
       let lastCell = Option.none<number>()
       for (let row = rect.top; row < rect.bottom; row++) {
         let pos = rect.map.positionAt(row, rect.left, rect.table)
         if (row === rect.top) pos += cellNode.nodeSize
-        for (let col = rect.left, i = 0; col < rect.right; col++, i++) {
+        for (let col = rect.left, index = 0; col < rect.right; col++, index++) {
           if (col === rect.left && row === rect.top) continue
           const at = tr.mapping.map(pos + rect.tableStart, 1)
           lastCell = Option.some(at)
-          tr.insertUnsafe(at, fillCell(getCellType({ node: cellNode, row, col }), attrs[i]))
+          tr.insertUnsafe(at, fillCell(getCellType({ node: cellNode, row, col }), attrs[index]))
         }
       }
       tr.setNodeMarkupUnsafe(cellPos, getCellType({ node: cellNode, row: rect.top, col: rect.left }), attrs[0])
@@ -535,13 +535,13 @@ export type ToggleHeaderType = "column" | "row" | "cell"
 
 // A command that applies in a table, changing `tr` for the selected cells.
 const tableCommand = (
-  f: (tr: Transaction<any>, rect: TableRect, types: ReturnType<typeof tableNodeTypes>) => void
+  transform: (tr: Transaction<any>, rect: TableRect, types: ReturnType<typeof tableNodeTypes>) => void
 ): Command =>
   syncCommand((state, dispatch) => {
     if (!isInTable(state)) return false
     if (dispatch) {
       const tr = state.tr
-      f(tr, selectedRect(state), tableNodeTypes(state.schema))
+      transform(tr, selectedRect(state), tableNodeTypes(state.schema))
       dispatch(tr)
     }
     return true
@@ -558,12 +558,15 @@ function deprecatedToggleHeader(type: ToggleHeaderType): Command {
     )
     const nodes = cells.map((pos) => cellAt(rect.table, pos))
     // Remove headers, if any
-    cells.forEach((pos, i) => {
-      if (nodes[i].type === types.header_cell) tr.setNodeMarkupUnsafe(rect.tableStart + pos, types.cell, nodes[i].attrs)
+    cells.forEach((pos, index) => {
+      if (nodes[index].type === types.header_cell)
+        tr.setNodeMarkupUnsafe(rect.tableStart + pos, types.cell, nodes[index].attrs)
     })
     // No headers removed, add instead
-    if (!Arr.isReadonlyArrayNonEmpty(tr.steps)) {
-      cells.forEach((pos, i) => tr.setNodeMarkupUnsafe(rect.tableStart + pos, types.header_cell, nodes[i].attrs))
+    if (!Array.isReadonlyArrayNonEmpty(tr.steps)) {
+      cells.forEach((pos, index) =>
+        tr.setNodeMarkupUnsafe(rect.tableStart + pos, types.header_cell, nodes[index].attrs)
+      )
     }
   })
 }
@@ -702,9 +705,9 @@ export const goToNextCell = (direction: Direction): Command =>
  */
 export const deleteTable: Command = syncCommand((state, dispatch) => {
   const $pos = state.selection.$anchor
-  for (let d = $pos.depth; d > 0; d--) {
-    if (hasRole($pos.node(d), "table")) {
-      if (dispatch) dispatch(state.tr.deleteUnsafe($pos.beforeUnsafe(d), $pos.afterUnsafe(d)).scrollIntoView())
+  for (let delta = $pos.depth; delta > 0; delta--) {
+    if (hasRole($pos.node(delta), "table")) {
+      if (dispatch) dispatch(state.tr.deleteUnsafe($pos.beforeUnsafe(delta), $pos.afterUnsafe(delta)).scrollIntoView())
       return true
     }
   }

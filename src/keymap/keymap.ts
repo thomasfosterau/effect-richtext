@@ -6,10 +6,10 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as Schema from "effect/Schema"
 import { base, keyName } from "w3c-keyname"
 import type { AnySchema } from "../Model.ts"
@@ -107,7 +107,7 @@ export function normalizeKeyName(name: string): string {
   const key = parts[parts.length - 1]
   const mods = parts.slice(0, -1).map(modifierOf)
   return modifierOrder.reduce(
-    (result, mod) => (Arr.contains(mods, mod) ? mod + "-" + result : result),
+    (result, mod) => (Array.contains(mods, mod) ? mod + "-" + result : result),
     key === "Space" ? " " : key
   )
 }
@@ -120,7 +120,7 @@ export function normalizeKeyName(name: string): string {
  */
 export function normalizeBindings<A>(map: { readonly [key: string]: A }): Record<string, A> {
   const copy: Record<string, A> = Object.create(null)
-  Rec.toEntries(map).forEach(([prop, binding]) => {
+  Record.toEntries(map).forEach(([prop, binding]) => {
     const norm = normalizeKeyName(prop)
     if (Object.prototype.hasOwnProperty.call(copy, norm)) {
       throw new KeymapError({ message: "Multiple bindings for key " + norm + " in a single keymap" })
@@ -253,13 +253,13 @@ export const keydownHandler = <const B extends Bindings>(
   // and the view needs no fiber to run it.
   return (view, event) => {
     const candidates = matchBindings(map, event)
-    if (Arr.isArrayEmpty(candidates)) return succeedFalse
-    const loop = (i: number): Effect.Effect<boolean, BindingsError<B>, BindingsRequirements<B>> =>
-      i === candidates.length
+    if (Array.isArrayEmpty(candidates)) return succeedFalse
+    const loop = (index: number): Effect.Effect<boolean, BindingsError<B>, BindingsRequirements<B>> =>
+      index === candidates.length
         ? succeedFalse
         : Effect.flatMap(
-            Effect.suspend(() => candidates[i](view.state, view.dispatch, view)),
-            (handled) => (handled ? succeedTrue : loop(i + 1))
+            Effect.suspend(() => candidates[index](view.state, view.dispatch, view)),
+            (handled) => (handled ? succeedTrue : loop(index + 1))
           )
     return loop(0)
   }

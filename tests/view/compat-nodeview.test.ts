@@ -120,8 +120,8 @@ describe("nodeViews prop", () => {
           return {
             dom,
             contentDOM,
-            ignoreMutation: (m) => {
-              mutation = m
+            ignoreMutation: (viewMutationRecord) => {
+              mutation = viewMutationRecord
               return true
             }
           }
@@ -223,7 +223,7 @@ describe("nodeViews prop", () => {
           ist(
             instanceOf(DecorationSet, innerDeco)
               .find()
-              .map((d) => `${d.from}-${d.to}`)
+              .map((decoration) => `${decoration.from}-${decoration.to}`)
               .join(),
             "1-2"
           )
@@ -254,7 +254,7 @@ describe("nodeViews prop", () => {
             update(node_, _, innerDecoSet) {
               innerDecos = instanceOf(DecorationSet, innerDecoSet)
                 .find()
-                .map((d) => `${d.from}-${d.to}`)
+                .map((decoration) => `${decoration.from}-${decoration.to}`)
               return node.sameMarkup(node_)
             }
           }

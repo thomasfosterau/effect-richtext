@@ -1,6 +1,6 @@
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { relocate, type Walk } from "../internal/tree.ts"
 import type { Custom, Root } from "../Mdast.ts"
 import type { Alignment, BlockEncoded, DocumentEncoded } from "./nodes.ts"
@@ -17,7 +17,7 @@ export const islandType = "effectIsland"
 
 type Tree = Readonly<Record<string, unknown>>
 
-const isTree = (u: unknown): u is Tree => Predicate.isObject(u)
+const isTree = (input: unknown): input is Tree => Predicate.isObject(input)
 
 const alignments: Readonly<Record<string, "center" | "left" | "right" | null>> = {
   None: null,
@@ -83,7 +83,7 @@ const readers: Readonly<Record<string, Reader>> = {
 
 const readerOf = (node: unknown): Option.Option<readonly [Reader, Tree]> =>
   isTree(node) && Predicate.isString(node._tag)
-    ? Option.map(Rec.get(readers, node._tag), (reader) => [reader, node] as const)
+    ? Option.map(Record.get(readers, node._tag), (reader) => [reader, node] as const)
     : Option.none()
 
 /**
@@ -181,7 +181,7 @@ export const rootToDocument = (root: Root, walk: Walk): DocumentEncoded => {
   const write = (node: unknown): any =>
     Option.match(
       isTree(node)
-        ? Option.map(Rec.get(writers, String(node.type)), (writer) => [writer, node] as const)
+        ? Option.map(Record.get(writers, String(node.type)), (writer) => [writer, node] as const)
         : Option.none(),
       {
         onNone: () => walk.fail("Effect's Markdown has no such node"),

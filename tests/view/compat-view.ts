@@ -17,9 +17,9 @@ workspace()
 
 function selFor(doc: PMNode) {
   const tag = tagsOf(doc),
-    a = tag.a
-  if (a != null) {
-    const $a = doc.resolve(a)
+    tagA = tag.a
+  if (tagA != null) {
+    const $a = doc.resolve(tagA)
     if ($a.parent.inlineContent) return new TextSelection($a, tag.b != null ? doc.resolve(tag.b) : undefined)
     else return new NodeSelection($a)
   }

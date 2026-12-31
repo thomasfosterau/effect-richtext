@@ -2,7 +2,7 @@
 import { assert, describe, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
-import * as P from "effect/Predicate"
+import * as Predicate from "effect/Predicate"
 import {
   type ClientId,
   collab,
@@ -30,216 +30,217 @@ class DummyServer {
   clientIDs: ReadonlyArray<ClientId> = []
   readonly delayed: Array<number> = []
 
-  constructor(doc?: Node<any>, n = 2) {
-    this.states = Array.from({ length: n }, () => createState(doc))
+  constructor(doc?: Node<any>, count = 2) {
+    this.states = Array.from({ length: count }, () => createState(doc))
   }
 
-  sync(n: number) {
-    const state = this.states[n],
+  sync(count: number) {
+    const state = this.states[count],
       version = getVersion(state)
     if (version !== this.steps.length)
-      this.states[n] = state.applyUnsafe(
+      this.states[count] = state.applyUnsafe(
         receiveTransactionUnsafe(state, this.steps.slice(version), this.clientIDs.slice(version))
       )
   }
 
-  send(n: number) {
-    Option.map(sendableSteps(this.states[n]), (sendable) => {
+  send(count: number) {
+    Option.map(sendableSteps(this.states[count]), (sendable) => {
       if (sendable.version !== this.steps.length) return
       this.steps = this.steps.concat(sendable.steps)
       this.clientIDs = this.clientIDs.concat(sendable.steps.map(() => sendable.clientID))
     })
   }
 
-  broadcast(n: number) {
-    if (this.delayed.includes(n)) return
-    this.sync(n)
-    this.send(n)
-    this.states.forEach((_, i) => i !== n && this.sync(i))
+  broadcast(count: number) {
+    if (this.delayed.includes(count)) return
+    this.sync(count)
+    this.send(count)
+    this.states.forEach((_, index) => index !== count && this.sync(index))
   }
 
-  update(n: number, f: (state: State) => Transaction<any>) {
-    this.states[n] = this.states[n].applyUnsafe(f(this.states[n]))
-    this.broadcast(n)
+  update(count: number, transform: (state: State) => Transaction<any>) {
+    this.states[count] = this.states[count].applyUnsafe(transform(this.states[count]))
+    this.broadcast(count)
   }
 
-  type(n: number, text: string, pos?: number) {
-    this.update(n, (s) => s.tr.insertTextUnsafe(text, pos ?? s.selection.head))
+  type(count: number, text: string, pos?: number) {
+    this.update(count, (state) => state.tr.insertTextUnsafe(text, pos ?? state.selection.head))
   }
 
-  command(n: number, command: HistoryCommand) {
-    Effect.runSync(command(this.states[n], (tr) => Effect.sync(() => this.update(n, () => tr))))
+  command(count: number, command: HistoryCommand) {
+    Effect.runSync(command(this.states[count], (tr) => Effect.sync(() => this.update(count, () => tr))))
   }
 
-  undo(n: number) {
-    this.command(n, undo)
+  undo(count: number) {
+    this.command(count, undo)
   }
 
-  redo(n: number) {
-    this.command(n, redo)
+  redo(count: number) {
+    this.command(count, redo)
   }
 
-  conv(d: Node<any> | string) {
-    const expected = P.isString(d) ? doc(p(d)) : d
+  conv(data: Node<any> | string) {
+    const expected = Predicate.isString(data) ? doc(p(data)) : data
     this.states.forEach((state) => ist(state.doc, expected, eq))
   }
 
-  delay(n: number, f: () => void) {
-    this.delayed.push(n)
-    f()
+  delay(count: number, transform: () => void) {
+    this.delayed.push(count)
+    transform()
     this.delayed.pop()
-    this.broadcast(n)
+    this.broadcast(count)
   }
 }
 
-const sel = (near: number) => (s: State) => s.tr.setSelectionUnsafe(Selection.near(s.doc.resolveUnsafe(near)))
+const sel = (near: number) => (state: State) =>
+  state.tr.setSelectionUnsafe(Selection.near(state.doc.resolveUnsafe(near)))
 
 describe("collab", () => {
   it("converges for simple changes", () => {
-    const s = new DummyServer()
-    s.type(0, "hi")
-    s.type(1, "ok", 3)
-    s.type(0, "!", 5)
-    s.type(1, "...", 1)
-    s.conv("...hiok!")
+    const dummyServer = new DummyServer()
+    dummyServer.type(0, "hi")
+    dummyServer.type(1, "ok", 3)
+    dummyServer.type(0, "!", 5)
+    dummyServer.type(1, "...", 1)
+    dummyServer.conv("...hiok!")
   })
 
   it("converges for multiple local changes", () => {
-    const s = new DummyServer()
-    s.type(0, "hi")
-    s.delay(0, () => {
-      s.type(0, "A")
-      s.type(1, "X")
-      s.type(0, "B")
-      s.type(1, "Y")
+    const dummyServer = new DummyServer()
+    dummyServer.type(0, "hi")
+    dummyServer.delay(0, () => {
+      dummyServer.type(0, "A")
+      dummyServer.type(1, "X")
+      dummyServer.type(0, "B")
+      dummyServer.type(1, "Y")
     })
-    s.conv("hiXYAB")
+    dummyServer.conv("hiXYAB")
   })
 
   it("converges with three peers", () => {
-    const s = new DummyServer(undefined, 3)
-    s.type(0, "A")
-    s.type(1, "U")
-    s.type(2, "X")
-    s.type(0, "B")
-    s.type(1, "V")
-    s.type(2, "C")
-    s.conv("AUXBVC")
+    const dummyServer = new DummyServer(undefined, 3)
+    dummyServer.type(0, "A")
+    dummyServer.type(1, "U")
+    dummyServer.type(2, "X")
+    dummyServer.type(0, "B")
+    dummyServer.type(1, "V")
+    dummyServer.type(2, "C")
+    dummyServer.conv("AUXBVC")
   })
 
   it("converges with three peers with multiple steps", () => {
-    const s = new DummyServer(undefined, 3)
-    s.type(0, "A")
-    s.delay(1, () => {
-      s.type(1, "U")
-      s.type(2, "X")
-      s.type(0, "B")
-      s.type(1, "V")
-      s.type(2, "C")
+    const dummyServer = new DummyServer(undefined, 3)
+    dummyServer.type(0, "A")
+    dummyServer.delay(1, () => {
+      dummyServer.type(1, "U")
+      dummyServer.type(2, "X")
+      dummyServer.type(0, "B")
+      dummyServer.type(1, "V")
+      dummyServer.type(2, "C")
     })
-    s.conv("AXBCUV")
+    dummyServer.conv("AXBCUV")
   })
 
   it("supports undo", () => {
-    const s = new DummyServer()
-    s.type(0, "A")
-    s.type(1, "B")
-    s.type(0, "C")
-    s.undo(1)
-    s.conv("AC")
-    s.type(1, "D")
-    s.type(0, "E")
-    s.conv("ACDE")
+    const dummyServer = new DummyServer()
+    dummyServer.type(0, "A")
+    dummyServer.type(1, "B")
+    dummyServer.type(0, "C")
+    dummyServer.undo(1)
+    dummyServer.conv("AC")
+    dummyServer.type(1, "D")
+    dummyServer.type(0, "E")
+    dummyServer.conv("ACDE")
   })
 
   it("supports redo", () => {
-    const s = new DummyServer()
-    s.type(0, "A")
-    s.type(1, "B")
-    s.type(0, "C")
-    s.undo(1)
-    s.redo(1)
-    s.type(1, "D")
-    s.type(0, "E")
+    const dummyServer = new DummyServer()
+    dummyServer.type(0, "A")
+    dummyServer.type(1, "B")
+    dummyServer.type(0, "C")
+    dummyServer.undo(1)
+    dummyServer.redo(1)
+    dummyServer.type(1, "D")
+    dummyServer.type(0, "E")
     // Upstream expects "ABCDE". Since prosemirror-history 1.5.2, a redo puts
     // the cursor beside the redone text, so "D" goes there.
-    s.conv("ABDCE")
+    dummyServer.conv("ABDCE")
   })
 
   it("supports deep undo", () => {
-    const s = new DummyServer(doc(p("hello"), p("bye")))
-    s.update(0, sel(6))
-    s.update(1, sel(11))
-    s.type(0, "!")
-    s.type(1, "!")
-    s.update(0, (state) => closeHistory(state.tr))
-    s.delay(0, () => {
-      s.type(0, " ...")
-      s.type(1, " ,,,")
+    const dummyServer = new DummyServer(doc(p("hello"), p("bye")))
+    dummyServer.update(0, sel(6))
+    dummyServer.update(1, sel(11))
+    dummyServer.type(0, "!")
+    dummyServer.type(1, "!")
+    dummyServer.update(0, (state) => closeHistory(state.tr))
+    dummyServer.delay(0, () => {
+      dummyServer.type(0, " ...")
+      dummyServer.type(1, " ,,,")
     })
-    s.update(0, (state) => closeHistory(state.tr))
-    s.type(0, "*")
-    s.type(1, "*")
-    s.undo(0)
-    s.conv(doc(p("hello! ..."), p("bye! ,,,*")))
-    s.undo(0)
-    s.undo(0)
-    s.conv(doc(p("hello"), p("bye! ,,,*")))
-    s.redo(0)
-    s.redo(0)
-    s.redo(0)
-    s.conv(doc(p("hello! ...*"), p("bye! ,,,*")))
-    s.undo(0)
-    s.undo(0)
-    s.conv(doc(p("hello!"), p("bye! ,,,*")))
-    s.undo(1)
-    s.conv(doc(p("hello!"), p("bye")))
+    dummyServer.update(0, (state) => closeHistory(state.tr))
+    dummyServer.type(0, "*")
+    dummyServer.type(1, "*")
+    dummyServer.undo(0)
+    dummyServer.conv(doc(p("hello! ..."), p("bye! ,,,*")))
+    dummyServer.undo(0)
+    dummyServer.undo(0)
+    dummyServer.conv(doc(p("hello"), p("bye! ,,,*")))
+    dummyServer.redo(0)
+    dummyServer.redo(0)
+    dummyServer.redo(0)
+    dummyServer.conv(doc(p("hello! ...*"), p("bye! ,,,*")))
+    dummyServer.undo(0)
+    dummyServer.undo(0)
+    dummyServer.conv(doc(p("hello!"), p("bye! ,,,*")))
+    dummyServer.undo(1)
+    dummyServer.conv(doc(p("hello!"), p("bye")))
   })
 
   it("support undo with clashing events", () => {
-    const s = new DummyServer(doc(p("hello")))
-    s.update(0, sel(6))
-    s.type(0, "A")
-    s.delay(0, () => {
-      s.type(0, "B", 4)
-      s.type(0, "C", 5)
-      s.type(0, "D", 1)
-      s.update(1, (state) => state.tr.deleteUnsafe(2, 5))
+    const dummyServer = new DummyServer(doc(p("hello")))
+    dummyServer.update(0, sel(6))
+    dummyServer.type(0, "A")
+    dummyServer.delay(0, () => {
+      dummyServer.type(0, "B", 4)
+      dummyServer.type(0, "C", 5)
+      dummyServer.type(0, "D", 1)
+      dummyServer.update(1, (state) => state.tr.deleteUnsafe(2, 5))
     })
-    s.conv("DhoA")
-    s.undo(0)
-    s.undo(0)
-    s.conv("ho")
-    ist(s.states[0].selection.head, 3)
+    dummyServer.conv("DhoA")
+    dummyServer.undo(0)
+    dummyServer.undo(0)
+    dummyServer.conv("ho")
+    ist(dummyServer.states[0].selection.head, 3)
   })
 
   it("handles conflicting steps", () => {
-    const s = new DummyServer(doc(p("abcde")))
-    s.delay(0, () => {
-      s.update(0, (state) => state.tr.deleteUnsafe(3, 4))
-      s.type(0, "x")
-      s.update(1, (state) => state.tr.deleteUnsafe(2, 5))
+    const dummyServer = new DummyServer(doc(p("abcde")))
+    dummyServer.delay(0, () => {
+      dummyServer.update(0, (state) => state.tr.deleteUnsafe(3, 4))
+      dummyServer.type(0, "x")
+      dummyServer.update(1, (state) => state.tr.deleteUnsafe(2, 5))
     })
-    s.undo(0)
-    s.undo(0)
-    s.conv(doc(p("ae")))
+    dummyServer.undo(0)
+    dummyServer.undo(0)
+    dummyServer.conv(doc(p("ae")))
   })
 
   it("can undo simultaneous typing", () => {
-    const s = new DummyServer(doc(p("A"), p("B")))
-    s.update(0, sel(2))
-    s.update(1, sel(5))
-    s.delay(0, () => {
-      s.type(0, "1")
-      s.type(0, "2")
-      s.type(1, "x")
-      s.type(1, "y")
+    const dummyServer = new DummyServer(doc(p("A"), p("B")))
+    dummyServer.update(0, sel(2))
+    dummyServer.update(1, sel(5))
+    dummyServer.delay(0, () => {
+      dummyServer.type(0, "1")
+      dummyServer.type(0, "2")
+      dummyServer.type(1, "x")
+      dummyServer.type(1, "y")
     })
-    s.conv(doc(p("A12"), p("Bxy")))
-    s.undo(0)
-    s.conv(doc(p("A"), p("Bxy")))
-    s.undo(1)
-    s.conv(doc(p("A"), p("B")))
+    dummyServer.conv(doc(p("A12"), p("Bxy")))
+    dummyServer.undo(0)
+    dummyServer.conv(doc(p("A"), p("Bxy")))
+    dummyServer.undo(1)
+    dummyServer.conv(doc(p("A"), p("B")))
   })
 })
 

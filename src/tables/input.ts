@@ -30,12 +30,12 @@ const maybeSetSelection = (
 function atEndOfCell(view: EditorView<any, any, any>, axis: Axis, dir: number): Option.Option<number> {
   if (!(view.state.selection instanceof TextSelection)) return Option.none()
   const { $head } = view.state.selection
-  for (let d = $head.depth - 1; d >= 0; d--) {
-    const parent = $head.node(d)
-    const index = dir < 0 ? $head.index(d) : $head.indexAfter(d)
+  for (let delta = $head.depth - 1; delta >= 0; delta--) {
+    const parent = $head.node(delta)
+    const index = dir < 0 ? $head.index(delta) : $head.indexAfter(delta)
     if (index !== (dir < 0 ? 0 : parent.childCount)) return Option.none()
     if (isCellNode(parent)) {
-      const cellPos = $head.beforeUnsafe(d)
+      const cellPos = $head.beforeUnsafe(delta)
       const dirStr = axis === "vert" ? (dir > 0 ? "down" : "up") : dir > 0 ? "right" : "left"
       return view.endOfTextblock(dirStr) ? Option.some(cellPos) : Option.none()
     }

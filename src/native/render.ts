@@ -1,7 +1,7 @@
 import * as Option from "effect/Option"
-import * as P from "effect/Predicate"
-import * as Rec from "effect/Record"
-import type * as S from "effect/Schema"
+import * as Predicate from "effect/Predicate"
+import * as Record from "effect/Record"
+import type * as Schema from "effect/Schema"
 import {
   type DocumentUrlPolicy,
   isUrlAllowed,
@@ -20,7 +20,7 @@ import { viewJSON } from "./view.ts"
  * @since 0.6.0
  * @category models
  */
-export type RoleViewsJSON = Readonly<Record<string, S.Json>>
+export type RoleViewsJSON = Readonly<Record<string, Schema.Json>>
 
 /**
  * A mark in render JSON: its stored JSON plus `roles`, when its type
@@ -58,22 +58,22 @@ export interface RenderOptions {
 }
 
 // The view's URL field, set to null when the policy rejects it.
-const isJsonObject = (json: S.Json): json is Rec.ReadonlyRecord<string, S.Json> =>
-  P.isObject(json) && !Array.isArray(json)
+const isJsonObject = (json: Schema.Json): json is Record.ReadonlyRecord<string, Schema.Json> =>
+  Predicate.isObject(json) && !Array.isArray(json)
 
-const withUrl = (view: S.Json, field: string, policy: DocumentUrlPolicy, kind: "link" | "image"): S.Json => {
+const withUrl = (view: Schema.Json, field: string, policy: DocumentUrlPolicy, kind: "link" | "image"): Schema.Json => {
   if (!isJsonObject(view)) return view
   const url = view[field]
-  return P.isString(url) && !isUrlAllowed(policy, url, kind)
-    ? Rec.map(view, (value: S.Json, key) => (key === field ? null : value))
+  return Predicate.isString(url) && !isUrlAllowed(policy, url, kind)
+    ? Record.map(view, (value: Schema.Json, key) => (key === field ? null : value))
     : view
 }
 
 const rolesOf = (carrier: Node | Mark, policy: DocumentUrlPolicy): Option.Option<RoleViewsJSON> =>
-  Rec.isEmptyRecord(carrier.type.roles)
+  Record.isEmptyRecord(carrier.type.roles)
     ? Option.none()
     : Option.some(
-        Rec.map(carrier.type.roles, (played, id) => {
+        Record.map(carrier.type.roles, (played, id) => {
           const view = viewJSON(played.get(carrier.attrs))
           return id === "link"
             ? withUrl(view, "href", policy, "link")

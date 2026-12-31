@@ -3,7 +3,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
 import { type AnySchema, JSONError, type Node, Slice } from "../Model.ts"
@@ -236,7 +236,7 @@ function contentBetween(doc: Node<any>, from: number, to: number): boolean {
   const climb = (depth: number, dist: number): boolean =>
     dist > 0 && depth > 0 && $from.indexAfter(depth) === $from.node(depth).childCount
       ? climb(depth - 1, dist - 1)
-      : contentWithin(Arr.get($from.node(depth).content.content, $from.indexAfter(depth)), dist)
+      : contentWithin(Array.get($from.node(depth).content.content, $from.indexAfter(depth)), dist)
   return climb($from.depth, to - from)
 }
 

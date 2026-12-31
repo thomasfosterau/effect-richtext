@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test"
 import * as Option from "effect/Option"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as Schema from "effect/Schema"
 import * as BlockId from "@thomasfosterau/effect-richtext/BlockId"
 import { joinBackward, splitBlock } from "@thomasfosterau/effect-richtext/Commands"
@@ -14,8 +14,8 @@ import { run } from "../commands/apply.ts"
 const schema = DocSchema.makeUnsafe(BlockId.withBlockIds({ nodes, marks }))
 
 const counter = () => {
-  let n = 0
-  return () => `new${++n}`
+  let count = 0
+  return () => `new${++count}`
 }
 
 type Block = { readonly type?: string; readonly id: Option.Option<string>; readonly text: string }
@@ -45,18 +45,18 @@ const stateOf = (doc: Node<any>, pos?: number) => {
 
 describe("withBlockIds", () => {
   it("adds the attribute to block nodes only", () => {
-    expect(Rec.has(schema.nodes.paragraph.attrs, "id")).toBe(true)
-    expect(Rec.has(schema.nodes.heading.attrs, "id")).toBe(true)
-    expect(Rec.has(schema.nodes.blockquote.attrs, "id")).toBe(true)
-    expect(Rec.has(schema.nodes.doc.attrs, "id")).toBe(false)
-    expect(Rec.has(schema.nodes.image.attrs, "id")).toBe(false)
+    expect(Record.has(schema.nodes.paragraph.attrs, "id")).toBe(true)
+    expect(Record.has(schema.nodes.heading.attrs, "id")).toBe(true)
+    expect(Record.has(schema.nodes.blockquote.attrs, "id")).toBe(true)
+    expect(Record.has(schema.nodes.doc.attrs, "id")).toBe(false)
+    expect(Record.has(schema.nodes.image.attrs, "id")).toBe(false)
     expect(schema.nodes.paragraph.createUnsafe().attrs.id).toBe(null)
   })
 
   it("limits ids to the listed types", () => {
     const only = DocSchema.makeUnsafe(BlockId.withBlockIds({ nodes, marks }, { types: ["heading"] }))
-    expect(Rec.has(only.nodes.heading.attrs, "id")).toBe(true)
-    expect(Rec.has(only.nodes.paragraph.attrs, "id")).toBe(false)
+    expect(Record.has(only.nodes.heading.attrs, "id")).toBe(true)
+    expect(Record.has(only.nodes.paragraph.attrs, "id")).toBe(false)
   })
 
   it("rejects ids that aren't valid fragments", () => {

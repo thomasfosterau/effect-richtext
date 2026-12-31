@@ -409,9 +409,9 @@ class TreeBuilder {
   // The index among the open elements of the nearest HTML element named
   // `name`, not looking past `boundaries`; -1 when there is none.
   findOpen(name: string, boundaries: ReadonlySet<string> = scopeBoundaries): number {
-    for (let i = this.open.length - 1; i >= 0; i--) {
-      const el = this.open[i]
-      if (isHTML(el) && el.localName === name) return i
+    for (let index = this.open.length - 1; index >= 0; index--) {
+      const el = this.open[index]
+      if (isHTML(el) && el.localName === name) return index
       if (boundaries.has(el.localName)) return -1
     }
     return -1
@@ -438,10 +438,10 @@ class TreeBuilder {
   }
 
   closeListItem(names: ReadonlyArray<string>, containers: ReadonlySet<string>): void {
-    for (let i = this.open.length - 1; i >= 0; i--) {
-      const local = this.open[i].localName
+    for (let index = this.open.length - 1; index >= 0; index--) {
+      const local = this.open[index].localName
       if (names.includes(local)) {
-        this.closeFrom(i)
+        this.closeFrom(index)
         return
       }
       if (containers.has(local) || scopeBoundaries.has(local)) return
@@ -474,10 +474,10 @@ class TreeBuilder {
   // The open element an end tag named `name` closes, or -1.
   findClosable(name: string): number {
     const closesRowParts = ["tr", "tbody", "thead", "tfoot"].includes(name)
-    for (let i = this.open.length - 1; i >= 0; i--) {
-      const el = this.open[i]
+    for (let index = this.open.length - 1; index >= 0; index--) {
+      const el = this.open[index]
       const local = el.localName
-      if (local.toLowerCase() === name) return i
+      if (local.toLowerCase() === name) return index
       const boundary = isHTML(el) && scopeBoundaries.has(local)
       if (boundary && !(closesRowParts && (local === "td" || local === "th"))) return -1
     }

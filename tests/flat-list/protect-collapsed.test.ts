@@ -5,7 +5,16 @@ import { AllSelection } from "@thomasfosterau/effect-richtext/State"
 import { expectStateToEqual, keyboard, setupTestingEditor } from "./setup.ts"
 
 describe("protectCollapsed", () => {
-  const { add, doc, p, editor, view, dispatchCommand, collapsedToggleList, expandedToggleList } = setupTestingEditor()
+  const {
+    add,
+    doc,
+    p: nodeBuilder,
+    editor,
+    view,
+    dispatchCommand,
+    collapsedToggleList,
+    expandedToggleList
+  } = setupTestingEditor()
 
   const selectAll = () => {
     view.dispatch(view.state.tr.setSelectionUnsafe(new AllSelection(view.state.doc)))
@@ -16,13 +25,13 @@ describe("protectCollapsed", () => {
       doc(
         collapsedToggleList(
           //
-          p("1<a>23"),
-          p("456")
+          nodeBuilder("1<a>23"),
+          nodeBuilder("456")
         ),
         collapsedToggleList(
           //
-          p("123"),
-          p("4<b>56")
+          nodeBuilder("123"),
+          nodeBuilder("4<b>56")
         )
       )
     )
@@ -32,13 +41,13 @@ describe("protectCollapsed", () => {
       doc(
         expandedToggleList(
           //
-          p("1<a>23"),
-          p("456")
+          nodeBuilder("1<a>23"),
+          nodeBuilder("456")
         ),
         expandedToggleList(
           //
-          p("123"),
-          p("4<b>56")
+          nodeBuilder("123"),
+          nodeBuilder("4<b>56")
         )
       )
     )
@@ -47,13 +56,13 @@ describe("protectCollapsed", () => {
   it("does not protect an explicit select-all", () => {
     add(
       doc(
-        p("above"),
+        nodeBuilder("above"),
         collapsedToggleList(
           //
-          p("123"),
-          p("456")
+          nodeBuilder("123"),
+          nodeBuilder("456")
         ),
-        p("below")
+        nodeBuilder("below")
       )
     )
     selectAll()
@@ -64,17 +73,17 @@ describe("protectCollapsed", () => {
   it("deletes collapsed content on Backspace after an explicit select-all", async () => {
     add(
       doc(
-        p("above"),
+        nodeBuilder("above"),
         collapsedToggleList(
           //
-          p("123"),
-          p("456")
+          nodeBuilder("123"),
+          nodeBuilder("456")
         ),
-        p("below")
+        nodeBuilder("below")
       )
     )
     selectAll()
     keyboard.press("Backspace")
-    expectStateToEqual(editor.state, doc(p()))
+    expectStateToEqual(editor.state, doc(nodeBuilder()))
   })
 })

@@ -38,7 +38,7 @@ const throughJson = (document: Doc.Document) =>
   })
 
 const { doc, footnote_definition, footnote_reference, heading, math_block, paragraph } = schema.nodes
-const p = (value: string) => paragraph.createUnsafe({}, value === "" ? [] : [schema.textUnsafe(value)])
+const predicate = (value: string) => paragraph.createUnsafe({}, value === "" ? [] : [schema.textUnsafe(value)])
 
 const tableIn = (document: Doc.Document) =>
   Option.getOrElse(Option.filter(Option.fromUndefinedOr(document.blocks[0]), Schema.is(Doc.Table)), () =>
@@ -254,7 +254,7 @@ describe("tables", () => {
 describe("encoding", () => {
   it.effect("puts footnotes where they are referred to", () =>
     Effect.gen(function* () {
-      const definition = (label: string, value: string) => footnote_definition.createUnsafe({ label }, p(value))
+      const definition = (label: string, value: string) => footnote_definition.createUnsafe({ label }, predicate(value))
       const start = doc.createUnsafe({}, [
         paragraph.createUnsafe({}, [reference("x"), reference("missing")]),
         definition("x", "a"),

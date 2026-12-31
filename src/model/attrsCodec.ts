@@ -1,6 +1,6 @@
 import * as Option from "effect/Option"
-import * as Rec from "effect/Record"
-import * as S from "effect/Schema"
+import * as Record from "effect/Record"
+import * as Schema from "effect/Schema"
 import type { Attribute } from "./schema.ts"
 
 // `identityCodec` is set when the schema has no transformation, so its
@@ -11,19 +11,19 @@ type AttrDef = Pick<Attribute, "schema" | "identityCodec" | "is">
 const encoderCache = new WeakMap<object, (u: unknown) => unknown>()
 const decoderCache = new WeakMap<object, (u: unknown) => unknown>()
 
-const encoder = (schema: S.Codec<any, any>): ((u: unknown) => unknown) => {
+const encoder = (schema: Schema.Codec<any, any>): ((u: unknown) => unknown) => {
   let enc = encoderCache.get(schema)
   if (!enc) {
-    enc = S.encodeUnknownSync(schema)
+    enc = Schema.encodeUnknownSync(schema)
     encoderCache.set(schema, enc)
   }
   return enc
 }
 
-const decoder = (schema: S.Codec<any, any>): ((u: unknown) => unknown) => {
+const decoder = (schema: Schema.Codec<any, any>): ((u: unknown) => unknown) => {
   let dec = decoderCache.get(schema)
   if (!dec) {
-    dec = S.decodeUnknownSync(schema)
+    dec = Schema.decodeUnknownSync(schema)
     decoderCache.set(schema, dec)
   }
   return dec
@@ -58,7 +58,7 @@ const mapAttrs = (defs: { readonly [name: string]: AttrDef }, attrs: Attrs, deco
 }
 
 // The codec to run on `value`, or none when it can be skipped.
-const codecFor = (def: AttrDef, value: unknown, decode: boolean): Option.Option<S.Codec<any, any>> =>
+const codecFor = (def: AttrDef, value: unknown, decode: boolean): Option.Option<Schema.Codec<any, any>> =>
   def.identityCodec && (!decode || Option.exists(def.is, (is) => is(value))) ? Option.none() : def.schema
 
 /**
@@ -80,7 +80,7 @@ export const writeAttrsJSON = (
   type: { readonly identityAttrs: boolean; readonly attrs: { readonly [name: string]: AttrDef } },
   attrs: Attrs
 ): void => {
-  if (!Rec.isEmptyRecord(attrs)) json.attrs = type.identityAttrs ? attrs : encodeAttrs(type.attrs, attrs)
+  if (!Record.isEmptyRecord(attrs)) json.attrs = type.identityAttrs ? attrs : encodeAttrs(type.attrs, attrs)
 }
 
 /**

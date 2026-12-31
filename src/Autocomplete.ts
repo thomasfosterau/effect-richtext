@@ -156,7 +156,7 @@ const key = new PluginKey<AutocompleteState>("autocomplete")
  * @category selectors
  */
 export const getQuery = (state: EditorState<any, any, any>): Option.Option<Query> =>
-  Option.flatMap(key.getState(state), (s) => s.query)
+  Option.flatMap(key.getState(state), (autocompleteState) => autocompleteState.query)
 
 const closeMeta = "close"
 
@@ -170,9 +170,9 @@ function findQuery(state: EditorState<any, any, any>, options: AutocompleteOptio
   const start = Math.max(0, offset - (options.lookBehind ?? 200))
   const before = $from.parent.textBetween(start, offset, undefined, "￼")
   return Option.firstSomeOf(
-    options.triggers.map((t) =>
-      Option.map(Option.fromNullishOr(t.pattern.exec(before)), (match) => ({
-        trigger: t.name,
+    options.triggers.map((target) =>
+      Option.map(Option.fromNullishOr(target.pattern.exec(before)), (match) => ({
+        trigger: target.name,
         from: $from.pos - match[0].length,
         to: $from.pos,
         text: match[1] ?? ""
@@ -245,6 +245,7 @@ export const closeQuery: Command = (state, dispatch) =>
   Effect.gen(function* () {
     if (Option.isNone(getQuery(state))) return false
     if (dispatch) yield* dispatch(state.tr.setMeta(key, closeMeta))
+
     return true
   })
 
@@ -274,5 +275,6 @@ export const replaceQuery =
       const end = tr.mapping.map(to)
       if (options.suffix) yield* tr.insertText(options.suffix, end)
       yield* dispatch(tr.scrollIntoView())
+
       return true
     })

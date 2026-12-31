@@ -1,8 +1,8 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
-import * as S from "effect/Schema"
+import * as Record from "effect/Record"
+import * as Schema from "effect/Schema"
 import { identity } from "effect/Function"
 import { type AnySchema, Content, type ContentMatch, type MarkType, type NodeType, type Role } from "../Model.ts"
 import { nullableView } from "./view.ts"
@@ -14,11 +14,19 @@ import { nullableView } from "./view.ts"
  * @since 0.6.0
  * @category schemas
  */
-export const AttrManifest = S.Struct({
-  default: S.optionalKey(S.Json),
-  required: S.Boolean,
-  jsonSchema: S.Json
+export const AttrManifest = Schema.Struct({
+  default: Schema.optionalKey(Schema.Json),
+  required: Schema.Boolean,
+  jsonSchema: Schema.Json
 })
+
+/**
+ * An attribute, as `AttrManifest` decodes it.
+ *
+ * @since 0.6.0
+ * @category models
+ */
+export type AttrManifest = typeof AttrManifest.Type
 
 /**
  * How a type plays a role. `direct`: the spec names the role, rather
@@ -31,12 +39,20 @@ export const AttrManifest = S.Struct({
  * @since 0.6.0
  * @category schemas
  */
-export const RoleBindingManifest = S.Struct({
-  id: S.String,
-  direct: S.Boolean,
-  projection: S.Literals(["identity", "custom"]),
-  settable: S.Boolean
+export const RoleBindingManifest = Schema.Struct({
+  id: Schema.String,
+  direct: Schema.Boolean,
+  projection: Schema.Literals(["identity", "custom"]),
+  settable: Schema.Boolean
 })
+
+/**
+ * A role's binding, as `RoleBindingManifest` decodes it.
+ *
+ * @since 0.6.0
+ * @category models
+ */
+export type RoleBindingManifest = typeof RoleBindingManifest.Type
 
 /**
  * A node type. `content` indexes the manifest's `contentMachines`;
@@ -46,24 +62,32 @@ export const RoleBindingManifest = S.Struct({
  * @since 0.6.0
  * @category schemas
  */
-export const NodeManifest = S.Struct({
-  name: S.String,
-  kind: S.Literals(["text", "inline", "textblock", "block"]),
-  inline: S.Boolean,
-  groups: S.Array(S.String),
-  atom: S.Boolean,
-  leaf: S.Boolean,
-  code: S.Boolean,
-  whitespace: S.Literals(["pre", "normal"]),
-  isolating: S.Boolean,
-  defining: S.Boolean,
-  linebreakReplacement: S.Boolean,
-  content: S.Int,
-  contentExpression: S.String,
-  marks: S.NullOr(S.Array(S.String)),
-  attrs: S.Record(S.String, AttrManifest),
-  roles: S.Array(RoleBindingManifest)
+export const NodeManifest = Schema.Struct({
+  name: Schema.String,
+  kind: Schema.Literals(["text", "inline", "textblock", "block"]),
+  inline: Schema.Boolean,
+  groups: Schema.Array(Schema.String),
+  atom: Schema.Boolean,
+  leaf: Schema.Boolean,
+  code: Schema.Boolean,
+  whitespace: Schema.Literals(["pre", "normal"]),
+  isolating: Schema.Boolean,
+  defining: Schema.Boolean,
+  linebreakReplacement: Schema.Boolean,
+  content: Schema.Int,
+  contentExpression: Schema.String,
+  marks: Schema.NullOr(Schema.Array(Schema.String)),
+  attrs: Schema.Record(Schema.String, AttrManifest),
+  roles: Schema.Array(RoleBindingManifest)
 })
+
+/**
+ * A node type, as `NodeManifest` decodes it.
+ *
+ * @since 0.6.0
+ * @category models
+ */
+export type NodeManifest = typeof NodeManifest.Type
 
 /**
  * A mark type. `rank` orders marks in a mark set; `excludes` names the
@@ -73,17 +97,25 @@ export const NodeManifest = S.Struct({
  * @since 0.6.0
  * @category schemas
  */
-export const MarkManifest = S.Struct({
-  name: S.String,
-  rank: S.Int,
-  groups: S.Array(S.String),
-  inclusive: S.Boolean,
-  spanning: S.Boolean,
-  code: S.Boolean,
-  excludes: S.Array(S.String),
-  attrs: S.Record(S.String, AttrManifest),
-  roles: S.Array(RoleBindingManifest)
+export const MarkManifest = Schema.Struct({
+  name: Schema.String,
+  rank: Schema.Int,
+  groups: Schema.Array(Schema.String),
+  inclusive: Schema.Boolean,
+  spanning: Schema.Boolean,
+  code: Schema.Boolean,
+  excludes: Schema.Array(Schema.String),
+  attrs: Schema.Record(Schema.String, AttrManifest),
+  roles: Schema.Array(RoleBindingManifest)
 })
+
+/**
+ * A mark type, as `MarkManifest` decodes it.
+ *
+ * @since 0.6.0
+ * @category models
+ */
+export type MarkManifest = typeof MarkManifest.Type
 
 /**
  * A content expression compiled to a deterministic automaton. State 0
@@ -95,14 +127,22 @@ export const MarkManifest = S.Struct({
  * @since 0.6.0
  * @category schemas
  */
-export const ContentMachine = S.Struct({
-  states: S.Array(
-    S.Struct({
-      validEnd: S.Boolean,
-      next: S.Array(S.Tuple([S.String, S.Int]))
+export const ContentMachine = Schema.Struct({
+  states: Schema.Array(
+    Schema.Struct({
+      validEnd: Schema.Boolean,
+      next: Schema.Array(Schema.Tuple([Schema.String, Schema.Int]))
     })
   )
 })
+
+/**
+ * A content machine, as `ContentMachine` decodes it.
+ *
+ * @since 0.6.0
+ * @category models
+ */
+export type ContentMachine = typeof ContentMachine.Type
 
 /**
  * A role used by the schema: its kind, the roles it extends, and the
@@ -112,12 +152,20 @@ export const ContentMachine = S.Struct({
  * @since 0.6.0
  * @category schemas
  */
-export const RoleManifest = S.Struct({
-  id: S.String,
-  kind: S.String,
-  extends: S.Array(S.String),
-  view: S.Json
+export const RoleManifest = Schema.Struct({
+  id: Schema.String,
+  kind: Schema.String,
+  extends: Schema.Array(Schema.String),
+  view: Schema.Json
 })
+
+/**
+ * A role, as `RoleManifest` decodes it.
+ *
+ * @since 0.6.0
+ * @category models
+ */
+export type RoleManifest = typeof RoleManifest.Type
 
 /**
  * A document schema described as JSON, for code that can't run the
@@ -128,14 +176,14 @@ export const RoleManifest = S.Struct({
  * @since 0.6.0
  * @category schemas
  */
-export const SchemaManifest = S.Struct({
-  format: S.Literal("effect-richtext/schema-manifest"),
-  version: S.Literal(1),
-  topNode: S.String,
-  nodes: S.Array(NodeManifest),
-  marks: S.Array(MarkManifest),
-  contentMachines: S.Array(ContentMachine),
-  roles: S.Array(RoleManifest)
+export const SchemaManifest = Schema.Struct({
+  format: Schema.Literal("effect-richtext/schema-manifest"),
+  version: Schema.Literal(1),
+  topNode: Schema.String,
+  nodes: Schema.Array(NodeManifest),
+  marks: Schema.Array(MarkManifest),
+  contentMachines: Schema.Array(ContentMachine),
+  roles: Schema.Array(RoleManifest)
 })
 
 /**
@@ -146,18 +194,13 @@ export const SchemaManifest = S.Struct({
  */
 export type SchemaManifest = typeof SchemaManifest.Type
 
-type Json = S.Json
-type AttrManifest = typeof AttrManifest.Type
-type RoleBindingManifest = typeof RoleBindingManifest.Type
-type NodeManifest = typeof NodeManifest.Type
-type MarkManifest = typeof MarkManifest.Type
-type ContentMachine = typeof ContentMachine.Type
+type Json = Schema.Json
 type Attribute = NodeType["attrs"][string]
 
 // A JSON Schema document, with its definitions under `$defs`.
-const jsonSchemaOf = (schema: S.Constraint): Json => {
-  const { definitions, schema: root } = S.toJsonSchemaDocument(schema)
-  const out = Rec.isEmptyRecord(definitions) ? root : { ...root, $defs: definitions }
+const jsonSchemaOf = (schema: Schema.Constraint): Json => {
+  const { definitions, schema: root } = Schema.toJsonSchemaDocument(schema)
+  const out = Record.isEmptyRecord(definitions) ? root : { ...root, $defs: definitions }
   // SAFETY: a JSON Schema document is JSON.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   return out as Json
@@ -167,7 +210,7 @@ const jsonSchemaOf = (schema: S.Constraint): Json => {
 const encodedDefault = (attr: Attribute): Json =>
   Option.match(attr.schema, {
     onNone: () => attr.default,
-    onSome: (schema) => S.encodeUnknownSync(schema)(attr.default)
+    onSome: (schema) => Schema.encodeUnknownSync(schema)(attr.default)
   })
 
 const attrManifest = (attr: Attribute): AttrManifest => {
@@ -178,7 +221,7 @@ const attrManifest = (attr: Attribute): AttrManifest => {
 }
 
 const rolesOf = (type: NodeType | MarkType): Array<RoleBindingManifest> =>
-  Rec.toEntries(type.roles).map(([id, played]) => ({
+  Record.toEntries(type.roles).map(([id, played]) => ({
     id,
     direct: played.direct,
     projection: played.get === identity ? "identity" : "custom",
@@ -223,8 +266,8 @@ const nodeManifest = (type: NodeType, content: number): NodeManifest => ({
   linebreakReplacement: !!type.spec.linebreakReplacement,
   content,
   contentExpression: contentExpression(type),
-  marks: Option.match(type.markSet, { onNone: () => null, onSome: (set) => set.map((m) => m.name) }),
-  attrs: Rec.map(type.attrs, attrManifest),
+  marks: Option.match(type.markSet, { onNone: () => null, onSome: (set) => set.map((markType) => markType.name) }),
+  attrs: Record.map(type.attrs, attrManifest),
   roles: rolesOf(type)
 })
 
@@ -235,8 +278,8 @@ const markManifest = (type: MarkType): MarkManifest => ({
   inclusive: type.spec.inclusive ?? true,
   spanning: type.spec.spanning ?? true,
   code: !!type.spec.code,
-  excludes: type.excluded.map((m) => m.name),
-  attrs: Rec.map(type.attrs, attrManifest),
+  excludes: type.excluded.map((markType) => markType.name),
+  attrs: Record.map(type.attrs, attrManifest),
   roles: rolesOf(type)
 })
 
@@ -261,14 +304,14 @@ const markManifest = (type: MarkType): MarkManifest => ({
  * @category constructors
  */
 export const manifest = (schema: AnySchema): SchemaManifest => {
-  const nodeTypes = Rec.values(schema.nodes).filter(Predicate.isNotUndefined)
-  const markTypes = Rec.values(schema.marks).filter(Predicate.isNotUndefined)
+  const nodeTypes = Record.values(schema.nodes).filter(Predicate.isNotUndefined)
+  const markTypes = Record.values(schema.marks).filter(Predicate.isNotUndefined)
   // One machine per distinct expression, compiled from its first node type.
-  const firsts = Arr.dedupeWith(nodeTypes, (a, b) => contentExpression(a) === contentExpression(b))
+  const firsts = Array.dedupeWith(nodeTypes, (left, right) => contentExpression(left) === contentExpression(right))
   const expressions = firsts.map(contentExpression)
-  const roles = Arr.dedupeWith(
-    [...nodeTypes, ...markTypes].flatMap((type) => Rec.values(type.roles).map(({ role }) => role)),
-    (a, b) => a.id === b.id
+  const roles = Array.dedupeWith(
+    [...nodeTypes, ...markTypes].flatMap((type) => Record.values(type.roles).map(({ role }) => role)),
+    (left, right) => left.id === right.id
   )
   return {
     format: "effect-richtext/schema-manifest",

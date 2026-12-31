@@ -35,6 +35,7 @@ class Other extends Schema.TaggedError<Other, { readonly brand: unique symbol }>
 const logged: Command<AnySchema, never, Log> = () =>
   Effect.gen(function* () {
     const log = yield* Log
+
     log.entries.push("logged")
     return false
   })
@@ -62,6 +63,7 @@ const runWith = <E, R>(
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
       view as any
     )
+
     return { handled, state: current }
   })
 
@@ -161,10 +163,14 @@ describe("commands with a view", () => {
   it.effect("use the view's endOfTextblock when available", () =>
     Effect.gen(function* () {
       // The cursor isn't at offset 0, but the view says it is at the start of the textblock.
-      const v = view(true)
-      const result = yield* runWith(mkState(doc(blockquote(p("a")), blockquote(p("b<a>")))), selectNodeBackward, v)
+      const viewResult = view(true)
+      const result = yield* runWith(
+        mkState(doc(blockquote(p("a")), blockquote(p("b<a>")))),
+        selectNodeBackward,
+        viewResult
+      )
       ist(result.handled)
-      assert.deepStrictEqual(v.calls, ["backward"])
+      assert.deepStrictEqual(viewResult.calls, ["backward"])
       const declined = view(false)
       const r2 = yield* runWith(mkState(doc(p("hi"), p("<a>there"))), joinBackward, declined)
       ist(r2.handled, false)

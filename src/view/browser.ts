@@ -8,7 +8,7 @@
 const nav = typeof navigator != "undefined" ? navigator : null
 const doc = typeof document != "undefined" ? document : null
 // IE-only.
-const documentMode = (d: Document & { readonly documentMode?: number }): number => d.documentMode ?? 0
+const documentMode = (data: Document & { readonly documentMode?: number }): number => data.documentMode ?? 0
 const agent = (nav && nav.userAgent) || ""
 
 const ie_edge = /Edge\/(\d+)/.exec(agent)

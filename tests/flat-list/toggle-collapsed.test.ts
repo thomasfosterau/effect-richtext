@@ -4,59 +4,63 @@ import { createToggleCollapsedCommand } from "@thomasfosterau/effect-richtext/Fl
 import { setupTestingEditor } from "./setup.ts"
 
 describe("toggleCollapsed", () => {
-  const t = setupTestingEditor()
+  const testingEditor = setupTestingEditor()
 
   it("can toggle collapsed attribute", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createToggleCollapsedCommand(),
-      t.doc(t.collapsedToggleList(t.p("A1<a>"), t.p("A1"))),
-      t.doc(t.expandedToggleList(t.p("A1<a>"), t.p("A1")))
+      testingEditor.doc(testingEditor.collapsedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A1"))),
+      testingEditor.doc(testingEditor.expandedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A1")))
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createToggleCollapsedCommand(),
-      t.doc(t.expandedToggleList(t.p("A1<a>"), t.p("A1"))),
-      t.doc(t.collapsedToggleList(t.p("A1<a>"), t.p("A1")))
+      testingEditor.doc(testingEditor.expandedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A1"))),
+      testingEditor.doc(testingEditor.collapsedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A1")))
     )
   })
 
   it("can set collapsed value", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createToggleCollapsedCommand({ collapsed: true }),
-      t.doc(t.collapsedToggleList(t.p("A1<a>"), t.p("A1"))),
-      t.doc(t.collapsedToggleList(t.p("A1<a>"), t.p("A1")))
+      testingEditor.doc(testingEditor.collapsedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A1"))),
+      testingEditor.doc(testingEditor.collapsedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A1")))
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createToggleCollapsedCommand({ collapsed: true }),
-      t.doc(t.expandedToggleList(t.p("A1<a>"), t.p("A1"))),
-      t.doc(t.collapsedToggleList(t.p("A1<a>"), t.p("A1")))
+      testingEditor.doc(testingEditor.expandedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A1"))),
+      testingEditor.doc(testingEditor.collapsedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A1")))
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createToggleCollapsedCommand({ collapsed: false }),
-      t.doc(t.collapsedToggleList(t.p("A1<a>"), t.p("A1"))),
-      t.doc(t.expandedToggleList(t.p("A1<a>"), t.p("A1")))
+      testingEditor.doc(testingEditor.collapsedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A1"))),
+      testingEditor.doc(testingEditor.expandedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A1")))
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createToggleCollapsedCommand({ collapsed: false }),
-      t.doc(t.expandedToggleList(t.p("A1<a>"), t.p("A1"))),
-      t.doc(t.expandedToggleList(t.p("A1<a>"), t.p("A1")))
+      testingEditor.doc(testingEditor.expandedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A1"))),
+      testingEditor.doc(testingEditor.expandedToggleList(testingEditor.p("A1<a>"), testingEditor.p("A1")))
     )
   })
 
   it("can skip non-collapsed node", () => {
-    t.applyCommand(
+    testingEditor.applyCommand(
       createToggleCollapsedCommand(),
-      t.doc(t.expandedToggleList(t.p("A1<a>"))),
-      t.doc(t.expandedToggleList(t.p("A1<a>")))
+      testingEditor.doc(testingEditor.expandedToggleList(testingEditor.p("A1<a>"))),
+      testingEditor.doc(testingEditor.expandedToggleList(testingEditor.p("A1<a>")))
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       createToggleCollapsedCommand(),
-      t.doc(t.expandedToggleList(t.p("A1"), t.orderedList(t.p("B1<a>")))),
-      t.doc(t.collapsedToggleList(t.p("A1<a>"), t.orderedList(t.p("B1"))))
+      testingEditor.doc(
+        testingEditor.expandedToggleList(testingEditor.p("A1"), testingEditor.orderedList(testingEditor.p("B1<a>")))
+      ),
+      testingEditor.doc(
+        testingEditor.collapsedToggleList(testingEditor.p("A1<a>"), testingEditor.orderedList(testingEditor.p("B1")))
+      )
     )
   })
 })

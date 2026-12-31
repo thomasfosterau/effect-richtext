@@ -86,8 +86,12 @@ describe("EditorView", () => {
   it("can bias DOM position queries to enter nodes", () => {
     const view = tempEditor({ doc: doc(p(em(strong("a"), "b"), "c")) })
     const get = (pos: number, bias: number) => {
-      const r = view.domAtPos(pos, bias)
-      return (r.node.nodeType == 1 ? r.node.nodeName : r.node.nodeValue) + "@" + r.offset
+      const domAtPosResult = view.domAtPos(pos, bias)
+      return (
+        (domAtPosResult.node.nodeType == 1 ? domAtPosResult.node.nodeName : domAtPosResult.node.nodeValue) +
+        "@" +
+        domAtPosResult.offset
+      )
     }
     ist(get(1, 0), "P@0")
     ist(get(1, -1), "P@0")

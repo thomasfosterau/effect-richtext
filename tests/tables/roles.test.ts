@@ -3,7 +3,7 @@
 // play the table roles.
 import { assert, describe, it } from "@effect/vitest"
 import * as Option from "effect/Option"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import { type Attrs, Content, DocSchema, Role } from "@thomasfosterau/effect-richtext/Model"
 import { marks, nodes } from "@thomasfosterau/effect-richtext/SchemaBasic"
 import { addColumnAfter, TableMap, tableNodeTypes } from "@thomasfosterau/effect-richtext/Tables"
@@ -12,9 +12,9 @@ import { getSome } from "../utils/option.ts"
 import { run, mkState } from "./build.ts"
 
 const cellAttrs = {
-  colspan: { schema: S.Finite, default: 1 },
-  rowspan: { schema: S.Finite, default: 1 },
-  colwidth: { schema: S.NullOr(S.Array(S.Finite)), default: null }
+  colspan: { schema: Schema.Finite, default: 1 },
+  rowspan: { schema: Schema.Finite, default: 1 },
+  colwidth: { schema: Schema.NullOr(Schema.Array(Schema.Finite)), default: null }
 }
 
 const readCell = (attrs: Attrs) => ({
@@ -52,7 +52,7 @@ const schema = DocSchema.makeUnsafe({
   marks
 })
 
-const { doc, p, table, tableCell: td, tableRow: tr } = builders(schema, { p: { nodeType: "paragraph" } })
+const { doc, p: nodeBuilder, table, tableCell: td, tableRow: tr } = builders(schema, { p: { nodeType: "paragraph" } })
 
 describe("tables by role", () => {
   it("finds a schema's table node types by role", () => {
@@ -64,7 +64,7 @@ describe("tables by role", () => {
   })
 
   it("maps and edits tables whose types only declare roles", () => {
-    const start = doc(table(tr(td(p("a<cursor>")), td(p("b")))))
+    const start = doc(table(tr(td(nodeBuilder("a<cursor>")), td(nodeBuilder("b")))))
     assert.strictEqual(TableMap.get(start.childUnsafe(0)).width, 2)
     const [applied, after] = run(mkState(start), addColumnAfter)
     assert.isTrue(applied)

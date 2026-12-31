@@ -1,7 +1,7 @@
 // The schema and documents of native/fixtures/docs: every core role, an
 // app-defined inline atom that plays `link` through a custom projection,
 // and a block and a mark that play no role.
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import { Content, DocSchema, type NodeJSON, Role } from "@thomasfosterau/effect-richtext/Model"
 import { marks, nodes } from "@thomasfosterau/effect-richtext/SchemaBasic"
 import { addListNodes } from "@thomasfosterau/effect-richtext/SchemaList"
@@ -16,7 +16,7 @@ export const schema = DocSchema.makeUnsafe({
       group: "inline",
       inline: true,
       atom: true,
-      attrs: { noteId: S.String, label: S.String },
+      attrs: { noteId: Schema.String, label: Schema.String },
       roles: [Role.play(noteLink)]
     },
     sidenote: { group: "block", content: Content.oneOrMore("paragraph") }
@@ -26,21 +26,21 @@ export const schema = DocSchema.makeUnsafe({
 
 const text = (value: string, marks?: NodeJSON["marks"]): NodeJSON =>
   marks ? { type: "text", text: value, marks } : { type: "text", text: value }
-const p = (...content: Array<NodeJSON>): NodeJSON => ({ type: "paragraph", content })
+const predicate = (...content: Array<NodeJSON>): NodeJSON => ({ type: "paragraph", content })
 const item = (...content: Array<NodeJSON>): NodeJSON => ({ type: "list_item", content })
 const cell = (type: "table_cell" | "table_header", value: string, attrs: NodeJSON["attrs"] = {}): NodeJSON => ({
   type,
   attrs,
-  content: [p(text(value))]
+  content: [predicate(text(value))]
 })
 const doc = (...content: Array<NodeJSON>): NodeJSON => ({ type: "doc", content })
 
 /** Valid documents, by fixture name. */
 export const documents = {
-  empty: doc(p()),
+  empty: doc(predicate()),
   "kitchen-sink": doc(
     { type: "heading", attrs: { level: 1 }, content: [text("Effect Rich Text")] },
-    p(
+    predicate(
       text("Plain, "),
       text("strong", [{ type: "strong" }]),
       text(", "),
@@ -56,14 +56,14 @@ export const documents = {
       { type: "hard_break" },
       text("After a hard break.")
     ),
-    { type: "blockquote", content: [p(text("A quote."))] },
+    { type: "blockquote", content: [predicate(text("A quote."))] },
     { type: "code_block", content: [text("const x = 1\nconsole.log(x)")] },
-    { type: "sidenote", content: [p(text("A node with no role."))] },
+    { type: "sidenote", content: [predicate(text("A node with no role."))] },
     { type: "horizontal_rule" },
-    p({ type: "image", attrs: { src: "https://effect.website/og.png", alt: "Effect" } })
+    predicate({ type: "image", attrs: { src: "https://effect.website/og.png", alt: "Effect" } })
   ),
   marks: doc(
-    p(
+    predicate(
       text("bold "),
       text("bold italic", [{ type: "strong" }, { type: "em" }]),
       text(" italic link", [{ type: "em" }, { type: "link", attrs: { href: "https://example.com" } }]),
@@ -75,30 +75,33 @@ export const documents = {
     {
       type: "bullet_list",
       content: [
-        item(p(text("One"))),
+        item(predicate(text("One"))),
         item(
-          p(text("Two")),
+          predicate(text("Two")),
           {
             type: "ordered_list",
             attrs: { order: 3 },
-            content: [item(p(text("Three"))), item(p(text("Four")), { type: "bullet_list", content: [item(p())] })]
+            content: [
+              item(predicate(text("Three"))),
+              item(predicate(text("Four")), { type: "bullet_list", content: [item(predicate())] })
+            ]
           },
-          p(text("Two, continued"))
+          predicate(text("Two, continued"))
         )
       ]
     },
-    { type: "ordered_list", content: [item(p(text("From one")))] }
+    { type: "ordered_list", content: [item(predicate(text("From one")))] }
   ),
   // Every native renderer draws these links as plain text, save the last.
   "unsafe-links": doc(
-    p(
+    predicate(
       text("script", [{ type: "link", attrs: { href: "javascript:alert(1)" } }]),
       text(" mixed case", [{ type: "link", attrs: { href: " JaVa\tscript:alert(1)" } }]),
       text(" file", [{ type: "link", attrs: { href: "file:///etc/passwd" } }]),
       text(" deep link", [{ type: "link", attrs: { href: "myapp://settings" } }]),
       text(" safe", [{ type: "link", attrs: { href: "https://example.com" } }])
     ),
-    p({ type: "image", attrs: { src: "file:///etc/passwd", alt: "Local file" } })
+    predicate({ type: "image", attrs: { src: "file:///etc/passwd", alt: "Local file" } })
   ),
   tables: doc({
     type: "table",
@@ -137,6 +140,6 @@ export const invalid = {
   },
   "sidenote-holds-list": {
     reason: "a sidenote holds paragraphs only",
-    doc: doc({ type: "sidenote", content: [{ type: "bullet_list", content: [item(p(text("x")))] }] })
+    doc: doc({ type: "sidenote", content: [{ type: "bullet_list", content: [item(predicate(text("x")))] }] })
   }
 } satisfies Readonly<Record<string, { readonly reason: string; readonly doc: NodeJSON }>>

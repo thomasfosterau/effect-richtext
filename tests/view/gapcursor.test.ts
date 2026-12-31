@@ -75,24 +75,24 @@ describe("GapCursor.valid", () => {
 })
 
 describe("GapCursor", () => {
-  const d = doc(p("foo"), hr(), hr())
+  const taggedNode = doc(p("foo"), hr(), hr())
   // Between the two horizontal rules
   const between = 6
 
   it("finds gap cursor positions", () => {
-    ist(getSome(GapCursor.findGapCursorFrom(d.resolveUnsafe(between), 1)).pos, between)
-    ist(getSome(GapCursor.findGapCursorFrom(d.resolveUnsafe(7), -1)).pos, 7)
+    ist(getSome(GapCursor.findGapCursorFrom(taggedNode.resolveUnsafe(between), 1)).pos, between)
+    ist(getSome(GapCursor.findGapCursorFrom(taggedNode.resolveUnsafe(7), -1)).pos, 7)
     // Selectable atoms stop the search
-    ist(Option.isNone(GapCursor.findGapCursorFrom(d.resolveUnsafe(5), 1)))
-    ist(Option.isNone(GapCursor.findGapCursorFrom(d.resolveUnsafe(between), 1, true)))
+    ist(Option.isNone(GapCursor.findGapCursorFrom(taggedNode.resolveUnsafe(5), 1)))
+    ist(Option.isNone(GapCursor.findGapCursorFrom(taggedNode.resolveUnsafe(between), 1, true)))
   })
 
   it.effect("roundtrips through JSON", () =>
     Effect.gen(function* () {
-      const sel = new GapCursor(d.resolveUnsafe(between))
+      const sel = new GapCursor(taggedNode.resolveUnsafe(between))
       const json = sel.toJSON()
       ist(json.type, "gapcursor")
-      const back = yield* Selection.fromJSON(d, json)
+      const back = yield* Selection.fromJSON(taggedNode, json)
       ist(back instanceof GapCursor)
       ist(back.eq(sel))
     })
@@ -100,39 +100,42 @@ describe("GapCursor", () => {
 
   it.effect("rejects invalid JSON", () =>
     Effect.gen(function* () {
-      ist((yield* Effect.exit(Selection.fromJSON(d, { type: "gapcursor" })))._tag, "Failure")
+      ist((yield* Effect.exit(Selection.fromJSON(taggedNode, { type: "gapcursor" })))._tag, "Failure")
     })
   )
 
   it("maps through changes", () => {
-    const sel = new GapCursor(d.resolveUnsafe(between))
+    const sel = new GapCursor(taggedNode.resolveUnsafe(between))
     const mapped = sel.map(doc(p(), p("foo"), hr(), hr()), new StepMap([0, 0, 2]))
     ist(mapped instanceof GapCursor)
     ist(mapped.head, between + 2)
   })
 
   it("falls back to a nearby selection when mapped to an invalid position", () => {
-    const sel = new GapCursor(d.resolveUnsafe(between))
+    const sel = new GapCursor(taggedNode.resolveUnsafe(between))
     const d2 = doc(p("foo"), p("bar"))
     const mapped = sel.map(d2, new StepMap([0, 0, 0]))
     ist(!(mapped instanceof GapCursor))
   })
 
   it("has a bookmark that resolves to a gap cursor", () => {
-    const sel = new GapCursor(d.resolveUnsafe(between))
-    const resolved = sel.getBookmark().resolve(d)
+    const sel = new GapCursor(taggedNode.resolveUnsafe(between))
+    const resolved = sel.getBookmark().resolve(taggedNode)
     ist(resolved instanceof GapCursor)
     ist(resolved.head, between)
   })
 
   it("is invisible and has empty content", () => {
-    const sel = new GapCursor(d.resolveUnsafe(between))
+    const sel = new GapCursor(taggedNode.resolveUnsafe(between))
     ist(!sel.visible)
     ist(sel.content().size, 0)
   })
 
   it("can be replaced with content", () => {
-    const state = EditorState.createUnsafe({ doc: d, selection: new GapCursor(d.resolveUnsafe(between)) })
+    const state = EditorState.createUnsafe({
+      doc: taggedNode,
+      selection: new GapCursor(taggedNode.resolveUnsafe(between))
+    })
     const tr = state.tr.insertTextUnsafe("x")
     ist(tr.doc, doc(p("foo"), hr(), p("x"), hr()), eq)
   })
@@ -195,7 +198,7 @@ describe("gapCursor plugin", () => {
     const view = tempEditor({ doc: doc(hr(), hr()), plugins: [gapCursor()] })
     const $pos = view.state.doc.resolveUnsafe(1)
     const between = ($a: typeof $pos) =>
-      view.someProp("createSelectionBetween", (f) => Option.getOrUndefined(f(view, $a, $a)))
+      view.someProp("createSelectionBetween", (transform) => Option.getOrUndefined(transform(view, $a, $a)))
     ist(Option.getOrUndefined(between($pos)) instanceof GapCursor)
     ist(Option.isNone(between(doc(p("foo")).resolveUnsafe(1))))
   })

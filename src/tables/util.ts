@@ -23,8 +23,8 @@ export const tableEditingKey = new PluginKey<Option.Option<number>>("selectingCe
  * @category utils
  */
 export const cellAround = ($pos: ResolvedPos<any>): Option.Option<ResolvedPos<any>> => {
-  for (let d = $pos.depth - 1; d > 0; d--) {
-    if (hasRole($pos.node(d), "row")) return Option.some($pos.node(0).resolveUnsafe($pos.beforeUnsafe(d + 1)))
+  for (let delta = $pos.depth - 1; delta > 0; delta--) {
+    if (hasRole($pos.node(delta), "row")) return Option.some($pos.node(0).resolveUnsafe($pos.beforeUnsafe(delta + 1)))
   }
   return Option.none()
 }
@@ -35,8 +35,8 @@ export const cellAround = ($pos: ResolvedPos<any>): Option.Option<ResolvedPos<an
  * @internal
  */
 export const cellWrapping = ($pos: ResolvedPos<any>): Option.Option<Node<any>> => {
-  for (let d = $pos.depth; d > 0; d--) {
-    if (isCellNode($pos.node(d))) return Option.some($pos.node(d))
+  for (let delta = $pos.depth; delta > 0; delta--) {
+    if (isCellNode($pos.node(delta))) return Option.some($pos.node(delta))
   }
   return Option.none()
 }
@@ -49,7 +49,7 @@ export const cellWrapping = ($pos: ResolvedPos<any>): Option.Option<Node<any>> =
  */
 export const isInTable = (state: EditorState<any, any, any>): boolean => {
   const $head = state.selection.$head
-  for (let d = $head.depth; d > 0; d--) if (hasRole($head.node(d), "row")) return true
+  for (let delta = $head.depth; delta > 0; delta--) if (hasRole($head.node(delta), "row")) return true
   return false
 }
 
@@ -168,32 +168,32 @@ export const nextCell = (
 }
 
 /**
- * Cell attributes with `n` fewer spanned columns, from column `pos`.
+ * Cell attributes with `count` fewer spanned columns, from column `pos`.
  *
  * @since 0.5.0
  * @category utils
  */
-export const removeColSpan = (attrs: CellAttrs, pos: number, n = 1): CellAttrs => {
-  const result = { ...attrs, colspan: attrs.colspan - n }
+export const removeColSpan = (attrs: CellAttrs, pos: number, count = 1): CellAttrs => {
+  const result = { ...attrs, colspan: attrs.colspan - count }
   if (result.colwidth) {
     const colwidth = result.colwidth.slice()
-    colwidth.splice(pos, n)
-    result.colwidth = colwidth.some((w) => w > 0) ? colwidth : null
+    colwidth.splice(pos, count)
+    result.colwidth = colwidth.some((weight) => weight > 0) ? colwidth : null
   }
   return result
 }
 
 /**
- * Cell attributes with `n` more spanned columns, at column `pos`.
+ * Cell attributes with `count` more spanned columns, at column `pos`.
  *
  * @since 0.5.0
  * @category utils
  */
-export const addColSpan = (attrs: CellAttrs, pos: number, n = 1): CellAttrs => {
-  const result = { ...attrs, colspan: attrs.colspan + n }
+export const addColSpan = (attrs: CellAttrs, pos: number, count = 1): CellAttrs => {
+  const result = { ...attrs, colspan: attrs.colspan + count }
   if (result.colwidth) {
     const colwidth = result.colwidth.slice()
-    for (let i = 0; i < n; i++) colwidth.splice(pos, 0, 0)
+    for (let index = 0; index < count; index++) colwidth.splice(pos, 0, 0)
     result.colwidth = colwidth
   }
   return result

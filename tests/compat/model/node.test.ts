@@ -56,14 +56,14 @@ function cut(doc: Node, cut: Node) {
 }
 
 function between(doc: Node, ...nodes: string[]) {
-  let i = 0
+  let index = 0
   doc.nodesBetween(tagsOf(doc).a, tagsOf(doc).b, (node, pos) => {
-    if (i == nodes.length) {
+    if (index == nodes.length) {
       assert.fail("More nodes iterated than listed (" + node.type.name + ")")
     }
     const compare = node.isText ? present(node.text) : node.type.name
-    if (compare != nodes[i++]) {
-      assert.fail("Expected " + showJson(nodes[i - 1]) + ", got " + showJson(compare))
+    if (compare != nodes[index++]) {
+      assert.fail("Expected " + showJson(nodes[index - 1]) + ", got " + showJson(compare))
     }
     if (!node.isText && doc.nodeAt(pos) != node) {
       assert.fail("Pos " + pos + " does not point at node " + node + " " + doc.nodeAt(pos))
@@ -153,9 +153,9 @@ describe("Node", () => {
 
   describe("textBetween", () => {
     it("works when passing a custom function as leafText", () => {
-      const d = doc(p("foo", img(), br()))
+      const docResult = doc(p("foo", img(), br()))
       ist(
-        d.textBetween(0, d.content.size, "", (node) => {
+        docResult.textBetween(0, docResult.content.size, "", (node) => {
           if (node.type.name === "image") return "<image>"
           if (node.type.name === "hard_break") return "<break>"
           return ""
@@ -165,23 +165,23 @@ describe("Node", () => {
     })
 
     it("works with leafText", () => {
-      const d = customSchema.nodes.doc.createChecked({}, [
+      const checked = customSchema.nodes.doc.createChecked({}, [
         customSchema.nodes.paragraph.createChecked({}, [
           customSchema.text("Hello "),
           customSchema.nodes.contact.createChecked({ name: "Alice", email: "alice@example.com" })
         ])
       ])
-      ist(d.textBetween(0, d.content.size), "Hello Alice <alice@example.com>")
+      ist(checked.textBetween(0, checked.content.size), "Hello Alice <alice@example.com>")
     })
 
     it("should ignore leafText when passing a custom leafText", () => {
-      const d = customSchema.nodes.doc.createChecked({}, [
+      const checked = customSchema.nodes.doc.createChecked({}, [
         customSchema.nodes.paragraph.createChecked({}, [
           customSchema.text("Hello "),
           customSchema.nodes.contact.createChecked({ name: "Alice", email: "alice@example.com" })
         ])
       ])
-      ist(d.textBetween(0, d.content.size, "", "<anonymous>"), "Hello <anonymous>")
+      ist(checked.textBetween(0, checked.content.size, "", "<anonymous>"), "Hello <anonymous>")
     })
 
     it("adds block separator around empty paragraphs", () => {

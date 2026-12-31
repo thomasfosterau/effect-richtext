@@ -121,12 +121,12 @@ describe("diff", () => {
   })
 
   it("sets the attributes of the top node", () => {
-    const b = builders(
+    const buildersResult = builders(
       DocSchema.makeUnsafe({
         nodes: { doc: { content: "text*", attrs: { title: { default: "" } } }, text: {} }
       })
     )
-    testDiff(b.doc({ title: "a" }, "x"), b.doc({ title: "b" }, "x"), [
+    testDiff(buildersResult.doc({ title: "a" }, "x"), buildersResult.doc({ title: "b" }, "x"), [
       { stepType: "docAttr", attr: "title", value: "b" }
     ])
   })

@@ -1,7 +1,7 @@
 // Random edits by three editors, some of them at once: whatever they do, the
 // editors must end up with the document the shared types hold.
 import { assert, describe, it } from "@effect/vitest"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Effect from "effect/Effect"
 import { lift, setBlockType, toggleMark, wrapIn } from "@thomasfosterau/effect-richtext/Commands"
 import { wrapInList } from "@thomasfosterau/effect-richtext/SchemaList"
@@ -27,9 +27,9 @@ const makeRandom = (seed: number) => {
   let state = seed
   return (below: number): number => {
     state = (state + 0x6d2b79f5) | 0
-    let t = Math.imul(state ^ (state >>> 15), 1 | state)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * below)
+    let product = Math.imul(state ^ (state >>> 15), 1 | state)
+    product = (product + Math.imul(product ^ (product >>> 7), 61 | product)) ^ product
+    return Math.floor((((product ^ (product >>> 14)) >>> 0) / 4294967296) * below)
   }
 }
 
@@ -76,15 +76,19 @@ const converges = Effect.fnUntraced(function* (seed: number) {
   const random = makeRandom(seed)
   const { offline, peers } = yield* makeEditors(3, { doc: start })
   yield* Effect.forEach(
-    Arr.range(0, 7),
+    Array.range(0, 7),
     (round) =>
       Effect.gen(function* () {
-        offline(() => peers.forEach((peer) => Arr.range(0, random(4)).forEach(() => edit(peer, random))))
+        offline(() => peers.forEach((peer) => Array.range(0, random(4)).forEach(() => edit(peer, random))))
         edit(peers[random(3)], random)
         const shared = yield* Yjs.fromFragment(schema, peers[0].fragment)
         yield* shared.check()
-        peers.forEach(({ view }, i) => {
-          assert.strictEqual(view.state.doc.toString(), shared.toString(), `seed ${seed}, round ${round}, editor ${i}`)
+        peers.forEach(({ view }, index) => {
+          assert.strictEqual(
+            view.state.doc.toString(),
+            shared.toString(),
+            `seed ${seed}, round ${round}, editor ${index}`
+          )
         })
       }),
     { concurrency: 1, discard: true }
@@ -97,7 +101,7 @@ describe("random edits", () => {
   it.effect(
     "converge",
     () =>
-      Effect.forEach(Arr.range(1, runs), (seed) => Effect.scoped(converges(seed)), {
+      Effect.forEach(Array.range(1, runs), (seed) => Effect.scoped(converges(seed)), {
         concurrency: 1,
         discard: true
       }),

@@ -233,13 +233,13 @@ function closestDesc(dom: DOMNode): Option.Option<ViewDesc> {
 /** @internal */
 export function caretFromPoint(
   doc: Document,
-  x: number,
-  y: number
+  xValue: number,
+  yValue: number
 ): Option.Option<{ readonly node: DOMNode; readonly offset: number }> {
   if (doc.caretPositionFromPoint) {
     try {
       // Firefox throws for this call in hard-to-predict circumstances
-      const pos = doc.caretPositionFromPoint(x, y)
+      const pos = doc.caretPositionFromPoint(xValue, yValue)
       // Clip the offset, because Chrome will return a text offset
       // into <input> nodes, which can't be treated as a regular DOM
       // offset
@@ -249,7 +249,7 @@ export function caretFromPoint(
     }
   }
   if (doc.caretRangeFromPoint) {
-    const range = doc.caretRangeFromPoint(x, y)
+    const range = doc.caretRangeFromPoint(xValue, yValue)
     if (range) {
       return Option.some({
         node: range.startContainer,

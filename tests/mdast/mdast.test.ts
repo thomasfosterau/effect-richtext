@@ -32,7 +32,7 @@ const tableCell = (
   content: ReadonlyArray<Node<typeof gfmSchema, "horizontal_rule" | "paragraph">>
 ) => doc.createUnsafe({}, table.createUnsafe({}, table_row.createUnsafe({}, table_cell.createUnsafe(attrs, content))))
 
-const { doc, paragraph: p, table, table_cell, table_row } = gfmSchema.nodes
+const { doc, paragraph: nodeType, table, table_cell, table_row } = gfmSchema.nodes
 
 describe("decoding", () => {
   it.effect("reads what the GFM parser reads", () =>
@@ -120,7 +120,7 @@ describe("encoding", () => {
       const em = gfmSchema.marks.em.createUnsafe({})
       const strong = gfmSchema.marks.strong.createUnsafe({})
       const start = doc.createUnsafe({}, [
-        p.createUnsafe({}, [
+        nodeType.createUnsafe({}, [
           gfmSchema.textUnsafe("a", [em, strong]),
           gfmSchema.textUnsafe("b", [strong]),
           gfmSchema.textUnsafe("c", [em, strong]),
@@ -135,7 +135,7 @@ describe("encoding", () => {
     })
   )
 
-  const empty = p.createUnsafe()
+  const empty = nodeType.createUnsafe()
   it.effect.each([
     ["is merged", tableCell({ colspan: 2 }, [empty]), /merged cells/],
     ["holds two blocks", tableCell({}, [empty, empty]), /more than one block/],

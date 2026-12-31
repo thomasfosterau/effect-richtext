@@ -8,7 +8,7 @@ describe("splitList", () => {
   const {
     add,
     doc,
-    p,
+    p: nodeBuilder,
     bulletList,
     blockquote,
     editor,
@@ -202,39 +202,78 @@ describe("splitList", () => {
   it("can set attributes correctly", () => {
     applyCommand(
       enterCommand,
-      doc(checkedTaskList(p("<a>A1")), uncheckedTaskList(p("A2")), uncheckedTaskList(p("A3"))),
-      doc(uncheckedTaskList(p("")), checkedTaskList(p("<a>A1")), uncheckedTaskList(p("A2")), uncheckedTaskList(p("A3")))
+      doc(
+        checkedTaskList(nodeBuilder("<a>A1")),
+        uncheckedTaskList(nodeBuilder("A2")),
+        uncheckedTaskList(nodeBuilder("A3"))
+      ),
+      doc(
+        uncheckedTaskList(nodeBuilder("")),
+        checkedTaskList(nodeBuilder("<a>A1")),
+        uncheckedTaskList(nodeBuilder("A2")),
+        uncheckedTaskList(nodeBuilder("A3"))
+      )
     )
 
     applyCommand(
       enterCommand,
-      doc(uncheckedTaskList(p("A1")), checkedTaskList(p("A2<a>")), uncheckedTaskList(p("A3"))),
-      doc(uncheckedTaskList(p("A1")), checkedTaskList(p("A2")), uncheckedTaskList(p("<a>")), uncheckedTaskList(p("A3")))
+      doc(
+        uncheckedTaskList(nodeBuilder("A1")),
+        checkedTaskList(nodeBuilder("A2<a>")),
+        uncheckedTaskList(nodeBuilder("A3"))
+      ),
+      doc(
+        uncheckedTaskList(nodeBuilder("A1")),
+        checkedTaskList(nodeBuilder("A2")),
+        uncheckedTaskList(nodeBuilder("<a>")),
+        uncheckedTaskList(nodeBuilder("A3"))
+      )
     )
 
     applyCommand(
       enterCommand,
-      doc(uncheckedTaskList(p("A1")), checkedTaskList(p("A<a>2")), uncheckedTaskList(p("A3"))),
-      doc(uncheckedTaskList(p("A1")), checkedTaskList(p("A")), uncheckedTaskList(p("<a>2")), uncheckedTaskList(p("A3")))
+      doc(
+        uncheckedTaskList(nodeBuilder("A1")),
+        checkedTaskList(nodeBuilder("A<a>2")),
+        uncheckedTaskList(nodeBuilder("A3"))
+      ),
+      doc(
+        uncheckedTaskList(nodeBuilder("A1")),
+        checkedTaskList(nodeBuilder("A")),
+        uncheckedTaskList(nodeBuilder("<a>2")),
+        uncheckedTaskList(nodeBuilder("A3"))
+      )
     )
   })
 
   it("inherits splittable attributes", () => {
     // At the end of an item
-    applyCommand(enterCommand, doc(starBulletList(p("A1<a>"))), doc(starBulletList(p("A1")), starBulletList(p("<a>"))))
+    applyCommand(
+      enterCommand,
+      doc(starBulletList(nodeBuilder("A1<a>"))),
+      doc(starBulletList(nodeBuilder("A1")), starBulletList(nodeBuilder("<a>")))
+    )
 
     // In the middle of an item
-    applyCommand(enterCommand, doc(starBulletList(p("A<a>1"))), doc(starBulletList(p("A")), starBulletList(p("<a>1"))))
+    applyCommand(
+      enterCommand,
+      doc(starBulletList(nodeBuilder("A<a>1"))),
+      doc(starBulletList(nodeBuilder("A")), starBulletList(nodeBuilder("<a>1")))
+    )
 
     // At the start of an item
-    applyCommand(enterCommand, doc(starBulletList(p("<a>A1"))), doc(starBulletList(p("")), starBulletList(p("<a>A1"))))
+    applyCommand(
+      enterCommand,
+      doc(starBulletList(nodeBuilder("<a>A1"))),
+      doc(starBulletList(nodeBuilder("")), starBulletList(nodeBuilder("<a>A1")))
+    )
   })
 
   it("resets non-splittable attributes while inheriting splittable ones", () => {
     applyCommand(
       enterCommand,
-      doc(checkedStarTaskList(p("A1<a>"))),
-      doc(checkedStarTaskList(p("A1")), uncheckedStarTaskList(p("<a>")))
+      doc(checkedStarTaskList(nodeBuilder("A1<a>"))),
+      doc(checkedStarTaskList(nodeBuilder("A1")), uncheckedStarTaskList(nodeBuilder("<a>")))
     )
   })
 
@@ -289,8 +328,8 @@ describe("splitList", () => {
       doc(
         bulletList(
           //
-          p("123"),
-          p("456<a>")
+          nodeBuilder("123"),
+          nodeBuilder("456<a>")
         )
       )
     )
@@ -300,9 +339,9 @@ describe("splitList", () => {
       doc(
         bulletList(
           //
-          p("123"),
-          p("456"),
-          p("<a>")
+          nodeBuilder("123"),
+          nodeBuilder("456"),
+          nodeBuilder("<a>")
         )
       )
     )
@@ -312,9 +351,9 @@ describe("splitList", () => {
       doc(
         bulletList(
           //
-          p("123"),
-          p("456<a>"),
-          p("789")
+          nodeBuilder("123"),
+          nodeBuilder("456<a>"),
+          nodeBuilder("789")
         )
       )
     )
@@ -324,10 +363,10 @@ describe("splitList", () => {
       doc(
         bulletList(
           //
-          p("123"),
-          p("456"),
-          p("<a>"),
-          p("789")
+          nodeBuilder("123"),
+          nodeBuilder("456"),
+          nodeBuilder("<a>"),
+          nodeBuilder("789")
         )
       )
     )
@@ -336,11 +375,11 @@ describe("splitList", () => {
     add(
       doc(
         bulletList(
-          p("parent"),
+          nodeBuilder("parent"),
           bulletList(
             //
-            p("123"),
-            p("<a>456")
+            nodeBuilder("123"),
+            nodeBuilder("<a>456")
           )
         )
       )
@@ -350,12 +389,12 @@ describe("splitList", () => {
       editor.state,
       doc(
         bulletList(
-          p("parent"),
+          nodeBuilder("parent"),
           bulletList(
             //
-            p("123"),
-            p(""),
-            p("<a>456")
+            nodeBuilder("123"),
+            nodeBuilder(""),
+            nodeBuilder("<a>456")
           )
         )
       )
@@ -365,8 +404,8 @@ describe("splitList", () => {
       doc(
         bulletList(
           //
-          p("123"),
-          p("<a>")
+          nodeBuilder("123"),
+          nodeBuilder("<a>")
         )
       )
     )
@@ -376,9 +415,9 @@ describe("splitList", () => {
       doc(
         bulletList(
           //
-          p("123"),
-          p(""),
-          p("<a>")
+          nodeBuilder("123"),
+          nodeBuilder(""),
+          nodeBuilder("<a>")
         )
       )
     )
@@ -387,9 +426,9 @@ describe("splitList", () => {
       doc(
         bulletList(
           //
-          p("123"),
-          p("<a>"),
-          p("456")
+          nodeBuilder("123"),
+          nodeBuilder("<a>"),
+          nodeBuilder("456")
         )
       )
     )
@@ -399,10 +438,10 @@ describe("splitList", () => {
       doc(
         bulletList(
           //
-          p("123"),
-          p(""),
-          p("<a>"),
-          p("456")
+          nodeBuilder("123"),
+          nodeBuilder(""),
+          nodeBuilder("<a>"),
+          nodeBuilder("456")
         )
       )
     )
@@ -414,8 +453,8 @@ describe("splitList", () => {
       doc(
         collapsedToggleList(
           //
-          p("1<a>23<b>"),
-          p("456")
+          nodeBuilder("1<a>23<b>"),
+          nodeBuilder("456")
         )
       )
     )
@@ -425,12 +464,12 @@ describe("splitList", () => {
       doc(
         collapsedToggleList(
           //
-          p("1"),
-          p("456")
+          nodeBuilder("1"),
+          nodeBuilder("456")
         ),
         expandedToggleList(
           //
-          p("<a>")
+          nodeBuilder("<a>")
         )
       )
     )
@@ -462,10 +501,10 @@ describe("splitList", () => {
     add(
       doc(
         blockquote(
-          p("123"),
+          nodeBuilder("123"),
           blockquote(
             //
-            p("4<a>56")
+            nodeBuilder("4<a>56")
           )
         )
       )
@@ -475,11 +514,11 @@ describe("splitList", () => {
       editor.state,
       doc(
         blockquote(
-          p("123"),
+          nodeBuilder("123"),
           blockquote(
             //
-            p("4"),
-            p("<a>56")
+            nodeBuilder("4"),
+            nodeBuilder("<a>56")
           )
         )
       )
@@ -566,8 +605,16 @@ describe("splitList", () => {
 
     applyCommand(
       splitList,
-      doc(bulletList(p("A1"), bulletList(p("<a>"), bulletList(p("B1"))), bulletList(p("B2")))),
-      doc(bulletList(p("A1"), p("<a>"), bulletList(p("B1")), bulletList(p("B2"))))
+      doc(
+        bulletList(
+          nodeBuilder("A1"),
+          bulletList(nodeBuilder("<a>"), bulletList(nodeBuilder("B1"))),
+          bulletList(nodeBuilder("B2"))
+        )
+      ),
+      doc(
+        bulletList(nodeBuilder("A1"), nodeBuilder("<a>"), bulletList(nodeBuilder("B1")), bulletList(nodeBuilder("B2")))
+      )
     )
   })
 })

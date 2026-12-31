@@ -1,7 +1,7 @@
 // Ported from prosemirror-collab/test/test-rebase.ts (MIT, Marijn Haverbeke and others)
 import { describe, it } from "@effect/vitest"
-import * as P from "effect/Predicate"
-import * as R from "effect/Record"
+import * as Predicate from "effect/Predicate"
+import * as Record from "effect/Record"
 import { rebaseSteps } from "../../src/collab/collab.ts"
 import type { Node } from "@thomasfosterau/effect-richtext/Model"
 import { blockquote, doc, em, eq, li, p, schema, ul } from "@thomasfosterau/effect-richtext/TestBuilder"
@@ -20,7 +20,7 @@ function runRebase(transforms: ReadonlyArray<Transform<any>>, expected: any) {
     const rebased = new Transform<any>(transform.doc)
     const from = transform.steps.length + full.steps.length
     rebaseSteps(
-      transform.steps.map((step, i) => ({ step, inverted: step.invert(transform.docs[i]), origin: transform })),
+      transform.steps.map((step, index) => ({ step, inverted: step.invert(transform.docs[index]), origin: transform })),
       full.steps,
       rebased
     )
@@ -29,7 +29,7 @@ function runRebase(transforms: ReadonlyArray<Transform<any>>, expected: any) {
 
   ist(full.doc, expected, eq)
 
-  R.keys(start.tag).forEach((tag) => {
+  Record.keys(start.tag).forEach((tag) => {
     const mapped = full.mapping.mapResult(tagOf(start, tag))
     ist(mapped.deleted ? undefined : mapped.pos, tagOf(expected, tag))
   })
@@ -38,7 +38,9 @@ function runRebase(transforms: ReadonlyArray<Transform<any>>, expected: any) {
 const permute = <T>(array: ReadonlyArray<T>): ReadonlyArray<ReadonlyArray<T>> =>
   array.length < 2
     ? [array]
-    : array.flatMap((item, i) => permute(array.filter((_, j) => j !== i)).map((others) => [item].concat(others)))
+    : array.flatMap((item, index) =>
+        permute(array.filter((_, innerIndex) => innerIndex !== index)).map((others) => [item].concat(others))
+      )
 
 // The edits, made concurrently to `start`, in the order given; then the result.
 const rebase = (start: Node<any>, ...args: [...clients: Array<Edit>, expected: Node<any>]) => {
@@ -59,7 +61,7 @@ const rebaseAll = (start: Node<any>, ...args: [...clients: Array<Edit>, expected
   )
 
 const clientsOf = (args: ReadonlyArray<Edit | Node<any>>): ReadonlyArray<Edit> =>
-  args.filter((arg): arg is Edit => P.isFunction(arg))
+  args.filter((arg): arg is Edit => Predicate.isFunction(arg))
 
 const type = (tr: Transform<any>, pos: number, text: string) => tr.replaceWithUnsafe(pos, pos, schema.textUnsafe(text))
 

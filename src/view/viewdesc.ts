@@ -5,10 +5,10 @@
  * @since 0.1.0
  */
 import * as Predicate from "effect/Predicate"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Order from "effect/Order"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import {
   type AnySchema,
   DOMSerializer,
@@ -313,7 +313,7 @@ export class ViewDesc {
     let size = 0
     // Scans the children with a running offset, which callbacks make slower.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < this.children.length; i++) size += this.children[i].size
+    for (let index = 0; index < this.children.length; index++) size += this.children[index].size
     return size
   }
 
@@ -332,8 +332,8 @@ export class ViewDesc {
   posBeforeChild(child: ViewDesc): number {
     // Scans the children with a running offset, which callbacks make slower.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0, pos = this.posAtStart; ; i++) {
-      const cur = this.children[i]
+    for (let index = 0, pos = this.posAtStart; ; index++) {
+      const cur = this.children[index]
       if (cur == child) return pos
       pos += cur.size
     }
@@ -410,7 +410,9 @@ export class ViewDesc {
       const rel = dom.compareDocumentPosition(contentDOM)
       // contentDOM is inside dom
       if (rel & 16)
-        return offset > Array.from(dom.childNodes).findIndex((n) => n.contains(contentDOM)) ? "end" : "start"
+        return offset > globalThis.Array.from(dom.childNodes).findIndex((childNode) => childNode.contains(contentDOM))
+          ? "end"
+          : "start"
       // Check if after or before
       return rel & 4 ? "start" : "end"
     }
@@ -473,15 +475,15 @@ export class ViewDesc {
   descAt(pos: number): Option.Option<ViewDesc> {
     // Scans the children with a running offset, which callbacks make slower.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0, offset = 0; i < this.children.length; i++) {
-      let child = this.children[i]
+    for (let index = 0, offset = 0; index < this.children.length; index++) {
+      let child = this.children[index]
       const end = offset + child.size
       if (offset == pos && end != offset) {
         // oxlint-disable-next-line effect/imperative-loops
         while (!child.border && child.children.length) {
           // oxlint-disable-next-line effect/imperative-loops
-          for (let j = 0; j < child.children.length; j++) {
-            const inner = child.children[j]
+          for (let innerIndex = 0; innerIndex < child.children.length; innerIndex++) {
+            const inner = child.children[innerIndex]
             if (inner.size) {
               child = inner
               break
@@ -500,12 +502,12 @@ export class ViewDesc {
     if (Option.isNone(this.contentDOM)) return { node: this.dom, offset: 0, atom: pos + 1 }
     const contentDOM = this.contentDOM.value
     // First find the position in the child array
-    let i = 0,
+    let index = 0,
       offset = 0
     // Scans the children with a running offset, which callbacks make slower.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let curPos = 0; i < this.children.length; i++) {
-      const child = this.children[i],
+    for (let curPos = 0; index < this.children.length; index++) {
+      const child = this.children[index],
         end = curPos + child.size
       if (end > pos) {
         offset = pos - curPos
@@ -514,18 +516,18 @@ export class ViewDesc {
       curPos = end
     }
     // If this points into the middle of a child, call through
-    if (offset) return this.children[i].domFromPos(offset - this.children[i].border, side)
+    if (offset) return this.children[index].domFromPos(offset - this.children[index].border, side)
     // Go back if there were any zero-length widgets with side >= 0 before this point
     // (or buffer hack nodes)
     // oxlint-disable-next-line effect/imperative-loops
-    while (i > 0 && skippableBefore(this.children, i)) i--
+    while (index > 0 && skippableBefore(this.children, index)) index--
     // Scan towards the first useable node
     if (side <= 0) {
       let prev,
         enter = true
       // oxlint-disable-next-line effect/imperative-loops
-      for (; ; i--, enter = false) {
-        prev = i ? this.children[i - 1] : undefined
+      for (; ; index--, enter = false) {
+        prev = index ? this.children[index - 1] : undefined
         if (!prev || prev.dom.parentNode == contentDOM) break
       }
       if (prev && side && enter && !prev.border && !prev.domAtom) return prev.domFromPos(prev.size, side)
@@ -534,8 +536,8 @@ export class ViewDesc {
       let next,
         enter = true
       // oxlint-disable-next-line effect/imperative-loops
-      for (; ; i++, enter = false) {
-        next = i < this.children.length ? this.children[i] : undefined
+      for (; ; index++, enter = false) {
+        next = index < this.children.length ? this.children[index] : undefined
         if (!next || next.dom.parentNode == contentDOM) break
       }
       if (next && enter && !next.border && !next.domAtom) return next.domFromPos(0, side)
@@ -549,7 +551,7 @@ export class ViewDesc {
     if (Option.isNone(this.contentDOM))
       throw new ViewError({ message: "Can't parse a range in a node without content" })
     const contentDOM = this.contentDOM.value
-    if (Arr.isReadonlyArrayEmpty(this.children)) {
+    if (Array.isReadonlyArrayEmpty(this.children)) {
       return { node: contentDOM, from, to, fromOffset: 0, toOffset: contentDOM.childNodes.length }
     }
 
@@ -557,8 +559,8 @@ export class ViewDesc {
       toOffset = -1
     // Scans the children with a running offset, which callbacks make slower.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let offset = base, i = 0; ; i++) {
-      const child = this.children[i],
+    for (let offset = base, index = 0; ; index++) {
+      const child = this.children[index],
         end = offset + child.size
       if (fromOffset == -1 && from <= end) {
         const childBase = offset + child.border
@@ -575,8 +577,8 @@ export class ViewDesc {
 
         from = offset
         // oxlint-disable-next-line effect/imperative-loops
-        for (let j = i; j > 0; j--) {
-          const prev = this.children[j - 1]
+        for (let innerIndex = index; innerIndex > 0; innerIndex--) {
+          const prev = this.children[innerIndex - 1]
           if (prev.size && prev.dom.parentNode == contentDOM && !prev.emptyChildAt(1)) {
             fromOffset = domIndex(prev.dom) + 1
             break
@@ -585,11 +587,11 @@ export class ViewDesc {
         }
         if (fromOffset == -1) fromOffset = 0
       }
-      if (fromOffset > -1 && (end > to || i == this.children.length - 1)) {
+      if (fromOffset > -1 && (end > to || index == this.children.length - 1)) {
         to = end
         // oxlint-disable-next-line effect/imperative-loops
-        for (let j = i + 1; j < this.children.length; j++) {
-          const next = this.children[j]
+        for (let innerIndex = index + 1; innerIndex < this.children.length; innerIndex++) {
+          const next = this.children[innerIndex]
           if (next.size && next.dom.parentNode == contentDOM && !next.emptyChildAt(-1)) {
             toOffset = domIndex(next.dom)
             break
@@ -629,8 +631,8 @@ export class ViewDesc {
       to = Math.max(anchor, head)
     // Scans the children with a running offset, which callbacks make slower.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0, offset = 0; i < this.children.length; i++) {
-      const child = this.children[i],
+    for (let index = 0, offset = 0; index < this.children.length; index++) {
+      const child = this.children[index],
         end = offset + child.size
       if (from > offset && to < end) {
         child.setSelection(anchor - offset - child.border, head - offset - child.border, view, force)
@@ -734,8 +736,8 @@ export class ViewDesc {
     // Scans the children with a running offset, which callbacks make slower.
     const contentDOM = Option.getOrUndefined(this.contentDOM)
     // oxlint-disable-next-line effect/imperative-loops
-    for (let offset = 0, i = 0; i < this.children.length; i++) {
-      const child = this.children[i],
+    for (let offset = 0, index = 0; index < this.children.length; index++) {
+      const child = this.children[index],
         end = offset + child.size
       if (offset == end ? from <= end && to >= offset : from < end && to > offset) {
         const startInside = offset + child.border,
@@ -1076,7 +1078,7 @@ export class NodeViewDesc extends ViewDesc {
       // Chrome likes to randomly recreate parent nodes when
       // backspacing things. When that happens, this tries to find the
       // new parent.
-      const moved = Arr.findLast(this.children, (child) => {
+      const moved = Array.findLast(this.children, (child) => {
         const parent = child.dom.parentElement
         return parent && this.dom.contains(parent) ? Option.some(parent) : Option.none()
       })
@@ -1085,8 +1087,10 @@ export class NodeViewDesc extends ViewDesc {
         // Chrome/WebKit may also swap the content DOM for a completely
         // new element (prosemirror-view 1.42.2).
         const found = addedNodes?.find(
-          (n): n is HTMLElement =>
-            isElt(n) && (!n.parentNode || addedNodes.indexOf(n.parentNode) < 0) && this.dom.contains(n)
+          (addedNode): addedNode is HTMLElement =>
+            isElt(addedNode) &&
+            (!addedNode.parentNode || addedNodes.indexOf(addedNode.parentNode) < 0) &&
+            this.dom.contains(addedNode)
         )
         if (found) rule.contentElement = found
         else rule.getContent = () => Fragment.empty
@@ -1135,28 +1139,28 @@ export class NodeViewDesc extends ViewDesc {
     iterDeco(
       this.node,
       this.innerDeco,
-      (widget, i, insideNode) => {
+      (widget, index, insideNode) => {
         if (widget.spec.marks) {
-          updater.syncToMarks(widget.spec.marks, inline, view, i)
+          updater.syncToMarks(widget.spec.marks, inline, view, index)
         } else if (widgetType(widget).side >= 0 && !insideNode) {
           updater.syncToMarks(
-            i == this.node.childCount ? Mark.none : this.node.content.content[i].marks,
+            index == this.node.childCount ? Mark.none : this.node.content.content[index].marks,
             inline,
             view,
-            i
+            index
           )
         }
         // If the next node is a desc matching this widget, reuse it,
         // otherwise insert the widget as a new view desc.
         updater.placeWidget(widget, view, off)
       },
-      (child, outerDeco, innerDeco, i) => {
+      (child, outerDeco, innerDeco, index) => {
         // Make sure the wrapping mark descs match the node's marks.
-        updater.syncToMarks(child.marks, inline, view, i)
+        updater.syncToMarks(child.marks, inline, view, index)
         if (atBufferPos && child.isAtom && !child.isText) updater.addHackNode("IMG", updater.top)
         // Try several strategies for drawing this node
         let compIndex
-        if (updater.findNodeMatch(child, outerDeco, innerDeco, i)) {
+        if (updater.findNodeMatch(child, outerDeco, innerDeco, index)) {
           // Found precise match with existing node view
         } else if (
           compositionInChild &&
@@ -1166,7 +1170,7 @@ export class NodeViewDesc extends ViewDesc {
           updater.updateNodeAt(child, outerDeco, innerDeco, compIndex, view)
         ) {
           // Updated the specific node that holds the composition
-        } else if (updater.updateNextNode(child, outerDeco, innerDeco, view, i, off)) {
+        } else if (updater.updateNextNode(child, outerDeco, innerDeco, view, index, off)) {
           // Could update an existing node to reflect this node
         } else {
           // Add it as a new view
@@ -1223,7 +1227,7 @@ export class NodeViewDesc extends ViewDesc {
     const isolate = (dom: DOMNode): DOMNode => {
       const parent = dom.parentNode
       if (!parent || parent == contentDOM) return dom
-      Array.from(parent.childNodes).forEach((sibling) => {
+      globalThis.Array.from(parent.childNodes).forEach((sibling) => {
         if (sibling != dom) parent.removeChild(sibling)
       })
       delete dom.pmViewDesc
@@ -1500,8 +1504,8 @@ function renderDescs(parentDOM: HTMLElement, descs: ReadonlyArray<ViewDesc>, vie
     written = false
   // Runs for each child on every render, so it stays a plain loop.
   // oxlint-disable-next-line effect/imperative-loops
-  for (let i = 0; i < descs.length; i++) {
-    const desc = descs[i],
+  for (let index = 0; index < descs.length; index++) {
+    const desc = descs[index],
       childDOM = desc.dom
     if (childDOM.parentNode == parentDOM) {
       // oxlint-disable-next-line effect/imperative-loops
@@ -1551,7 +1555,7 @@ const isDecoWrapper = (node: DecoWrapper): boolean => node.pmIsDeco === true
 const noDeco = [outerDecoLevel()]
 
 function computeOuterDeco(outerDeco: ReadonlyArray<Decoration>, node: Node<any, any>, needsWrap: boolean) {
-  if (Arr.isReadonlyArrayEmpty(outerDeco)) return noDeco
+  if (Array.isReadonlyArrayEmpty(outerDeco)) return noDeco
 
   let top = needsWrap ? noDeco[0] : outerDecoLevel()
   const result = [top]
@@ -1565,7 +1569,7 @@ function computeOuterDeco(outerDeco: ReadonlyArray<Decoration>, node: Node<any, 
       result.push((top = outerDecoLevel(attrs.nodeName)))
     }
 
-    Rec.toEntries(attrs).forEach(([name, val]) => {
+    Record.toEntries(attrs).forEach(([name, val]) => {
       if (val == null) return
       if (needsWrap && result.length == 1) {
         result.push((top = outerDecoLevel(node.isInline ? "span" : "div")))
@@ -1588,10 +1592,10 @@ function patchOuterDeco(
   // Shortcut for trivial case
   if (prevComputed == noDeco && curComputed == noDeco) return nodeDOM
 
-  return curComputed.reduce((dom, deco, i) => {
-    let prev = prevComputed[i],
+  return curComputed.reduce((dom, deco, index) => {
+    let prev = prevComputed[index],
       curDOM = dom
-    if (i) {
+    if (index) {
       const parent = curDOM != outerDOM ? curDOM.parentNode : undefined
       if (prev && prev.nodeName == deco.nodeName && parent && parent.nodeName.toLowerCase() == deco.nodeName) {
         curDOM = parent
@@ -1609,12 +1613,12 @@ function patchOuterDeco(
 }
 
 function patchAttributes(dom: HTMLElement, prev: { [name: string]: string }, cur: { [name: string]: string }) {
-  Rec.keys(prev).forEach((name) => {
+  Record.keys(prev).forEach((name) => {
     if (name != "class" && name != "style" && name != "nodeName" && !(name in cur)) {
       dom.removeAttribute(name)
     }
   })
-  Rec.keys(cur).forEach((name) => {
+  Record.keys(cur).forEach((name) => {
     if (name != "class" && name != "style" && name != "nodeName" && cur[name] != prev[name]) {
       dom.setAttribute(name, cur[name])
     }
@@ -1635,7 +1639,7 @@ function patchAttributes(dom: HTMLElement, prev: { [name: string]: string }, cur
   if (prev.style != cur.style) {
     if (prev.style) {
       const prop = /\s*([\w\-\xa1-￿]+)\s*:(?:"(?:\\.|[^"])*"|'(?:\\.|[^'])*'|\(.*?\)|[^;])*/g
-      Array.from(prev.style.matchAll(prop)).forEach((m) => dom.style.removeProperty(m[1]))
+      globalThis.Array.from(prev.style.matchAll(prop)).forEach((match) => dom.style.removeProperty(match[1]))
     }
     if (cur.style) {
       dom.style.cssText += cur.style
@@ -1647,8 +1651,8 @@ function applyOuterDeco(dom: DOMNode, deco: ReadonlyArray<Decoration>, node: Nod
   return patchOuterDeco(dom, dom, noDeco, computeOuterDeco(deco, node, dom.nodeType != 1))
 }
 
-function sameOuterDeco(a: ReadonlyArray<Decoration>, b: ReadonlyArray<Decoration>) {
-  return a.length == b.length && a.every((deco, i) => deco.type.eq(b[i].type))
+function sameOuterDeco(left: ReadonlyArray<Decoration>, right: ReadonlyArray<Decoration>) {
+  return left.length == right.length && left.every((deco, index) => deco.type.eq(right[index].type))
 }
 
 // Remove a DOM node and return its next sibling.
@@ -1731,10 +1735,10 @@ class ViewTreeUpdater {
         scanTo = this.top.children.length
       if (parentIndex < this.preMatch.index) scanTo = Math.min(this.index + 3, scanTo)
       // oxlint-disable-next-line effect/imperative-loops
-      for (let i = this.index; i < scanTo; i++) {
-        const next = this.top.children[i]
+      for (let index = this.index; index < scanTo; index++) {
+        const next = this.top.children[index]
         if (next.matchesMark(marks[depth]) && !this.isLocked(next.dom)) {
-          found = i
+          found = index
           break
         }
       }
@@ -1786,17 +1790,24 @@ class ViewTreeUpdater {
       targetDesc
     if (
       index >= this.preMatch.index &&
-      Option.exists((targetDesc = this.preMatch.matches[index - this.preMatch.index]).parent, (p) => p == this.top) &&
+      Option.exists(
+        (targetDesc = this.preMatch.matches[index - this.preMatch.index]).parent,
+        (viewDesc) => viewDesc == this.top
+      ) &&
       targetDesc.matchesNode(node, outerDeco, innerDeco)
     ) {
       found = this.top.children.indexOf(targetDesc, this.index)
     } else {
       // Runs for each child on every render, so it stays a plain loop.
       // oxlint-disable-next-line effect/imperative-loops
-      for (let i = this.index, e = Math.min(this.top.children.length, i + 5); i < e; i++) {
-        const child = this.top.children[i]
+      for (
+        let position = this.index, exponent = Math.min(this.top.children.length, position + 5);
+        position < exponent;
+        position++
+      ) {
+        const child = this.top.children[position]
         if (child.matchesNode(node, outerDeco, innerDeco) && !this.preMatch.matched.has(child)) {
-          found = i
+          found = position
           break
         }
       }
@@ -1845,8 +1856,8 @@ class ViewTreeUpdater {
   ): boolean {
     // Runs for each child on every render, so it stays a plain loop.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = this.index; i < this.top.children.length; i++) {
-      const next = this.top.children[i]
+    for (let position = this.index; position < this.top.children.length; position++) {
+      const next = this.top.children[position]
       if (next instanceof NodeViewDesc) {
         const matchedIndex = this.preMatch.matched.get(next)
         if (matchedIndex != null && matchedIndex != index) return false
@@ -1866,7 +1877,7 @@ class ViewTreeUpdater {
             sameOuterDeco(outerDeco, next.outerDeco)
           )
         if (!locked && next.update(node, outerDeco, innerDeco, view)) {
-          this.destroyBetween(this.index, i)
+          this.destroyBetween(this.index, position)
           if (next.dom != nextDOM) this.changed = true
           this.index++
           return true
@@ -1875,7 +1886,7 @@ class ViewTreeUpdater {
           Option.isSome((updated = this.recreateWrapper(next, node, outerDeco, innerDeco, view, pos)))
         ) {
           const wrapper = updated.value
-          this.destroyBetween(this.index, i)
+          this.destroyBetween(this.index, position)
           this.top.children[this.index] = wrapper
           if (Option.isSome(wrapper.contentDOM)) {
             wrapper.dirty = CONTENT_DIRTY
@@ -1954,7 +1965,7 @@ class ViewTreeUpdater {
   // Make sure a textblock looks and behaves correctly in
   // contentEditable.
   addTextblockHacks() {
-    const [parent, last] = lastInMarks(this.top, Arr.get(this.top.children, this.index - 1))
+    const [parent, last] = lastInMarks(this.top, Array.get(this.top.children, this.index - 1))
     const lastChild = Option.getOrUndefined(last)
 
     if (
@@ -2057,7 +2068,7 @@ function preMatch(frag: Fragment<any, any>, parentDesc: ViewDesc): PreMatch {
   return { index: fI, matched, matches: matches.reverse() }
 }
 
-const bySide: Order.Order<Decoration> = (a, b) => Order.Number(widgetType(a).side, widgetType(b).side)
+const bySide: Order.Order<Decoration> = (left, right) => Order.Number(widgetType(left).side, widgetType(right).side)
 
 // This function abstracts iterating over the nodes and decorations in
 // a fragment. Calls `onNode` for each node, with its local and child
@@ -2077,12 +2088,12 @@ function iterDeco(
   const locals = deco.locals(parent)
   let offset = 0
   // Simple, cheap variant for when there are no local decorations
-  if (Arr.isReadonlyArrayEmpty(locals)) {
+  if (Array.isReadonlyArrayEmpty(locals)) {
     // Runs for each child on every render, so it stays a plain loop.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < parent.childCount; i++) {
-      const child = parent.content.content[i]
-      onNode(child, locals, deco.forChild(offset, child), i)
+    for (let index = 0; index < parent.childCount; index++) {
+      const child = parent.content.content[index]
+      onNode(child, locals, deco.forChild(offset, child), index)
       offset += child.nodeSize
     }
     return
@@ -2103,9 +2114,9 @@ function iterDeco(
     if (widgets.length) {
       const insideNode = Option.isSome(restNode)
       if (widgets.length > 1) {
-        const sorted = Arr.sort(widgets, bySide)
+        const sorted = Array.sort(widgets, bySide)
         // oxlint-disable-next-line effect/imperative-loops
-        for (let i = 0; i < sorted.length; i++) onWidget(sorted[i], parentIndex, insideNode)
+        for (let position = 0; position < sorted.length; position++) onWidget(sorted[position], parentIndex, insideNode)
       } else {
         onWidget(widgets[0], parentIndex, insideNode)
       }
@@ -2125,7 +2136,8 @@ function iterDeco(
     }
 
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < active.length; i++) if (active[i].to <= offset) active.splice(i--, 1)
+    for (let position = 0; position < active.length; position++)
+      if (active[position].to <= offset) active.splice(position--, 1)
     // oxlint-disable-next-line effect/imperative-loops
     while (decoIndex < locals.length && locals[decoIndex].from <= offset && locals[decoIndex].to > offset) {
       active.push(locals[decoIndex++])
@@ -2136,7 +2148,8 @@ function iterDeco(
       let cutAt = end
       if (decoIndex < locals.length && locals[decoIndex].from < cutAt) cutAt = locals[decoIndex].from
       // oxlint-disable-next-line effect/imperative-loops
-      for (let i = 0; i < active.length; i++) if (active[i].to < cutAt) cutAt = active[i].to
+      for (let position = 0; position < active.length; position++)
+        if (active[position].to < cutAt) cutAt = active[position].to
       if (cutAt < end) {
         restNode = Option.some(child.cut(cutAt - offset))
         child = child.cut(0, cutAt - offset)
@@ -2148,7 +2161,8 @@ function iterDeco(
       while (decoIndex < locals.length && locals[decoIndex].to < end) decoIndex++
     }
 
-    const outerDeco = child.isInline && !child.isLeaf ? active.filter((d) => !d.inline) : active.slice()
+    const outerDeco =
+      child.isInline && !child.isLeaf ? active.filter((decoration) => !decoration.inline) : active.slice()
     onNode(child, outerDeco, deco.forChild(offset, child), index)
     offset = end
   }
@@ -2175,15 +2189,15 @@ function findTextFrom(
   text: string,
   from: number,
   to: number,
-  i: number,
+  index: number,
   start: number
 ): number {
-  if (i >= frag.childCount || start > to) return -1
-  const child = frag.content[i],
+  if (index >= frag.childCount || start > to) return -1
+  const child = frag.content[index],
     childStart = start
-  if (!child.isText) return findTextFrom(frag, text, from, to, i + 1, start + child.nodeSize)
+  if (!child.isText) return findTextFrom(frag, text, from, to, index + 1, start + child.nodeSize)
   // Join the run of text nodes starting at `child`, stepping past the node that ends it.
-  const [next, pos, str] = textRun(frag, i + 1, start + child.nodeSize, textOf(child))
+  const [next, pos, str] = textRun(frag, index + 1, start + child.nodeSize, textOf(child))
   if (pos >= from) {
     if (pos >= to && str.slice(to - text.length - childStart, to - childStart) == text) {
       return to - text.length
@@ -2203,11 +2217,11 @@ function findTextFrom(
   return findTextFrom(frag, text, from, to, next, pos)
 }
 
-function textRun(frag: Fragment<any, any>, i: number, pos: number, str: string): readonly [number, number, string] {
-  if (i >= frag.childCount) return [i, pos, str]
-  const next = frag.content[i]
+function textRun(frag: Fragment<any, any>, index: number, pos: number, str: string): readonly [number, number, string] {
+  if (index >= frag.childCount) return [index, pos, str]
+  const next = frag.content[index]
   const end = pos + next.nodeSize
-  return next.isText ? textRun(frag, i + 1, end, str + textOf(next)) : [i + 1, end, str]
+  return next.isText ? textRun(frag, index + 1, end, str + textOf(next)) : [index + 1, end, str]
 }
 
 // Replace range from-to in an array of view descs with replacement
@@ -2278,6 +2292,6 @@ function wrapperFrom(node: ParentNode, stop: DOMNode): Option.Option<ParentNode>
 // Descend through trailing mark descs to the desc they end with, and its parent.
 function lastInMarks(parent: ViewDesc, child: Option.Option<ViewDesc>): readonly [ViewDesc, Option.Option<ViewDesc>] {
   return Option.isSome(child) && child.value instanceof MarkViewDesc
-    ? lastInMarks(child.value, Arr.last(child.value.children))
+    ? lastInMarks(child.value, Array.last(child.value.children))
     : [parent, child]
 }

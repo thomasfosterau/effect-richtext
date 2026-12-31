@@ -4,13 +4,13 @@
  *
  * @since 0.5.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as MutableHashMap from "effect/MutableHashMap"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as Result from "effect/Result"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import type { NoKeys } from "../internal/types.ts"
 import type { MarkJSON } from "./mark.ts"
 import type { NodeJSON } from "./node.ts"
@@ -94,26 +94,26 @@ export type TopNodeName<Sc> = "doc" extends NodeNames<Sc> ? "doc" : NodeNames<Sc
 export type TypedDocJSON<Sc> = TypedNodeJSON<Sc, TopNodeName<Sc>>
 
 // The JSON types `validate` type names stand for.
-const validateTypeSchemas: ReadonlyArray<readonly [string, S.Top]> = [
-  ["string", S.String],
-  ["number", S.Finite],
-  ["boolean", S.Boolean],
-  ["null", S.Null],
-  ["object", S.Union([S.Record(S.String, S.Unknown), S.Array(S.Unknown)])]
+const validateTypeSchemas: ReadonlyArray<readonly [string, Schema.Top]> = [
+  ["string", Schema.String],
+  ["number", Schema.Finite],
+  ["boolean", Schema.Boolean],
+  ["null", Schema.Null],
+  ["object", Schema.Union([Schema.Record(Schema.String, Schema.Unknown), Schema.Array(Schema.Unknown)])]
 ]
 
-function attributeSchema(attr: Attribute, definition: Option.Option<AttributeDefinition>): S.Top {
+function attributeSchema(attr: Attribute, definition: Option.Option<AttributeDefinition>): Schema.Top {
   if (Option.isSome(attr.schema)) return attr.schema.value
   const validate = Option.flatMap(definition, (def) =>
-    S.isSchema(def) ? Option.none() : Option.liftPredicate(def.validate, Predicate.isString)
+    Schema.isSchema(def) ? Option.none() : Option.liftPredicate(def.validate, Predicate.isString)
   )
   if (Option.isSome(validate)) {
     const names = validate.value.split("|")
     const members = validateTypeSchemas.filter(([type]) => names.includes(type)).map(([, schema]) => schema)
     // A type name outside JSON's (`undefined`, `bigint`, …) leaves the value unchecked here; `Node.check` checks it.
-    if (members.length === names.length) return members.length === 1 ? members[0] : S.Union(members)
+    if (members.length === names.length) return members.length === 1 ? members[0] : Schema.Union(members)
   }
-  return S.Unknown
+  return Schema.Unknown
 }
 
 // The `type` of each node or mark in a list that the struct schemas have
@@ -124,45 +124,45 @@ const typeNames = (items: ReadonlyArray<unknown>): ReadonlyArray<string> =>
 // The `attrs` field of a node or mark type's JSON schema; none when the
 // type has no attributes.
 interface AttrsFieldSchema {
-  readonly attrs?: S.Top
+  readonly attrs?: Schema.Top
 }
 
 function attrsField(type: NodeType | MarkType): AttrsFieldSchema {
-  const entries = Rec.toEntries(type.attrs)
+  const entries = Record.toEntries(type.attrs)
   if (!entries.length) return {}
-  const fields = Rec.fromEntries(
+  const fields = Record.fromEntries(
     entries.map(([name, attr]) => {
       const schema = attributeSchema(attr, Option.fromUndefinedOr(type.spec.attrs?.[name]))
-      return [name, attr.hasDefault ? S.optionalKey(schema) : schema]
+      return [name, attr.hasDefault ? Schema.optionalKey(schema) : schema]
     })
   )
-  const struct = S.Struct(fields)
-  return { attrs: entries.every(([, attr]) => attr.hasDefault) ? S.optionalKey(struct) : struct }
+  const struct = Schema.Struct(fields)
+  return { attrs: entries.every(([, attr]) => attr.hasDefault) ? Schema.optionalKey(struct) : struct }
 }
 
 class Builder {
-  readonly nodeSchemas = MutableHashMap.empty<string, S.Top>()
-  readonly markSchemas = MutableHashMap.empty<string, S.Top>()
+  readonly nodeSchemas = MutableHashMap.empty<string, Schema.Top>()
+  readonly markSchemas = MutableHashMap.empty<string, Schema.Top>()
   readonly marks: ReadonlyArray<MarkType>
 
   constructor(readonly schema: AnySchema) {
-    this.marks = Rec.values(schema.marks).filter(Predicate.isNotUndefined)
+    this.marks = Record.values(schema.marks).filter(Predicate.isNotUndefined)
   }
 
-  markSchema(type: MarkType): S.Top {
+  markSchema(type: MarkType): Schema.Top {
     return cachedIn(this.markSchemas, type.name, () =>
-      S.Struct({ type: S.Literal(type.name), ...attrsField(type) }).annotate({
+      Schema.Struct({ type: Schema.Literal(type.name), ...attrsField(type) }).annotate({
         identifier: `MarkJSON.${type.name}`
       })
     )
   }
 
   // The `marks` field of a node whose parent allows `allowed`.
-  marksField(allowed: ReadonlyArray<MarkType>): S.Top {
-    const items = allowed.length ? S.Union(allowed.map((type) => this.markSchema(type))) : S.Never
-    return S.optionalKey(
-      S.Array(items).check(
-        S.makeFilter(
+  marksField(allowed: ReadonlyArray<MarkType>): Schema.Top {
+    const items = allowed.length ? Schema.Union(allowed.map((type) => this.markSchema(type))) : Schema.Never
+    return Schema.optionalKey(
+      Schema.Array(items).check(
+        Schema.makeFilter(
           (marks: ReadonlyArray<unknown>) =>
             this.validMarkSet(typeNames(marks)) ||
             `marks must be known, in schema order and none excluding another; got [${typeNames(marks).join(", ")}]`,
@@ -176,12 +176,12 @@ class Builder {
   }
 
   validMarkSet(names: ReadonlyArray<string>): boolean {
-    const types = names.map((name) => Rec.get(this.schema.marks, name))
-    return types.every((type, i) => {
+    const types = names.map((name) => Record.get(this.schema.marks, name))
+    return types.every((type, index) => {
       if (Option.isNone(type)) return false
-      if (i === 0) return true
+      if (index === 0) return true
       return Option.exists(
-        types[i - 1],
+        types[index - 1],
         (prev) => prev.rank < type.value.rank && !prev.excludes(type.value) && !type.value.excludes(prev)
       )
     })
@@ -198,27 +198,27 @@ class Builder {
     return all ? `${base}.marked` : `${base}.${allowed.map((mark) => mark.name).join("+")}`
   }
 
-  nodeSchema(type: NodeType, allowed: ReadonlyArray<MarkType>): S.Top {
+  nodeSchema(type: NodeType, allowed: ReadonlyArray<MarkType>): Schema.Top {
     const id = this.identifier(type, allowed)
     return cachedIn(this.nodeSchemas, id, () =>
-      S.suspend(() => this.buildNode(type, allowed)).annotate({ identifier: id })
+      Schema.suspend(() => this.buildNode(type, allowed)).annotate({ identifier: id })
     )
   }
 
-  buildNode(type: NodeType, allowed: ReadonlyArray<MarkType>): S.Top {
+  buildNode(type: NodeType, allowed: ReadonlyArray<MarkType>): Schema.Top {
     const marks = this.marksField(allowed)
-    if (type.isText) return S.Struct({ type: S.Literal("text"), text: S.NonEmptyString, marks })
+    if (type.isText) return Schema.Struct({ type: Schema.Literal("text"), text: Schema.NonEmptyString, marks })
     const childMarks = this.marks.filter((mark) => type.allowsMarkType(mark))
     const members = childTypes(type).map((child) => this.nodeSchema(child, childMarks))
     // A leaf's `content` may only be empty.
-    const item = members.length > 1 ? S.Union(members) : (members[0] ?? S.Never)
-    return S.Struct({
-      type: S.Literal(type.name),
+    const item = members.length > 1 ? Schema.Union(members) : (members[0] ?? Schema.Never)
+    return Schema.Struct({
+      type: Schema.Literal(type.name),
       ...attrsField(type),
-      content: S.optionalKey(S.Array(item)),
+      content: Schema.optionalKey(Schema.Array(item)),
       marks
     }).check(
-      S.makeFilter(
+      Schema.makeFilter(
         (node: { readonly content?: ReadonlyArray<unknown> }) => this.contentIssue(type, typeNames(node.content ?? [])),
         {
           title: `${type.name} content`,
@@ -232,14 +232,14 @@ class Builder {
   // issue that says where the match failed and what could have come there.
   // A fold, because recursing once per child overflows the stack on a node
   // with thousands of children.
-  contentIssue(type: NodeType, children: ReadonlyArray<string>): true | S.FilterIssue {
-    const start: Result.Result<ContentMatch, S.FilterIssue> = Result.succeed(type.contentMatch)
-    const matched = Arr.reduce(children, start, (state, name, i) =>
+  contentIssue(type: NodeType, children: ReadonlyArray<string>): true | Schema.FilterIssue {
+    const start: Result.Result<ContentMatch, Schema.FilterIssue> = Result.succeed(type.contentMatch)
+    const matched = Array.reduce(children, start, (state, name, index) =>
       Result.flatMap(state, (match) =>
         Result.fromOption(
-          Option.flatMap(Rec.get(this.schema.nodes, name), (child) => match.matchType(child)),
+          Option.flatMap(Record.get(this.schema.nodes, name), (child) => match.matchType(child)),
           () => ({
-            path: ["content", i],
+            path: ["content", index],
             issue: `${type.name} can't hold ${name || "this node"} here; ${expected(match, true)}`
           })
         )
@@ -259,12 +259,16 @@ class Builder {
 // What a content match could take next: its node types, and the end when
 // `end` is set and the match may end there.
 const expected = (match: ContentMatch, end: boolean): string => {
-  const names = Arr.dedupe(match.next.map((edge) => edge.type.name))
+  const names = Array.dedupe(match.next.map((edge) => edge.type.name))
   const options = end && match.validEnd ? [...names, "the end"] : names
   return options.length ? `expected ${options.join(" or ")}` : "expected nothing"
 }
 
-function cachedIn(cache: MutableHashMap.MutableHashMap<string, S.Top>, key: string, make: () => S.Top): S.Top {
+function cachedIn(
+  cache: MutableHashMap.MutableHashMap<string, Schema.Top>,
+  key: string,
+  make: () => Schema.Top
+): Schema.Top {
   return Option.getOrElse(MutableHashMap.get(cache, key), () => {
     const made = make()
     MutableHashMap.set(cache, key, made)
@@ -286,7 +290,7 @@ function childTypes(type: NodeType): ReadonlyArray<NodeType> {
     })
   }
   visit(type.contentMatch)
-  return Rec.values(type.schema.nodes).filter((node): node is NodeType => node !== undefined && found.includes(node))
+  return Record.values(type.schema.nodes).filter((node): node is NodeType => node !== undefined && found.includes(node))
 }
 
 function builderFor(schema: AnySchema): Builder {
@@ -309,13 +313,13 @@ function builderFor(schema: AnySchema): Builder {
 export const NodeJSONSchemaOf = <Sc extends AnySchema, const N extends NodeNames<Sc>>(
   schema: Sc,
   name: N
-): S.Codec<TypedNodeJSON<Sc, N>, NodeJSON> => {
+): Schema.Codec<TypedNodeJSON<Sc, N>, NodeJSON> => {
   const type = schema.nodes[name]
   if (!type) throw new SchemaDefinitionError({ message: `Unknown node type: ${name}` })
   const builder = builderFor(schema)
   // SAFETY: the schema built from the node type's spec has the shape `TypedNodeJSON` computes from it.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion, effect/avoid-any, effect/no-chained-type-assertions
-  return builder.nodeSchema(type, builder.marks) as unknown as S.Codec<TypedNodeJSON<Sc, N>, NodeJSON>
+  return builder.nodeSchema(type, builder.marks) as unknown as Schema.Codec<TypedNodeJSON<Sc, N>, NodeJSON>
 }
 
 /**
@@ -357,9 +361,9 @@ export const NodeJSONSchemaOf = <Sc extends AnySchema, const N extends NodeNames
  * @since 0.5.0
  * @category schemas
  */
-export const DocJSONSchema = <Sc extends AnySchema>(schema: Sc): S.Codec<TypedDocJSON<Sc>, NodeJSON> => {
+export const DocJSONSchema = <Sc extends AnySchema>(schema: Sc): Schema.Codec<TypedDocJSON<Sc>, NodeJSON> => {
   const builder = builderFor(schema)
   // SAFETY: the schema built from the top node type's spec has the shape `TypedDocJSON` computes from it.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion, effect/avoid-any, effect/no-chained-type-assertions
-  return builder.nodeSchema(schema.topNodeType, []) as unknown as S.Codec<TypedDocJSON<Sc>, NodeJSON>
+  return builder.nodeSchema(schema.topNodeType, []) as unknown as Schema.Codec<TypedDocJSON<Sc>, NodeJSON>
 }

@@ -4,7 +4,7 @@ import { withAutoFixList } from "../../src/flat-list/autofix.ts"
 import { setupTestingEditor, syncCommand } from "./setup.ts"
 
 describe("autoJoinList", () => {
-  const t = setupTestingEditor()
+  const testingEditor = setupTestingEditor()
 
   it("should join two lists", () => {
     const command = withAutoFixList(
@@ -15,33 +15,33 @@ describe("autoJoinList", () => {
       })
     )
 
-    t.applyCommand(
+    testingEditor.applyCommand(
       command,
 
-      t.doc(
+      testingEditor.doc(
         /*0*/
-        t.bulletList(
+        testingEditor.bulletList(
           /*1*/
-          t.p(/*2*/ "A" /*3*/)
+          testingEditor.p(/*2*/ "A" /*3*/)
           /*4*/
         ),
         /*5*/
-        t.bulletList(
+        testingEditor.bulletList(
           /*6*/
-          t.bulletList(
+          testingEditor.bulletList(
             /*7*/
-            t.p(/*8*/ "B" /*9*/)
+            testingEditor.p(/*8*/ "B" /*9*/)
             /*10*/
           )
         )
       ),
 
-      t.doc(
-        t.bulletList(
-          t.p("A"),
-          t.bulletList(
+      testingEditor.doc(
+        testingEditor.bulletList(
+          testingEditor.p("A"),
+          testingEditor.bulletList(
             //
-            t.p("C")
+            testingEditor.p("C")
           )
         )
       )

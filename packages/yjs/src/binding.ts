@@ -1,4 +1,4 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import { Fragment, type Node, Slice } from "@thomasfosterau/effect-richtext/Model"
 import {
@@ -114,10 +114,10 @@ export class Binding {
     this.render(this.view.value, this.selectionBefore, this.selectionToRestore(transaction))
   }
 
-  private transact(addToHistory: boolean, f: () => void): void {
+  private transact(addToHistory: boolean, transform: () => void): void {
     this.doc.transact((transaction) => {
       transaction.meta.set(addToHistoryMeta, addToHistory)
-      f()
+      transform()
     }, this)
   }
 
@@ -155,7 +155,7 @@ export class Binding {
     if (tr.docChanged || tr.selectionSet) {
       view.dispatchUnsafe(tr.setMeta(syncKey, true).setMeta("addToHistory", false))
     }
-    if (Arr.isArrayNonEmpty(invalid)) this.transact(false, () => invalid.forEach(remove))
+    if (Array.isArrayNonEmpty(invalid)) this.transact(false, () => invalid.forEach(remove))
   }
 
   private select(tr: Transaction<any>, relative: Option.Option<RelativeSelection>): void {

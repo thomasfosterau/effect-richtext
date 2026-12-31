@@ -30,44 +30,44 @@ function tableSchema() {
 
 describe("Clipboard interface", () => {
   it("copies only the node for a node selection", () => {
-    const d = doc(blockquote(p("a"), "<a>", hr()), p("b"))
-    const view = tempEditor({ doc: d })
-    const { dom } = view.serializeForClipboard(NodeSelection.createUnsafe(d, tagsOf(d).a).content())
+    const taggedNode = doc(blockquote(p("a"), "<a>", hr()), p("b"))
+    const view = tempEditor({ doc: taggedNode })
+    const { dom } = view.serializeForClipboard(NodeSelection.createUnsafe(taggedNode, tagsOf(taggedNode).a).content())
     ist(dom.innerHTML, '<hr data-pm-slice="0 0 []">')
     ist(
-      parseFromClipboard(view, "", dom.innerHTML, false, d.resolveUnsafe(1)),
-      d.sliceUnsafe(tagsOf(d).a, tagsOf(d).a + 1),
+      parseFromClipboard(view, "", dom.innerHTML, false, taggedNode.resolveUnsafe(1)),
+      taggedNode.sliceUnsafe(tagsOf(taggedNode).a, tagsOf(taggedNode).a + 1),
       eq
     )
   })
 
   it("includes context for text selections", () => {
-    const d = doc(blockquote(ul(li(p("fo<a>o"), p("b<b>ar")))))
-    const view = tempEditor({ doc: d })
-    const slice = TextSelection.createUnsafe(d, tagsOf(d).a, tagsOf(d).b).content()
+    const taggedNode = doc(blockquote(ul(li(p("fo<a>o"), p("b<b>ar")))))
+    const view = tempEditor({ doc: taggedNode })
+    const slice = TextSelection.createUnsafe(taggedNode, tagsOf(taggedNode).a, tagsOf(taggedNode).b).content()
     const { dom, text } = view.serializeForClipboard(slice)
     ist(
       dom.innerHTML,
       '<li data-pm-slice="2 2 [&quot;blockquote&quot;,{},&quot;bullet_list&quot;,{}]"><p>o</p><p>b</p></li>'
     )
     ist(
-      parseFromClipboard(view, text, dom.innerHTML, false, d.resolveUnsafe(1)),
-      d.sliceUnsafe(tagsOf(d).a, tagsOf(d).b, true),
+      parseFromClipboard(view, text, dom.innerHTML, false, taggedNode.resolveUnsafe(1)),
+      taggedNode.sliceUnsafe(tagsOf(taggedNode).a, tagsOf(taggedNode).b, true),
       eq
     )
     ist(
-      parseFromClipboard(view, text, dom.innerHTML, true, d.resolveUnsafe(1)),
+      parseFromClipboard(view, text, dom.innerHTML, true, taggedNode.resolveUnsafe(1)),
       new Slice(doc(p("o"), p("b")).content, 1, 1),
       eq
     )
   })
 
   it("preserves open nodes", () => {
-    const d = doc(blockquote(blockquote(p("foo"))))
-    const view = tempEditor({ doc: d })
-    const slice = new Slice(Fragment.from(d.content.content[0]), 1, 1)
+    const taggedNode = doc(blockquote(blockquote(p("foo"))))
+    const view = tempEditor({ doc: taggedNode })
+    const slice = new Slice(Fragment.from(taggedNode.content.content[0]), 1, 1)
     const html = view.serializeForClipboard(slice).dom.innerHTML
-    const parsed = parseFromClipboard(view, "-", html, false, d.resolveUnsafe(1))
+    const parsed = parseFromClipboard(view, "-", html, false, taggedNode.resolveUnsafe(1))
     ist(parsed, slice, eq)
   })
 
@@ -162,23 +162,25 @@ describe("Clipboard interface", () => {
   })
 
   it("preserves attributes", () => {
-    const d = doc(ol({ order: 3 }, li(p("f<a>o<b>o"))))
-    const view = tempEditor({ doc: d })
-    const { dom, text } = view.serializeForClipboard(TextSelection.createUnsafe(d, tagsOf(d).a, tagsOf(d).b).content())
+    const taggedNode = doc(ol({ order: 3 }, li(p("f<a>o<b>o"))))
+    const view = tempEditor({ doc: taggedNode })
+    const { dom, text } = view.serializeForClipboard(
+      TextSelection.createUnsafe(taggedNode, tagsOf(taggedNode).a, tagsOf(taggedNode).b).content()
+    )
     ist(
-      parseFromClipboard(view, text, dom.innerHTML, false, d.resolveUnsafe(1)),
-      d.sliceUnsafe(tagsOf(d).a, tagsOf(d).b, true),
+      parseFromClipboard(view, text, dom.innerHTML, false, taggedNode.resolveUnsafe(1)),
+      taggedNode.sliceUnsafe(tagsOf(taggedNode).a, tagsOf(taggedNode).b, true),
       eq
     )
   })
 
   it("adds necessary wrappers for parsing", () => {
-    const s = tableSchema()
-    const doc = s.nodeUnsafe("doc", undefined, [
-      s.nodeUnsafe("table", undefined, [
-        s.nodeUnsafe("tr", undefined, [
-          s.nodeUnsafe("td", undefined, [s.textUnsafe("A")]),
-          s.nodeUnsafe("td", undefined, [s.textUnsafe("B")])
+    const docSchema = tableSchema()
+    const doc = docSchema.nodeUnsafe("doc", undefined, [
+      docSchema.nodeUnsafe("table", undefined, [
+        docSchema.nodeUnsafe("tr", undefined, [
+          docSchema.nodeUnsafe("td", undefined, [docSchema.textUnsafe("A")]),
+          docSchema.nodeUnsafe("td", undefined, [docSchema.textUnsafe("B")])
         ])
       ])
     ])
@@ -190,9 +192,9 @@ describe("Clipboard interface", () => {
   })
 
   it("can parse content wrapped in comments", () => {
-    const s = tableSchema()
-    const doc = s.nodeUnsafe("doc", undefined, [
-      s.nodeUnsafe("table", undefined, [s.nodeUnsafe("tr", undefined, [s.nodeUnsafe("td")])])
+    const docSchema = tableSchema()
+    const doc = docSchema.nodeUnsafe("doc", undefined, [
+      docSchema.nodeUnsafe("table", undefined, [docSchema.nodeUnsafe("tr", undefined, [docSchema.nodeUnsafe("td")])])
     ])
     const html = `<html><body><!--StartFragment--><table data-pm-slice="1 1 -2 []"><tbody><tr><td class="PROSEMIRROR_TABLE_TD_CLS" align="left"><p>123</p></td></tr><tr><td class="PROSEMIRROR_TABLE_TD_CLS" align="left"><p>123</p></td></tr></tbody></table><!--EndFragment--></body></html>`
     ist(
@@ -204,7 +206,7 @@ describe("Clipboard interface", () => {
   // prosemirror-view 1.42.3 (XSS): context attributes in a pasted
   // data-pm-slice go through the schema's validators.
   it("drops slice context whose attributes the schema rejects", () => {
-    const s = DocSchema.makeUnsafe({
+    const docSchema = DocSchema.makeUnsafe({
       nodes: {
         doc: { content: Content.parse("block+") },
         paragraph: { group: "block", content: Content.parse("text*"), parseDOM: [{ tag: "p" }], toDOM: () => ["p", 0] },
@@ -214,22 +216,23 @@ describe("Clipboard interface", () => {
           attrs: {
             url: {
               default: "https://ok.example",
-              validate: (u) => {
-                if (!String(u).startsWith("https:")) throw new RangeError("bad url")
+              validate: (input) => {
+                if (!String(input).startsWith("https:")) throw new RangeError("bad url")
               }
             }
           },
-          toDOM: (n) => ["div", { "data-url": n.attrs.url }, 0]
+          toDOM: (value) => ["div", { "data-url": value.attrs.url }, 0]
         },
         text: {}
       }
     })
-    const d = s.nodeUnsafe("doc", undefined, [s.nodeUnsafe("paragraph")])
-    const view = tempEditor({ doc: d })
-    const evil = parseFromClipboard(view, "", embedContext("javascript:alert(1)"), false, d.resolveUnsafe(1))
+    const node = docSchema.nodeUnsafe("doc", undefined, [docSchema.nodeUnsafe("paragraph")])
+    const view = tempEditor({ doc: node })
+    const evil = parseFromClipboard(view, "", embedContext("javascript:alert(1)"), false, node.resolveUnsafe(1))
     ist(getSome(evil.content.firstChild).type.name, "paragraph")
     const fine = getSome(
-      parseFromClipboard(view, "", embedContext("https://fine.example"), false, d.resolveUnsafe(1)).content.firstChild
+      parseFromClipboard(view, "", embedContext("https://fine.example"), false, node.resolveUnsafe(1)).content
+        .firstChild
     )
     ist(fine.type.name, "embed")
     ist(fine.attrs.url, "https://fine.example")

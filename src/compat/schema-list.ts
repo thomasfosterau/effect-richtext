@@ -133,7 +133,7 @@ export function wrapRangeInList(
 
 // One item type or several (prosemirror-schema-list 1.6.0), as core types.
 const coreItemTypes = (itemType: NodeType | ReadonlyArray<NodeType>): any =>
-  itemType instanceof NodeType ? itemType[CORE] : itemType.map((t) => t[CORE])
+  itemType instanceof NodeType ? itemType[CORE] : itemType.map((nodeType) => nodeType[CORE])
 
 /**
  * Build a command that splits a non-empty textblock at the top level

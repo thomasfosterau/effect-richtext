@@ -192,14 +192,17 @@ describe("EffectMarkdown.codec", () => {
 
   it.effect("fails to encode what Effect's Markdown lacks", () =>
     Effect.gen(function* () {
-      const { doc, footnote_reference, paragraph: p } = gfmSchema.nodes
-      const footnote = doc.createUnsafe({}, p.createUnsafe({}, footnote_reference.createUnsafe({ label: "a" })))
+      const { doc, footnote_reference, paragraph: firstParagraph } = gfmSchema.nodes
+      const footnote = doc.createUnsafe(
+        {},
+        firstParagraph.createUnsafe({}, footnote_reference.createUnsafe({ label: "a" }))
+      )
       assert.match(
         yield* Effect.flip(encode(footnote)),
         /no node for footnote_reference.*\n.*\["content"\]\[0\]\["content"\]\[0\]/
       )
-      const { badge, doc: top, paragraph: q } = callout.nodes
-      const counted = top.createUnsafe({}, q.createUnsafe({}, badge.createUnsafe({ count: 3 })))
+      const { badge, doc: top, paragraph: secondParagraph } = callout.nodes
+      const counted = top.createUnsafe({}, secondParagraph.createUnsafe({}, badge.createUnsafe({ count: 3 })))
       assert.match(yield* Effect.flip(encode(counted, islands)), /must be strings/)
     })
   )

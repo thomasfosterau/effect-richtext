@@ -11,7 +11,7 @@ import { Mark } from "./mark.ts"
 import type { Node } from "./node.ts"
 import type { AnySchema } from "./schema.ts"
 
-const isPositionError = (u: unknown): u is PositionError => u instanceof PositionError
+const isPositionError = (input: unknown): input is PositionError => input instanceof PositionError
 
 /**
  * You can resolve a position to get more information about it. Objects
@@ -173,7 +173,7 @@ export class ResolvedPos<Sc extends AnySchema = AnySchema> {
     let pos = depth === 0 ? 0 : this.path[depth * 3 - 1] + 1
     // Commands call this per keystroke, so it stays a plain loop.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < index; i++) pos += node.content.content[i].nodeSize
+    for (let position = 0; position < index; position++) pos += node.content.content[position].nodeSize
     return pos
   }
 
@@ -244,8 +244,8 @@ export class ResolvedPos<Sc extends AnySchema = AnySchema> {
    */
   blockRange(other: ResolvedPos<Sc> = this, pred?: (node: Node<Sc>) => boolean): Option.Option<NodeRange<Sc>> {
     if (other.pos < this.pos) return other.blockRange(this, pred)
-    const from = (d: number): number =>
-      d < 0 || (other.pos <= this.end(d) && (!pred || pred(this.node(d)))) ? d : from(d - 1)
+    const from = (delta: number): number =>
+      delta < 0 || (other.pos <= this.end(delta) && (!pred || pred(this.node(delta)))) ? delta : from(delta - 1)
     const depth = from(this.depth - (this.parent.inlineContent || this.pos === other.pos ? 1 : 0))
     return depth < 0 ? Option.none() : Option.some(new NodeRange(this, other, depth))
   }
@@ -267,7 +267,10 @@ export class ResolvedPos<Sc extends AnySchema = AnySchema> {
 
   /** @internal */
   toString(): string {
-    const steps = Array.from({ length: this.depth }, (_, i) => this.node(i + 1).type.name + "_" + this.index(i))
+    const steps = Array.from(
+      { length: this.depth },
+      (_, index) => this.node(index + 1).type.name + "_" + this.index(index)
+    )
     return steps.join("/") + ":" + this.parentOffset
   }
 
@@ -302,8 +305,8 @@ export class ResolvedPos<Sc extends AnySchema = AnySchema> {
     if (cache) {
       // A cache lookup per position resolved, so it stays a plain loop.
       // oxlint-disable-next-line effect/imperative-loops
-      for (let i = 0; i < cache.elts.length; i++) {
-        const elt = cache.elts[i]
+      for (let index = 0; index < cache.elts.length; index++) {
+        const elt = cache.elts[index]
         if (elt.pos === pos) return elt
       }
     } else {

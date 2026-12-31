@@ -37,15 +37,15 @@ const docs: ReadonlyArray<Node<any>> = [
   doc(p(img({ src: "i.png", alt: "alt", title: "a&b" }), "after"))
 ]
 
-const thrownName = (f: () => void): string =>
-  Result.match(Result.try(f), {
+const thrownName = (transform: () => void): string =>
+  Result.match(Result.try(transform), {
     onSuccess: () => "no error",
     onFailure: (error) => (Predicate.hasProperty(error, "name") ? String(error.name) : "unnamed")
   })
 
 describe("makeDocument", () => {
   it("serializes like the DOM", () => {
-    docs.forEach((d) => ist(Html.toHTML(d, { document: standalone }), Html.toHTML(d)))
+    docs.forEach((node) => ist(Html.toHTML(node, { document: standalone }), Html.toHTML(node)))
   })
 
   it("escapes attributes as browsers do", () => {
@@ -57,8 +57,8 @@ describe("makeDocument", () => {
   })
 
   it("parses like the DOM", () => {
-    docs.forEach((d) => {
-      const html = Html.toHTML(d)
+    docs.forEach((node) => {
+      const html = Html.toHTML(node)
       ist(Html.fromHTMLUnsafe(schema, html, { document: standalone }), Html.fromHTMLUnsafe(schema, html), eq)
     })
   })

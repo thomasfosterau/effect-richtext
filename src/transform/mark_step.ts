@@ -3,7 +3,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
 import { type AnySchema, Fragment, JSONError, Mark, type Node, Slice } from "../Model.ts"
@@ -13,12 +13,12 @@ import { Step, type StepJSON, StepResult } from "./step.ts"
 
 function mapFragment<Sc extends AnySchema>(
   fragment: Fragment<Sc>,
-  f: (child: Node<Sc>, parent: Node<Sc>, i: number) => Node<Sc>,
+  transform: (child: Node<Sc>, parent: Node<Sc>, i: number) => Node<Sc>,
   parent: Node<Sc>
 ): Fragment<Sc> {
-  const mapped = fragment.content.map((node, i) => {
-    const child = node.content.size ? node.copy(mapFragment(node.content, f, node)) : node
-    return child.isInline ? f(child, parent, i) : child
+  const mapped = fragment.content.map((node, index) => {
+    const child = node.content.size ? node.copy(mapFragment(node.content, transform, node)) : node
+    return child.isInline ? transform(child, parent, index) : child
   })
   return Fragment.fromArray(mapped)
 }
@@ -30,10 +30,10 @@ function replaceMarked<Sc extends AnySchema>(
   from: number,
   to: number,
   parent: Node<Sc>,
-  f: (node: Node<Sc>, parent: Node<Sc>) => Node<Sc>
+  transform: (node: Node<Sc>, parent: Node<Sc>) => Node<Sc>
 ): StepResult<Sc> {
   const oldSlice = doc.sliceUnsafe(from, to)
-  const slice = new Slice(mapFragment(oldSlice.content, f, parent), oldSlice.openStart, oldSlice.openEnd)
+  const slice = new Slice(mapFragment(oldSlice.content, transform, parent), oldSlice.openStart, oldSlice.openEnd)
   return StepResult.fromReplace(doc, from, to, slice)
 }
 
@@ -223,7 +223,7 @@ export class AddNodeMarkStep<Sc extends AnySchema = AnySchema> extends Step<Sc> 
       const newSet = this.mark.addToSet(node.marks)
       if (newSet.length === node.marks.length) {
         // The mark replaced an excluded one: adding that back undoes this step.
-        const replaced = Arr.findFirst(node.marks, (mark) => !mark.isInSet(newSet))
+        const replaced = Array.findFirst(node.marks, (mark) => !mark.isInSet(newSet))
         return new AddNodeMarkStep(
           this.pos,
           Option.getOrElse(replaced, () => this.mark)

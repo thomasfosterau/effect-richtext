@@ -103,9 +103,9 @@ const traceBack = (
 ): ReadonlyArray<ReplacedRange> => {
   const ranges: Array<ReplacedRange> = []
   let diagonal = lastDiagonal
-  for (let i = size - 1; i >= 0; i--) {
+  for (let index = size - 1; index >= 0; index--) {
     // Each frontier in `history` holds the points of two sizes.
-    const frontier = history[(i + 1) >> 1]
+    const frontier = history[(index + 1) >> 1]
     const next = frontier[diagonal + 1 + max]
     const prev = frontier[diagonal - 1 + max]
     const isInsertion = next < prev
@@ -128,12 +128,12 @@ interface DiffTokensOptions {
 }
 
 // The range left between the tokens two lists start and end with.
-const trim = <T>(a: ReadonlyArray<T>, b: ReadonlyArray<T>, isEqual: (a: T, b: T) => boolean): ReplacedRange => {
+const trim = <T>(left: ReadonlyArray<T>, right: ReadonlyArray<T>, isEqual: (a: T, b: T) => boolean): ReplacedRange => {
   let start = 0
-  let endA = a.length
-  let endB = b.length
-  while (start < endA && start < endB && isEqual(a[start], b[start])) start++
-  while (endA > start && endB > start && isEqual(a[endA - 1], b[endB - 1])) {
+  let endA = left.length
+  let endB = right.length
+  while (start < endA && start < endB && isEqual(left[start], right[start])) start++
+  while (endA > start && endB > start && isEqual(left[endA - 1], right[endB - 1])) {
     endA--
     endB--
   }
@@ -148,26 +148,26 @@ const trim = <T>(a: ReadonlyArray<T>, b: ReadonlyArray<T>, isEqual: (a: T, b: T)
  * @internal
  */
 export const diffTokens = <T>(
-  a: ReadonlyArray<T>,
-  b: ReadonlyArray<T>,
+  left: ReadonlyArray<T>,
+  right: ReadonlyArray<T>,
   isEqual: (a: T, b: T) => boolean,
   options: DiffTokensOptions
 ): ReadonlyArray<ReplacedRange> => {
-  const whole = trim(a, b, isEqual)
+  const whole = trim(left, right, isEqual)
   const lenA = whole.toA - whole.fromA
   const lenB = whole.toB - whole.fromB
   if (lenA === 0 && lenB === 0) return []
   const isSimple = lenA === 0 || lenB === 0 || (lenA === 1 && lenB === 1)
   if (isSimple || Math.max(lenA, lenB) > options.maxLength) return [whole]
-  const ranges = shortestDiff(a, b, isEqual, whole, options)
+  const ranges = shortestDiff(left, right, isEqual, whole, options)
   return Option.getOrElse(ranges, () => [whole])
 }
 
 // See https://neil.fraser.name/writing/diff/myers.pdf and
 // https://blog.jcoglan.com/2017/02/12/the-myers-diff-algorithm-part-1/
 const shortestDiff = <T>(
-  a: ReadonlyArray<T>,
-  b: ReadonlyArray<T>,
+  left: ReadonlyArray<T>,
+  right: ReadonlyArray<T>,
   isEqual: (a: T, b: T) => boolean,
   { fromA: start, toA, toB }: ReplacedRange,
   options: DiffTokensOptions
@@ -177,17 +177,22 @@ const shortestDiff = <T>(
   const max = Math.min(options.maxSize, lenA + lenB)
   // One step on from a neighbouring diagonal, then past any equal tokens.
   const furthest = (diagonal: number, next: number, prev: number): number => {
-    let x = next < prev ? prev : next + 1
-    while (x < lenA && x + diagonal < lenB && isEqual(a[start + x], b[start + x + diagonal])) x++
-    return x
+    let currentPrev = next < prev ? prev : next + 1
+    while (
+      currentPrev < lenA &&
+      currentPrev + diagonal < lenB &&
+      isEqual(left[start + currentPrev], right[start + currentPrev + diagonal])
+    )
+      currentPrev++
+    return currentPrev
   }
   const history: Array<Int16Array | Int32Array> = []
   const frontier = makeFrontier(max, Math.max(lenA, lenB))
   for (let size = 0; size <= max; size++) {
     for (let diagonal = -size; diagonal <= size; diagonal += 2) {
-      const x = furthest(diagonal, frontier[diagonal + 1 + max], frontier[diagonal - 1 + max])
-      frontier[diagonal + max] = x
-      if (x >= lenA && x + diagonal >= lenB) {
+      const xValue = furthest(diagonal, frontier[diagonal + 1 + max], frontier[diagonal - 1 + max])
+      frontier[diagonal + max] = xValue
+      if (xValue >= lenA && xValue + diagonal >= lenB) {
         const minSpan = options.minUnchanged(lenA, lenB)
         return Option.some(traceBack([...history, frontier], size, diagonal, max, start, minSpan))
       }

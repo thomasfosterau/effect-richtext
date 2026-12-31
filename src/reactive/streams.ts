@@ -171,19 +171,19 @@ export const streamsOf = <Sc extends AnySchema, R, E>(
   const { pubsub, ref } = source
   const changes = SubscriptionRef.changes(ref)
   const select = <A>(
-    f: (state: EditorState<Sc, R, E>) => A,
+    transform: (state: EditorState<Sc, R, E>) => A,
     eq: (self: A, that: A) => boolean = Equal.equals
-  ): Stream.Stream<A> => Stream.changesWith(Stream.map(changes, f), eq)
+  ): Stream.Stream<A> => Stream.changesWith(Stream.map(changes, transform), eq)
   return {
     state: { get: SubscriptionRef.get(ref), getUnsafe: () => ref.value, changes },
     transactions: Stream.fromPubSub(pubsub),
     docChanges: select(
       (state) => state.doc,
-      (a, b) => a === b
+      (left, right) => left === right
     ),
     selection: select(
       (state) => state.selection,
-      (a, b) => a.eq(b)
+      (left, right) => left.eq(right)
     ),
     select,
     isMarkActive: (type) => select((state) => selectors.isMarkActive(state, type)),
@@ -191,7 +191,7 @@ export const streamsOf = <Sc extends AnySchema, R, E>(
     canExecute: (command) =>
       Stream.changesWith(
         Stream.mapEffect(changes, (state) => command(state, undefined, view)),
-        (a, b) => a === b
+        (left, right) => left === right
       )
   }
 }

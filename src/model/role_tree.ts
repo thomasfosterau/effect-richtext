@@ -1,8 +1,8 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Order from "effect/Order"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import type { Walk } from "../internal/tree.ts"
 import type { Mark } from "./mark.ts"
 import type { Node } from "./node.ts"
@@ -39,7 +39,11 @@ export const withRole = <R extends Role.Any>(
   Option.match(nodePlaying(state.schema, role, view), {
     onNone: () => state.fail(`No node type of the schema plays the role ${role.id}`),
     onSome: ({ attrs, type }) =>
-      state.node(type, { ...attrs, ...Rec.filter(extra, (_, name) => Rec.has(type.attrs, name)) }, content?.(type))
+      state.node(
+        type,
+        { ...attrs, ...Record.filter(extra, (_, name) => Record.has(type.attrs, name)) },
+        content?.(type)
+      )
   })
 
 /**
@@ -62,7 +66,7 @@ export const byRole = <A extends { readonly role: Role.Any }>(
   entries: ReadonlyArray<A>,
   { type }: Node<any, any> | Mark<any, any>
 ): Option.Option<A> =>
-  Arr.findFirst(Rec.keys(type.roles), (id) => Arr.findFirst(entries, (entry) => entry.role.id === id))
+  Array.findFirst(Record.keys(type.roles), (id) => Array.findFirst(entries, (entry) => entry.role.id === id))
 
 /**
  * The language of a code block, and what follows it: `/Markdown`'s code blocks keep the whole info string.
@@ -114,15 +118,17 @@ const runLength = (items: ReadonlyArray<Inline>, mark: Mark<any, any>): number =
  */
 export const writeInlines = <A>(parent: Node<any, any>, writer: InlineWriter<A>, walk: Walk): Array<A> => {
   const write = (items: ReadonlyArray<Inline>): Array<A> =>
-    Arr.unfold(items, (rest) =>
-      Arr.isReadonlyArrayNonEmpty(rest) ? Option.some(writeFirst(rest)) : Option.none()
+    Array.unfold(items, (rest) =>
+      Array.isReadonlyArrayNonEmpty(rest) ? Option.some(writeFirst(rest)) : Option.none()
     ).flat()
 
   // What the first node, and those that share its outer mark, become; and the nodes left.
-  const writeFirst = (items: Arr.NonEmptyReadonlyArray<Inline>): readonly [ReadonlyArray<A>, ReadonlyArray<Inline>] => {
+  const writeFirst = (
+    items: Array.NonEmptyReadonlyArray<Inline>
+  ): readonly [ReadonlyArray<A>, ReadonlyArray<Inline>] => {
     const [first] = items
     const runs = first.marks.map((mark) => ({ mark, length: runLength(items, mark) }))
-    const [longest] = Arr.sortWith(runs, ({ length }) => -length, Order.Number)
+    const [longest] = Array.sortWith(runs, ({ length }) => -length, Order.Number)
     if (!longest) return [walk.at(["content", first.index], () => writer.node(first.node)), items.slice(1)]
     const { length, mark } = longest
     const inner = items

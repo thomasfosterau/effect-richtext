@@ -2,7 +2,7 @@
 // names (ProseKit's, here) serializes without entries of its own.
 import { assert, describe, it } from "@effect/vitest"
 import * as Option from "effect/Option"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import {
   defaultMarkdownSerializer,
   defaultRoleSerializers,
@@ -12,9 +12,10 @@ import {
 import { Content, DocSchema, Role } from "@thomasfosterau/effect-richtext/Model"
 import { builders } from "@thomasfosterau/effect-richtext/TestBuilder"
 
-const noteLink = Role.make("example/note-link", { kind: "inline", view: S.Struct({ noteId: S.String }) }).pipe(
-  Role.extend(Role.link, ({ noteId }) => ({ href: `/notes/${noteId}`, title: Option.some(noteId) }))
-)
+const noteLink = Role.make("example/note-link", {
+  kind: "inline",
+  view: Schema.Struct({ noteId: Schema.String })
+}).pipe(Role.extend(Role.link, ({ noteId }) => ({ href: `/notes/${noteId}`, title: Option.some(noteId) })))
 
 const schema = DocSchema.makeUnsafe({
   nodes: {
@@ -23,7 +24,7 @@ const schema = DocSchema.makeUnsafe({
     title: {
       group: "block",
       content: Content.zeroOrMore("inline"),
-      attrs: { depth: { schema: S.Int, default: 1 } },
+      attrs: { depth: { schema: Schema.Int, default: 1 } },
       roles: [Role.play(Role.heading, { get: ({ depth }) => ({ level: depth }) })]
     },
     codeBlock: {
@@ -31,10 +32,10 @@ const schema = DocSchema.makeUnsafe({
       content: Content.zeroOrMore("text"),
       marks: "",
       code: true,
-      attrs: { language: { schema: S.String, default: "" } },
+      attrs: { language: { schema: Schema.String, default: "" } },
       roles: [
         Role.play(Role.codeBlock, {
-          get: ({ language }) => ({ language: Option.liftPredicate(language, (l: string) => l !== "") })
+          get: ({ language }) => ({ language: Option.liftPredicate(language, (line: string) => line !== "") })
         })
       ]
     },
@@ -42,7 +43,7 @@ const schema = DocSchema.makeUnsafe({
       group: "inline",
       inline: true,
       atom: true,
-      attrs: { noteId: S.String },
+      attrs: { noteId: Schema.String },
       roles: [Role.play(noteLink, { get: ({ noteId }) => ({ noteId }) })]
     },
     widget: { group: "block", atom: true },
@@ -52,7 +53,7 @@ const schema = DocSchema.makeUnsafe({
     bold: { roles: [Role.play(Role.strong)] },
     italic: { roles: [Role.play(Role.emphasis)] },
     anchor: {
-      attrs: { url: S.String },
+      attrs: { url: Schema.String },
       roles: [Role.play(Role.link, { get: ({ url }) => ({ href: url, title: Option.none() }) })]
     }
   }
@@ -111,7 +112,7 @@ describe("serializing by role", () => {
         orderedList: {
           group: "block",
           content: Content.oneOrMore("listItem"),
-          attrs: { first: { schema: S.Int, default: 1 } },
+          attrs: { first: { schema: Schema.Int, default: 1 } },
           roles: [Role.play(Role.orderedList, { get: ({ first }) => ({ start: first }) })]
         },
         listItem: { content: Content.oneOrMore("block"), roles: [Role.play(Role.listItem)] },
@@ -119,16 +120,22 @@ describe("serializing by role", () => {
           group: "inline",
           inline: true,
           atom: true,
-          attrs: { label: S.String },
+          attrs: { label: Schema.String },
           roles: [Role.play(Role.mention, { get: ({ label }) => ({ kind: "person", id: label, label }) })]
         },
         text: { group: "inline" }
       }
     })
-    const b = builders(listSchema)
-    const document = b.doc(
-      b.bulletList(b.listItem(b.para("a ", b.mention({ label: "Ada" })))),
-      b.orderedList({ first: 3 }, b.listItem(b.para("b")), b.listItem(b.para("c")))
+    const buildersResult = builders(listSchema)
+    const document = buildersResult.doc(
+      buildersResult.bulletList(
+        buildersResult.listItem(buildersResult.para("a ", buildersResult.mention({ label: "Ada" })))
+      ),
+      buildersResult.orderedList(
+        { first: 3 },
+        buildersResult.listItem(buildersResult.para("b")),
+        buildersResult.listItem(buildersResult.para("c"))
+      )
     )
     assert.strictEqual(defaultMarkdownSerializer.serializeUnsafe(document), "* a Ada\n\n3. b\n\n4. c")
   })

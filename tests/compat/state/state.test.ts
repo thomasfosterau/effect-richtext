@@ -3,7 +3,7 @@
 // ../../utils/ist.ts, mocha describe/it -> @effect/vitest; type-only imports
 // marked as such) and dprint formatting.
 import { describe, it } from "@effect/vitest"
-import * as Str from "effect/String"
+import * as String from "effect/String"
 import { EditorState, Plugin, PluginKey, TextSelection } from "@thomasfosterau/effect-richtext/compat/state"
 import { doc, eq, p, schema } from "@thomasfosterau/effect-richtext/compat/test-builder"
 import ist from "../../utils/ist.ts"
@@ -148,7 +148,7 @@ describe("State", () => {
 
   it("supports JSON.stringify toJSON arguments", () => {
     const someObject = { someKey: EditorState.create({ schema }) }
-    ist(Str.isNonEmpty(JSON.stringify(someObject)))
+    ist(String.isNonEmpty(JSON.stringify(someObject)))
   })
 })
 

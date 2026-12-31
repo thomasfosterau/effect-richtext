@@ -22,8 +22,8 @@ export type WrapInListGetAttrs<T extends ListAttributes> = T | ((range: NodeRang
 
 const rangeAllowsInlineContent = (range: NodeRange<any>): boolean => {
   const { parent, startIndex, endIndex } = range
-  for (let i = startIndex; i < endIndex; i++) {
-    if (parent.childUnsafe(i).inlineContent) return true
+  for (let index = startIndex; index < endIndex; index++) {
+    if (parent.childUnsafe(index).inlineContent) return true
   }
   return false
 }
@@ -53,13 +53,13 @@ export const createWrapInListCommand = <T extends ListAttributes = ListAttribute
     const { parent, startIndex, endIndex, depth } = range
     const tr = state.tr
     const listType = getListType(state.schema)
-    for (let i = endIndex - 1; i >= startIndex; i--) {
-      const node = parent.childUnsafe(i)
+    for (let index = endIndex - 1; index >= startIndex; index--) {
+      const node = parent.childUnsafe(index)
       if (isListNode(node)) {
-        setNodeAttributes(tr, $from.posAtIndex(i, depth), node.attrs, { ...node.attrs, ...attrs.value })
+        setNodeAttributes(tr, $from.posAtIndex(index, depth), node.attrs, { ...node.attrs, ...attrs.value })
       } else {
-        const beforeNode = $from.posAtIndex(i, depth)
-        const afterNode = $from.posAtIndex(i + 1, depth)
+        const beforeNode = $from.posAtIndex(index, depth)
+        const afterNode = $from.posAtIndex(index + 1, depth)
         const nodeStart = Math.min(beforeNode + 1, afterNode - 1)
         const nodeEnd = Math.max(beforeNode + 1, afterNode - 1)
         const inner = new NodeRange(tr.doc.resolveUnsafe(nodeStart), tr.doc.resolveUnsafe(nodeEnd), depth)
@@ -86,8 +86,8 @@ const isTargetList = (node: Node<any, any>, kind: string | undefined): boolean =
 
 const isTargetListsRange = (range: NodeRange<any>, kind: string | undefined): boolean => {
   const { startIndex, endIndex, parent } = range
-  for (let i = startIndex; i < endIndex; i++) {
-    if (!isTargetList(parent.childUnsafe(i), kind)) return false
+  for (let index = startIndex; index < endIndex; index++) {
+    if (!isTargetList(parent.childUnsafe(index), kind)) return false
   }
   return true
 }

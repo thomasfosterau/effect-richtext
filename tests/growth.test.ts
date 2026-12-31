@@ -11,14 +11,14 @@ const repeat = (text: string, length: number) => text.repeat(Math.ceil(length / 
 describe("time grows with the input, not its square", { timeout: 30_000 }, () => {
   it.each(["frac", "1", "\\alpha ", "\\begin{matrix}a&b\\\\c\\end{matrix}"])("TeX read and printed: %s", (text) => {
     assert.isBelow(
-      growth((n) => Maths.toTex(Maths.parseTexUnsafe(repeat(text, n))), 2 * SIZE),
+      growth((count) => Maths.toTex(Maths.parseTexUnsafe(repeat(text, count))), 2 * SIZE),
       LINEAR
     )
   })
 
   it.each(["--c--", "/[", "/[/]", "a:b(", "a b", "<!", "'", "$a", "r#"])("highlighted code: %s", (text) => {
     assert.isBelow(
-      growth((n) => allGrammars.forEach((grammar) => tokenize(grammar, repeat(text, n))), SIZE),
+      growth((count) => allGrammars.forEach((grammar) => tokenize(grammar, repeat(text, count))), SIZE),
       LINEAR
     )
   })
@@ -28,7 +28,7 @@ describe("time grows with the input, not its square", { timeout: 30_000 }, () =>
     (text) => {
       const parser = gfmParser()
       assert.isBelow(
-        growth((n) => gfmSerializer.serializeUnsafe(parser.parseUnsafe(repeat(text, n))), 2 * SIZE),
+        growth((count) => gfmSerializer.serializeUnsafe(parser.parseUnsafe(repeat(text, count))), 2 * SIZE),
         LINEAR
       )
     }

@@ -3,7 +3,7 @@
  *
  * @internal
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import { type ContentMatch, Fragment, type Mark, MarkType, type NodeType, Slice } from "../Model.ts"
 import { TransformError } from "./errors.ts"
@@ -26,7 +26,7 @@ export function addMark(tr: Transform<any>, from: number, to: number, mark: Mark
       pushMarkStep(AddMarkStep, start, end, mark, added)
     }
   })
-  added.forEach((s) => tr.stepUnsafe(s))
+  added.forEach((step) => tr.stepUnsafe(step))
 }
 
 /** @internal */
@@ -38,7 +38,7 @@ export function removeMark(tr: Transform<any>, from: number, to: number, mark?: 
     step++
     const toRemove: ReadonlyArray<Mark<any>> =
       mark instanceof MarkType
-        ? node.marks.filter((m) => m.type === mark)
+        ? node.marks.filter((match) => match.type === mark)
         : mark
           ? mark.isInSet(node.marks)
             ? [mark]
@@ -48,7 +48,7 @@ export function removeMark(tr: Transform<any>, from: number, to: number, mark?: 
       const end = Math.min(pos + node.nodeSize, to)
       toRemove.forEach((style) => {
         // Extend the range of the same mark on the previous inline node.
-        const found = matched.find((m) => m.step === step - 1 && style.eq(m.style))
+        const found = matched.find((match) => match.step === step - 1 && style.eq(match.style))
         if (found) {
           found.to = end
           found.step = step
@@ -58,7 +58,7 @@ export function removeMark(tr: Transform<any>, from: number, to: number, mark?: 
       })
     }
   })
-  matched.forEach((m) => tr.stepUnsafe(new RemoveMarkStep(m.from, m.to, m.style)))
+  matched.forEach((match) => tr.stepUnsafe(new RemoveMarkStep(match.from, match.to, match.style)))
 }
 
 /** @internal */
@@ -86,15 +86,15 @@ export function clearIncompatible(
       })
 
       if (clearNewlines && child.isTextNode() && parentType.whitespace !== "pre" && /[\r\n]/.test(child.text)) {
-        const newlines = Array.from(child.text.matchAll(/\r?\n|\r/g))
-        if (Arr.isArrayNonEmpty(newlines)) {
+        const newlines = globalThis.Array.from(child.text.matchAll(/\r?\n|\r/g))
+        if (Array.isArrayNonEmpty(newlines)) {
           const slice = new Slice(
             Fragment.from(parentType.schema.textUnsafe(" ", parentType.allowedMarks(child.marks))),
             0,
             0
           )
-          newlines.forEach((m) => {
-            replSteps.push(new ReplaceStep(cur + m.index, cur + m.index + m[0].length, slice))
+          newlines.forEach((newline) => {
+            replSteps.push(new ReplaceStep(cur + newline.index, cur + newline.index + newline[0].length, slice))
           })
         }
       }
@@ -106,5 +106,5 @@ export function clearIncompatible(
     if (Option.isNone(fill)) throw new TransformError({ message: "Can't complete the content of " + node.type.name })
     tr.replaceUnsafe(cur, cur, new Slice(fill.value, 0, 0))
   }
-  Arr.reverse(replSteps).forEach((step) => tr.stepUnsafe(step))
+  Array.reverse(replSteps).forEach((step) => tr.stepUnsafe(step))
 }

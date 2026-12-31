@@ -95,7 +95,7 @@ describe("joinBackward", () => {
   it("does nothing at start of doc", () => apply(doc(p("<a>foo")), joinBackward))
 
   it("can join single-textblock-child nodes", () => {
-    const s = DocSchema.makeUnsafe({
+    const docSchema = DocSchema.makeUnsafe({
       nodes: {
         text: { inline: true },
         doc: { content: Content.parse("block+") },
@@ -103,11 +103,11 @@ describe("joinBackward", () => {
         para: { content: Content.parse("text*") }
       }
     })
-    const d = s.nodeUnsafe("doc", undefined, [
-      s.nodeUnsafe("block", undefined, [s.nodeUnsafe("para", undefined, [s.textUnsafe("a")])]),
-      s.nodeUnsafe("block", undefined, [s.nodeUnsafe("para", undefined, [s.textUnsafe("b")])])
+    const node = docSchema.nodeUnsafe("doc", undefined, [
+      docSchema.nodeUnsafe("block", undefined, [docSchema.nodeUnsafe("para", undefined, [docSchema.textUnsafe("a")])]),
+      docSchema.nodeUnsafe("block", undefined, [docSchema.nodeUnsafe("para", undefined, [docSchema.textUnsafe("b")])])
     ])
-    let state = EditorState.createUnsafe({ doc: d, selection: Selection.near(d.resolveUnsafe(7)) })
+    let state = EditorState.createUnsafe({ doc: node, selection: Selection.near(node.resolveUnsafe(7)) })
     ist(
       Effect.runSync(
         joinBackward(state, (tr) =>
@@ -324,8 +324,8 @@ describe("wrapIn", () => {
 })
 
 // Attach a `tag` (as recorded by the test builders) to a node.
-const withTag = (node: Node<any>, a: number) => {
-  Object.defineProperty(node, "tag", { value: { a } })
+const withTag = (node: Node<any>, amount: number) => {
+  Object.defineProperty(node, "tag", { value: { a: amount } })
   return node
 }
 
@@ -368,10 +368,10 @@ describe("splitBlock", () => {
       span: { inline: true, group: "inline", content: Content.parse("inline*") }
     }
   })
-  function hDoc(a: number) {
+  function hDoc(amount: number) {
     return withTag(
       hSchema.nodeUnsafe("doc", undefined, [hSchema.nodeUnsafe("heading", undefined, hSchema.textUnsafe("foobar"))]),
-      a
+      amount
     )
   }
 
@@ -396,11 +396,11 @@ describe("splitBlock", () => {
     ))
 
   it("can split an inline node", () => {
-    const d = hSchema.nodeUnsafe("doc", undefined, [
+    const node = hSchema.nodeUnsafe("doc", undefined, [
       hSchema.nodeUnsafe("heading", undefined, [hSchema.nodeUnsafe("span", undefined, hSchema.textUnsafe("abcd"))])
     ])
     apply(
-      withTag(d, 4),
+      withTag(node, 4),
       splitBlock,
       hSchema.nodeUnsafe("doc", undefined, [
         hSchema.nodeUnsafe("heading", undefined, hSchema.nodeUnsafe("span", undefined, hSchema.textUnsafe("ab"))),
@@ -410,7 +410,7 @@ describe("splitBlock", () => {
   })
 
   it("prefers textblocks", () => {
-    const s = DocSchema.makeUnsafe({
+    const docSchema = DocSchema.makeUnsafe({
       nodes: {
         text: {},
         para: {
@@ -428,13 +428,15 @@ describe("splitBlock", () => {
         doc: { content: Content.parse("para* section*") }
       }
     })
-    const d = s.nodeUnsafe("doc", undefined, [s.nodeUnsafe("para", undefined, [s.textUnsafe("hello")])])
+    const node = docSchema.nodeUnsafe("doc", undefined, [
+      docSchema.nodeUnsafe("para", undefined, [docSchema.textUnsafe("hello")])
+    ])
     apply(
-      withTag(d, 3),
+      withTag(node, 3),
       splitBlock,
-      s.nodeUnsafe("doc", undefined, [
-        s.nodeUnsafe("para", undefined, [s.textUnsafe("he")]),
-        s.nodeUnsafe("para", undefined, [s.textUnsafe("llo")])
+      docSchema.nodeUnsafe("doc", undefined, [
+        docSchema.nodeUnsafe("para", undefined, [docSchema.textUnsafe("he")]),
+        docSchema.nodeUnsafe("para", undefined, [docSchema.textUnsafe("llo")])
       ])
     )
   })
@@ -444,14 +446,16 @@ describe("splitBlockAs", () => {
   it("splits to the appropriate type", () =>
     apply(
       doc(p("on<a>e")),
-      splitBlockAs((n) => Option.some({ type: present(n.type.schema.nodes.heading), attrs: { level: 1 } })),
+      splitBlockAs((node) => Option.some({ type: present(node.type.schema.nodes.heading), attrs: { level: 1 } })),
       doc(p("on"), h1("<a>e"))
     ))
 
   it("passes an end-of-block flag", () =>
     apply(
       doc(p("one<a>")),
-      splitBlockAs((n, e) => (e ? Option.some({ type: present(n.type.schema.nodes.code_block) }) : Option.none())),
+      splitBlockAs((node, flag) =>
+        flag ? Option.some({ type: present(node.type.schema.nodes.code_block) }) : Option.none()
+      ),
       doc(p("one"), pre("<a>"))
     ))
 })

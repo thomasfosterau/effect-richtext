@@ -31,7 +31,7 @@ const image = (alt: string) => schema.nodeUnsafe("image", { src: "x", alt })
 
 const linkedImage = () => em(strong(link({ href: "https://x.org" }, img({ src: "x.png", alt: "" }))))
 
-const h = (level: number, text: string) => schema.nodeUnsafe("heading", { level }, [schema.textUnsafe(text)])
+const callback = (level: number, text: string) => schema.nodeUnsafe("heading", { level }, [schema.textUnsafe(text)])
 
 describe("markdown", () => {
   it("parses a paragraph", () => same("hello!", doc(p("hello!"))))
@@ -298,8 +298,8 @@ describe("markdown", () => {
   })
 
   it("escapes a heading's last word when it would close the heading", () => {
-    same("##### \\#", doc(h(5, "#")))
-    same("# a \\##", doc(h(1, "a ##")))
+    same("##### \\#", doc(callback(5, "#")))
+    same("# a \\##", doc(callback(1, "a ##")))
     serialize(doc(h1("a#")), "# a#")
   })
 

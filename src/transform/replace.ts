@@ -4,7 +4,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import {
   type AnySchema,
@@ -94,12 +94,12 @@ class Fitter {
     readonly $to: ResolvedPos<any>,
     public unplaced: Slice<any>
   ) {
-    this.frontier = Arr.range(0, $from.depth).map((i) => {
-      const node = $from.node(i)
-      return { type: node.type, match: node.contentMatchAtUnsafe($from.indexAfter(i)) }
+    this.frontier = Array.range(0, $from.depth).map((index) => {
+      const node = $from.node(index)
+      return { type: node.type, match: node.contentMatchAtUnsafe($from.indexAfter(index)) }
     })
     this.placed = depthsAbove($from.depth, 0).reduce(
-      (placed, d) => Fragment.from($from.node(d).copy(placed)),
+      (placed, delta) => Fragment.from($from.node(delta).copy(placed)),
       this.placed
     )
   }
@@ -151,8 +151,8 @@ class Fitter {
     const startDepth = isolatedDepth(this.unplaced.content, 0, this.unplaced.openStart, this.unplaced.openEnd)
     // Only try wrapping nodes (pass 2) after finding a place without
     // wrapping failed.
-    return Arr.findFirst([1, 2], (pass) =>
-      Arr.findFirst(depthsAbove(pass === 1 ? startDepth : this.unplaced.openStart, -1), (sliceDepth) =>
+    return Array.findFirst([1, 2], (pass) =>
+      Array.findFirst(depthsAbove(pass === 1 ? startDepth : this.unplaced.openStart, -1), (sliceDepth) =>
         this.fittableAt(pass, sliceDepth)
       )
     )
@@ -165,7 +165,7 @@ class Fitter {
     const first = fragment.firstChild
     // Set once the parent node would fit: don't look further up.
     let stop = false
-    return Arr.findFirst(depthsAbove(this.depth, -1), (frontierDepth): Option.Option<Fittable> => {
+    return Array.findFirst(depthsAbove(this.depth, -1), (frontierDepth): Option.Option<Fittable> => {
       if (stop) return Option.none()
       const { match, type } = this.frontier[frontierDepth]
       // In pass 1, if the next node matches, or there is no next
@@ -275,11 +275,11 @@ class Fitter {
       this.closeFrontierNode()
 
     // Add new frontier nodes for any open nodes at the end.
-    const openAtEnd = (siblings: ReadonlyArray<Node<any>>, i: number): void => {
+    const openAtEnd = (siblings: ReadonlyArray<Node<any>>, index: number): void => {
       const cur = siblings.at(-1)
-      if (!cur || i >= openEndCount) return
+      if (!cur || index >= openEndCount) return
       this.frontier.push({ type: cur.type, match: cur.contentMatchAtUnsafe(cur.childCount) })
-      openAtEnd(cur.content.content, i + 1)
+      openAtEnd(cur.content.content, index + 1)
     }
     openAtEnd(add, 0)
 
@@ -315,21 +315,21 @@ class Fitter {
   }
 
   findCloseLevel($to: ResolvedPos<any>): Option.Option<{ depth: number; fit: Fragment<any>; move: ResolvedPos<any> }> {
-    return Arr.findFirst(depthsAbove(Math.min(this.depth, $to.depth), -1), (i) => {
-      const { match, type } = this.frontier[i]
-      const dropInner = i < $to.depth && $to.end(i + 1) === $to.pos + ($to.depth - (i + 1))
-      const fit = contentAfterFits($to, i, type, match, dropInner)
+    return Array.findFirst(depthsAbove(Math.min(this.depth, $to.depth), -1), (index) => {
+      const { match, type } = this.frontier[index]
+      const dropInner = index < $to.depth && $to.end(index + 1) === $to.pos + ($to.depth - (index + 1))
+      const fit = contentAfterFits($to, index, type, match, dropInner)
       // The frontier nodes outside must take the rest as is.
-      const outerFit = depthsAbove(i - 1, -1).every((d) => {
-        const { match: innerMatch, type: innerType } = this.frontier[d]
-        const matches = contentAfterFits($to, d, innerType, innerMatch, true)
+      const outerFit = depthsAbove(index - 1, -1).every((delta) => {
+        const { match: innerMatch, type: innerType } = this.frontier[delta]
+        const matches = contentAfterFits($to, delta, innerType, innerMatch, true)
         return Option.exists(matches, (fill) => !fill.childCount)
       })
       return Option.isSome(fit) && outerFit
         ? Option.some({
-            depth: i,
+            depth: index,
             fit: fit.value,
-            move: dropInner ? $to.doc.resolveUnsafe($to.afterUnsafe(i + 1)) : $to
+            move: dropInner ? $to.doc.resolveUnsafe($to.afterUnsafe(index + 1)) : $to
           })
         : Option.none()
     })
@@ -343,12 +343,14 @@ class Fitter {
     this.closeFrontierTo(close.depth)
     if (close.fit.childCount) this.placed = addToFragment(this.placed, close.depth, close.fit)
     const $move = close.move
-    Array.from({ length: $move.depth - close.depth }, (_, k) => close.depth + 1 + k).forEach((d) => {
-      const node = $move.node(d)
-      const add = node.type.contentMatch.fillBefore(node.content, true, $move.index(d))
-      if (Option.isNone(add)) throw new TransformError({ message: "Can't complete the content of " + node.type.name })
-      this.openFrontierNode(node.type, node.attrs, add.value)
-    })
+    globalThis.Array.from({ length: $move.depth - close.depth }, (_, index) => close.depth + 1 + index).forEach(
+      (delta) => {
+        const node = $move.node(delta)
+        const add = node.type.contentMatch.fillBefore(node.content, true, $move.index(delta))
+        if (Option.isNone(add)) throw new TransformError({ message: "Can't complete the content of " + node.type.name })
+        this.openFrontierNode(node.type, node.attrs, add.value)
+      }
+    )
     return Option.some($move)
   }
 
@@ -410,11 +412,11 @@ function dropOpenParents(content: Fragment<any>, openStart: number, openEnd: num
 // The depth on the start spine of a slice's content, below `limit`, of
 // the first isolating node that isn't open at the end; `limit` when
 // there is none.
-function isolatedDepth(cur: Fragment<any>, d: number, limit: number, openEnd: number): number {
-  if (d >= limit) return limit
+function isolatedDepth(cur: Fragment<any>, delta: number, limit: number, openEnd: number): number {
+  if (delta >= limit) return limit
   const node = cur.content[0]
   const end = cur.childCount > 1 ? 0 : openEnd
-  return node.type.spec.isolating && end <= d ? d : isolatedDepth(node.content, d + 1, limit, end)
+  return node.type.spec.isolating && end <= delta ? delta : isolatedDepth(node.content, delta + 1, limit, end)
 }
 
 // The first node of `fragment` at `depth`, which the slice leaves open.
@@ -455,7 +457,7 @@ function contentAfterFits(
 }
 
 function invalidMarks(type: NodeType<any, any>, fragment: Fragment<any>, start: number): boolean {
-  return fragment.content.some((node, i) => i >= start && !type.allowsMarks(node.marks))
+  return fragment.content.some((node, index) => index >= start && !type.allowsMarks(node.marks))
 }
 
 function definesContent(type: NodeType<any, any>): boolean {
@@ -494,11 +496,11 @@ export function replaceRange(tr: Transform<any>, from: number, to: number, slice
   // depths is not outside of a defining node, and adds negative
   // depths for any depth that has $from at its start and does not
   // cross a defining node.
-  depthsAbove($from.depth, 0).some((d) => {
-    const spec = $from.node(d).type.spec
+  depthsAbove($from.depth, 0).some((delta) => {
+    const spec = $from.node(delta).type.spec
     if (spec.defining || spec.definingAsContext || spec.isolating) return true
-    if (targetDepths.indexOf(d) > -1) preferredTarget = d
-    else if ($from.beforeUnsafe(d) === $from.pos - 1 - ($from.depth - d)) targetDepths.splice(1, 0, -d)
+    if (targetDepths.indexOf(delta) > -1) preferredTarget = delta
+    else if ($from.beforeUnsafe(delta) === $from.pos - 1 - ($from.depth - delta)) targetDepths.splice(1, 0, -delta)
     return false
   })
   // Try to fit each possible depth of the slice into each possible
@@ -507,7 +509,7 @@ export function replaceRange(tr: Transform<any>, from: number, to: number, slice
 
   // The nodes along the slice's start spine, outermost first.
   const leftNodes: Array<Node<any>> = []
-  const innermost = Array.from({ length: slice.openStart }).reduce<Fragment<any>>((content) => {
+  const innermost = globalThis.Array.from({ length: slice.openStart }).reduce<Fragment<any>>((content) => {
     const node = content.content[0]
     leftNodes.push(node)
     return node.content
@@ -518,21 +520,21 @@ export function replaceRange(tr: Transform<any>, from: number, to: number, slice
   // Back up preferredDepth to cover defining textblocks directly
   // above it, possibly skipping a non-defining textblock.
   let preferredDepth = slice.openStart
-  depthsAbove(preferredDepth - 1, -1).some((d) => {
-    const leftNode = leftNodes[d],
+  depthsAbove(preferredDepth - 1, -1).some((delta) => {
+    const leftNode = leftNodes[delta],
       def = definesContent(leftNode.type)
-    if (def && !leftNode.sameMarkup($from.node(Math.abs(preferredTarget) - 1))) preferredDepth = d
+    if (def && !leftNode.sameMarkup($from.node(Math.abs(preferredTarget) - 1))) preferredDepth = delta
     else if (def || !leftNode.type.isTextblock) return true
     return false
   })
 
-  const placed = depthsAbove(slice.openStart, -1).some((j) => {
-    const openDepth = (j + preferredDepth + 1) % (slice.openStart + 1)
+  const placed = depthsAbove(slice.openStart, -1).some((innerIndex) => {
+    const openDepth = (innerIndex + preferredDepth + 1) % (slice.openStart + 1)
     const insert = leftNodes[openDepth]
     if (!insert) return false
     // Try the possible expansion levels, starting with the preferred one.
-    return targetDepths.some((_, i) => {
-      const target = targetDepths[(i + preferredTargetIndex) % targetDepths.length]
+    return targetDepths.some((_, position) => {
+      const target = targetDepths[(position + preferredTargetIndex) % targetDepths.length]
       const expand = target >= 0,
         targetDepth = Math.abs(target)
       const parent = $from.node(targetDepth - 1),
@@ -549,7 +551,7 @@ export function replaceRange(tr: Transform<any>, from: number, to: number, slice
   if (placed) return
 
   const startSteps = tr.steps.length
-  Arr.reverse(targetDepths).some((depth) => {
+  Array.reverse(targetDepths).some((depth) => {
     tr.replaceUnsafe(from, to, slice)
     if (tr.steps.length > startSteps) return true
     if (depth >= 0) {
@@ -607,8 +609,8 @@ export function deleteRange(tr: Transform<any>, from: number, to: number): void 
   ) {
     const shared = $from.sharedDepth(to)
     const isolated =
-      depthsAbove($from.depth, shared).some((d) => $from.node(d).type.spec.isolating) ||
-      depthsAbove($to.depth, shared).some((d) => $to.node(d).type.spec.isolating)
+      depthsAbove($from.depth, shared).some((delta) => $from.node(delta).type.spec.isolating) ||
+      depthsAbove($to.depth, shared).some((delta) => $to.node(delta).type.spec.isolating)
     if (!isolated) {
       from = outOfStarts($from, from, $from.depth)
       to = outOfStarts($to, to, $to.depth)
@@ -618,8 +620,8 @@ export function deleteRange(tr: Transform<any>, from: number, to: number): void 
   }
 
   const covered = coveredDepths($from, $to)
-  const deletedCovered = covered.some((depth, i) => {
-    const last = i === covered.length - 1
+  const deletedCovered = covered.some((depth, index) => {
+    const last = index === covered.length - 1
     if ((last && depth === 0) || $from.node(depth).type.contentMatch.validEnd) {
       tr.deleteUnsafe($from.start(depth), $to.end(depth))
       return true
@@ -631,19 +633,21 @@ export function deleteRange(tr: Transform<any>, from: number, to: number): void 
     return false
   })
   if (deletedCovered) return
-  const deletedOpen = Array.from({ length: Math.min($from.depth, $to.depth) }, (_, k) => k + 1).some((d) => {
-    if (
-      from - $from.start(d) === $from.depth - d &&
-      to > $from.end(d) &&
-      $to.end(d) - to !== $to.depth - d &&
-      $from.start(d - 1) === $to.start(d - 1) &&
-      $from.node(d - 1).canReplace($from.index(d - 1), $to.index(d - 1))
-    ) {
-      tr.deleteUnsafe($from.beforeUnsafe(d), to)
-      return true
+  const deletedOpen = globalThis.Array.from({ length: Math.min($from.depth, $to.depth) }, (_, index) => index + 1).some(
+    (delta) => {
+      if (
+        from - $from.start(delta) === $from.depth - delta &&
+        to > $from.end(delta) &&
+        $to.end(delta) - to !== $to.depth - delta &&
+        $from.start(delta - 1) === $to.start(delta - 1) &&
+        $from.node(delta - 1).canReplace($from.index(delta - 1), $to.index(delta - 1))
+      ) {
+        tr.deleteUnsafe($from.beforeUnsafe(delta), to)
+        return true
+      }
+      return false
     }
-    return false
-  })
+  )
   if (!deletedOpen) tr.deleteUnsafe(from, to)
 }
 
@@ -651,25 +655,25 @@ export function deleteRange(tr: Transform<any>, from: number, to: number): void 
 // whole content of the nodes at that depth.
 function coveredDepths($from: ResolvedPos<any>, $to: ResolvedPos<any>): Array<number> {
   const result: Array<number> = []
-  depthsAbove(Math.min($from.depth, $to.depth), -1).some((d) => {
-    const start = $from.start(d)
+  depthsAbove(Math.min($from.depth, $to.depth), -1).some((delta) => {
+    const start = $from.start(delta)
     if (
-      start < $from.pos - ($from.depth - d) ||
-      $to.end(d) > $to.pos + ($to.depth - d) ||
-      $from.node(d).type.spec.isolating ||
-      $to.node(d).type.spec.isolating
+      start < $from.pos - ($from.depth - delta) ||
+      $to.end(delta) > $to.pos + ($to.depth - delta) ||
+      $from.node(delta).type.spec.isolating ||
+      $to.node(delta).type.spec.isolating
     )
       return true
     if (
-      start === $to.start(d) ||
-      (d === $from.depth &&
-        d === $to.depth &&
+      start === $to.start(delta) ||
+      (delta === $from.depth &&
+        delta === $to.depth &&
         $from.parent.inlineContent &&
         $to.parent.inlineContent &&
-        d &&
-        $to.start(d - 1) === start - 1)
+        delta &&
+        $to.start(delta - 1) === start - 1)
     )
-      result.push(d)
+      result.push(delta)
     return false
   })
   return result

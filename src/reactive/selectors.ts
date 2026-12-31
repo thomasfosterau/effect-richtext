@@ -4,9 +4,9 @@
  * @since 0.1.0
  */
 import * as Option from "effect/Option"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { type AnySchema, AttributeError, type Attrs, ContentError, type MarkType, type NodeType } from "../Model.ts"
 import { type EditorState, NodeSelection } from "../State.ts"
 
@@ -24,7 +24,7 @@ const nodeTypeOf = (state: EditorState<any, any, any>, type: NodeType<any, any> 
 
 const attrsMatch = (attrs: Attrs, expected?: Attrs): boolean => {
   if (!expected) return true
-  return Rec.toEntries(expected).every(([name, value]) => attrs[name] === value)
+  return Record.toEntries(expected).every(([name, value]) => attrs[name] === value)
 }
 
 /**
@@ -64,8 +64,8 @@ export const isNodeActive = <Sc extends AnySchema>(
     return attrsMatch(selection.node.attrs, attrs)
   }
   const { $from, to } = selection
-  return Arr.range(0, $from.depth).some((d) => {
-    const node = $from.node(d)
-    return node.type === nodeType && to <= $from.end(d) && attrsMatch(node.attrs, attrs)
+  return Array.range(0, $from.depth).some((delta) => {
+    const node = $from.node(delta)
+    return node.type === nodeType && to <= $from.end(delta) && attrsMatch(node.attrs, attrs)
   })
 }

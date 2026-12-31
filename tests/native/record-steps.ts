@@ -5,17 +5,17 @@ import { NodeServices } from "@effect/platform-node"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import * as Result from "effect/Result"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import { afterAll, expect } from "vite-plus/test"
 import type { Node } from "@thomasfosterau/effect-richtext/Model"
 import { schema } from "@thomasfosterau/effect-richtext/TestBuilder"
 import * as Transform from "@thomasfosterau/effect-richtext/Transform"
 import { type Outcome, outcomeOf, type StepCase, stepCase } from "./steps.ts"
 
-const toJson = S.encodeSync(S.fromJsonString(S.Unknown))
-const hasMessage = S.is(S.Struct({ message: S.String }))
+const toJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown))
+const hasMessage = Schema.is(Schema.Struct({ message: Schema.String }))
 
 // By document and step, in the order the suite first applies them.
 const cases: Record<string, StepCase> = {}
@@ -24,10 +24,10 @@ const record = (step: Transform.Step, doc: Node, outcome: Outcome) => {
   if (doc.type.schema !== schema) return
   const entry = stepCase(step, doc, outcome)
   const key = toJson([entry.doc, entry.step])
-  if (!Rec.has(cases, key)) cases[key] = entry
+  if (!Record.has(cases, key)) cases[key] = entry
 }
 
-const stepClasses = Rec.values(Transform).filter(
+const stepClasses = Record.values(Transform).filter(
   (value): value is typeof Transform.ReplaceStep =>
     Predicate.isFunction(value) &&
     Predicate.hasProperty(value, "prototype") &&
@@ -55,7 +55,7 @@ const file = expect.getState().testPath ?? ""
 const name = file.slice(file.lastIndexOf("/") + 1).replace(/\.(test|steps)\.ts$/, "")
 
 const write = Effect.gen(function* () {
-  const lines = Rec.values(cases).map((entry) => toJson(entry))
+  const lines = Record.values(cases).map((entry) => toJson(entry))
   if (!lines.length) return
   const fs = yield* FileSystem.FileSystem
   yield* fs.writeFileString(`native/fixtures/steps/${name}.json`, `[\n${lines.join(",\n")}\n]\n`)

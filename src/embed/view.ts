@@ -2,7 +2,7 @@ import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
 import type * as Fiber from "effect/Fiber"
 import * as Option from "effect/Option"
-import * as R from "effect/Record"
+import * as Record from "effect/Record"
 import type { Node } from "../Model.ts"
 import { Plugin } from "../State.ts"
 import type { EditorView, NodeView } from "../View.ts"
@@ -129,7 +129,7 @@ export const embedViewPlugin = (
 ): Plugin =>
   new Plugin({
     props: {
-      nodeViews: R.fromEntries(
+      nodeViews: Record.fromEntries(
         names.map((name) => [
           name,
           (node: Node<any, any>, view: EditorView<any, any, any>) => new EmbedView(node, view, options)

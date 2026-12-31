@@ -77,8 +77,8 @@ const cellsIn = (
 ): Option.Option<ReadonlyArray<FindNodeResult>> =>
   Option.flatMap(findTable(selection.$from), (table) => {
     const map = TableMap.get(table.node)
-    return Option.map(rect(map), (r) =>
-      map.cellsInRect(r).map((nodePos) => {
+    return Option.map(rect(map), (result) =>
+      map.cellsInRect(result).map((nodePos) => {
         const pos = nodePos + table.start
         return { pos, start: pos + 1, node: cellAt(table.node, nodePos), depth: table.depth + 2 }
       })

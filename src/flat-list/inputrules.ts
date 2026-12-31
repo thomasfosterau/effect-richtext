@@ -1,5 +1,5 @@
 // Ported from prosemirror-flat-list (MIT, ocavue).
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
 import { InputRule, type InputRuleHandler } from "../InputRules.ts"
@@ -39,7 +39,7 @@ export const createListInputRuleHandler =
       const oldAttrs: Attrs = listNode.value.attrs
       const newAttrs: Attrs = Predicate.isFunction(getAttrs) ? getAttrs({ match, attributes: oldAttrs }) : getAttrs
       const entries = Object.entries(newAttrs).filter(([key, value]) => oldAttrs[key] !== value)
-      return Arr.match(entries, {
+      return Array.match(entries, {
         onEmpty: () => Option.none(),
         onNonEmpty: (changed) => {
           const pos = $pos.beforeUnsafe(-1)

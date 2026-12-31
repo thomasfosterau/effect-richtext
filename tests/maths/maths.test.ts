@@ -2,7 +2,7 @@ import { assert as effectAssert, it } from "@effect/vitest"
 import { assert, describe, expect } from "vite-plus/test"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
-import * as P from "effect/Predicate"
+import * as Predicate from "effect/Predicate"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
 import { fromHTMLUnsafe, makeDocument, toHTML } from "@thomasfosterau/effect-richtext/Html"
@@ -42,7 +42,7 @@ const block = (tex: string) => schema.nodes.math_block.createUnsafe({ math: pars
 const para = (...content: ReadonlyArray<Node<any> | string>) =>
   schema.nodes.paragraph.createUnsafe(
     {},
-    content.map((part): Node<any, any> => (P.isString(part) ? schema.textUnsafe(part) : part))
+    content.map((part): Node<any, any> => (Predicate.isString(part) ? schema.textUnsafe(part) : part))
   )
 const mathOf = (node: Node<any, any>): MathNode => node.attrs.math
 const jsonCodec = Schema.toCodecJson(MathNode)
@@ -100,8 +100,8 @@ describe("TeX", () => {
 
   it("reads matrices by rows", () => {
     const ast = parseTexUnsafe("\\begin{bmatrix} 1 & 0 \\\\ 0 & 1 \\\\ \\end{bmatrix}")
-    assert(P.isTagged(ast, "Matrix"))
-    expect(ast.rows.map((r) => r.length)).toEqual([2, 2])
+    assert(Predicate.isTagged(ast, "Matrix"))
+    expect(ast.rows.map((row) => row.length)).toEqual([2, 2])
   })
 
   it("fails with the offset of the problem", () => {
@@ -157,8 +157,8 @@ describe("MathML", () => {
   })
 
   it("maps letters into mathematical alphabets", () => {
-    expect(["R", "Z", "a", "1"].map((c) => styledChar(c, "double-struck")).join("")).toBe("ℝℤ𝕒𝟙")
-    expect(["H", "L", "x"].map((c) => styledChar(c, "script")).join("")).toBe("ℋℒ𝓍")
+    expect(["R", "Z", "a", "1"].map((character) => styledChar(character, "double-struck")).join("")).toBe("ℝℤ𝕒𝟙")
+    expect(["H", "L", "x"].map((character) => styledChar(character, "script")).join("")).toBe("ℋℒ𝓍")
     expect(styledChar("g", "fraktur")).toBe("𝔤")
     expect(styledChar("α", "bold")).toBe("α")
   })

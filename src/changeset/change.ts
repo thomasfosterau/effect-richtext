@@ -1,7 +1,7 @@
 // Ported from prosemirror-changeset 2.5.0 (MIT, Marijn Haverbeke and others)
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 
 /**
  * A stretch of deleted or inserted content, and the data of the change
@@ -35,7 +35,7 @@ export interface Change<out D> {
   readonly inserted: ReadonlyArray<Span<D>>
 }
 
-const Position = S.Int.check(S.isGreaterThanOrEqualTo(0))
+const Position = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 
 const lengthOf = (spans: ReadonlyArray<Span<unknown>>): number => spans.reduce((sum, { length }) => sum + length, 0)
 
@@ -46,9 +46,9 @@ const lengthOf = (spans: ReadonlyArray<Span<unknown>>): number => spans.reduce((
  * @since 0.12.0
  * @category schemas
  */
-export const ChangeJSON = <D, Encoded>(data: S.Codec<D, Encoded>) => {
-  const spans = S.Array(S.Struct({ length: Position, data }))
-  return S.Struct({
+export const ChangeJSON = <D, Encoded>(data: Schema.Codec<D, Encoded>) => {
+  const spans = Schema.Array(Schema.Struct({ length: Position, data }))
+  return Schema.Struct({
     fromA: Position,
     toA: Position,
     fromB: Position,
@@ -56,7 +56,7 @@ export const ChangeJSON = <D, Encoded>(data: S.Codec<D, Encoded>) => {
     deleted: spans,
     inserted: spans
   }).check(
-    S.makeFilter(
+    Schema.makeFilter(
       (change) =>
         (lengthOf(change.deleted) === change.toA - change.fromA &&
           lengthOf(change.inserted) === change.toB - change.fromB) ||
@@ -74,7 +74,8 @@ export const ChangeJSON = <D, Encoded>(data: S.Codec<D, Encoded>) => {
 export type Combine<D> = (a: D, b: D) => Option.Option<D>
 
 /** @internal */
-export const combineSame = <D>(a: D, b: D): Option.Option<D> => (a === b ? Option.some(a) : Option.none())
+export const combineSame = <D>(left: D, right: D): Option.Option<D> =>
+  left === right ? Option.some(left) : Option.none()
 
 /** @internal */
 export const spanOf = <D>(length: number, data: D): ReadonlyArray<Span<D>> => (length === 0 ? [] : [{ length, data }])
@@ -92,16 +93,20 @@ const sliceSpans = <D>(spans: ReadonlyArray<Span<D>>, from: number, to: number):
 
 /** @internal */
 export const joinSpans = <D>(
-  a: ReadonlyArray<Span<D>>,
-  b: ReadonlyArray<Span<D>>,
+  firstSpans: ReadonlyArray<Span<D>>,
+  secondSpans: ReadonlyArray<Span<D>>,
   combine: Combine<D>
 ): ReadonlyArray<Span<D>> => {
-  const last = a.at(-1)
-  const first = b.at(0)
-  if (!last || !first) return last ? a : b
+  const last = firstSpans.at(-1)
+  const first = secondSpans.at(0)
+  if (!last || !first) return last ? firstSpans : secondSpans
   return Option.match(combine(last.data, first.data), {
-    onNone: () => [...a, ...b],
-    onSome: (data) => [...a.slice(0, -1), { length: last.length + first.length, data }, ...b.slice(1)]
+    onNone: () => [...firstSpans, ...secondSpans],
+    onSome: (data) => [
+      ...firstSpans.slice(0, -1),
+      { length: last.length + first.length, data },
+      ...secondSpans.slice(1)
+    ]
   })
 }
 
@@ -126,8 +131,8 @@ export const sliceChange = <D>(
 })
 
 // How far the changes before index `i` move what follows them.
-const shiftBefore = (changes: ReadonlyArray<Change<unknown>>, i: number): number =>
-  i === 0 ? 0 : changes[i - 1].toB - changes[i - 1].toA
+const shiftBefore = (changes: ReadonlyArray<Change<unknown>>, index: number): number =>
+  index === 0 ? 0 : changes[index - 1].toB - changes[index - 1].toA
 
 interface Merged<D> {
   readonly change: Change<D>
@@ -142,14 +147,14 @@ interface Merged<D> {
 // deleted by `y`.
 // fallow-ignore-next-line complexity -- ported as is, one loop over both sets
 const mergeTouching = <D>(
-  x: ReadonlyArray<Change<D>>,
-  y: ReadonlyArray<Change<D>>,
+  firstChanges: ReadonlyArray<Change<D>>,
+  secondChanges: ReadonlyArray<Change<D>>,
   startX: number,
   startY: number,
   combine: Combine<D>
 ): Merged<D> => {
-  const fromA = Math.min(x[startX].fromA, y[startY].fromA - shiftBefore(x, startX))
-  const fromB = Math.min(y[startY].fromB, x[startX].fromB + shiftBefore(y, startY))
+  const fromA = Math.min(firstChanges[startX].fromA, secondChanges[startY].fromA - shiftBefore(firstChanges, startX))
+  const fromB = Math.min(secondChanges[startY].fromB, firstChanges[startX].fromB + shiftBefore(secondChanges, startY))
   let deleted: ReadonlyArray<Span<D>> = []
   let inserted: ReadonlyArray<Span<D>> = []
   let nextX = startX
@@ -157,10 +162,10 @@ const mergeTouching = <D>(
   // Whether the current change of each set has been added.
   let isAddedX = false
   let isAddedY = false
-  let pos = Math.min(x[startX].fromB, y[startY].fromA)
+  let pos = Math.min(firstChanges[startX].fromB, secondChanges[startY].fromA)
   for (;;) {
-    const curX = x.at(nextX)
-    const curY = y.at(nextY)
+    const curX = firstChanges.at(nextX)
+    const curY = secondChanges.at(nextY)
     const inX = curX !== undefined && pos >= curX.fromB
     const inY = curY !== undefined && pos >= curY.fromA
     if (!inX && !inY) break
@@ -197,41 +202,41 @@ const mergeTouching = <D>(
 }
 
 /**
- * Merge two sets of changes, where `y` starts from the document `x` ends
- * with, into one from the start of `x` to the end of `y`.
+ * Merge two sets of changes, where `secondChanges` starts from the document `firstChanges` ends
+ * with, into one from the start of `firstChanges` to the end of `secondChanges`.
  *
  * @internal
  */
 export const mergeChanges = <D>(
-  x: ReadonlyArray<Change<D>>,
-  y: ReadonlyArray<Change<D>>,
+  firstChanges: ReadonlyArray<Change<D>>,
+  secondChanges: ReadonlyArray<Change<D>>,
   combine: Combine<D>
 ): ReadonlyArray<Change<D>> => {
   const result: Array<Change<D>> = []
   let indexX = 0
   let indexY = 0
-  while (indexX < x.length && indexY < y.length) {
-    const curX = x[indexX]
-    const curY = y[indexY]
+  while (indexX < firstChanges.length && indexY < secondChanges.length) {
+    const curX = firstChanges[indexX]
+    const curY = secondChanges[indexY]
     if (curX.toB < curY.fromA) {
-      result.push(moveB(curX, shiftBefore(y, indexY)))
+      result.push(moveB(curX, shiftBefore(secondChanges, indexY)))
       indexX++
     } else if (curY.toA < curX.fromB) {
-      result.push(moveA(curY, -shiftBefore(x, indexX)))
+      result.push(moveA(curY, -shiftBefore(firstChanges, indexX)))
       indexY++
     } else {
-      const { change, nextX, nextY } = mergeTouching(x, y, indexX, indexY, combine)
+      const { change, nextX, nextY } = mergeTouching(firstChanges, secondChanges, indexX, indexY, combine)
       if (change.fromA < change.toA || change.fromB < change.toB) result.push(change)
       indexX = nextX
       indexY = nextY
     }
   }
-  const shiftX = shiftBefore(y, indexY)
-  const shiftY = -shiftBefore(x, indexX)
+  const shiftX = shiftBefore(secondChanges, indexY)
+  const shiftY = -shiftBefore(firstChanges, indexX)
   return [
     ...result,
-    ...x.slice(indexX).map((change) => moveB(change, shiftX)),
-    ...y.slice(indexY).map((change) => moveA(change, shiftY))
+    ...firstChanges.slice(indexX).map((change) => moveB(change, shiftX)),
+    ...secondChanges.slice(indexY).map((change) => moveA(change, shiftY))
   ]
 }
 
@@ -250,7 +255,7 @@ export const mergeAll = <D>(
   sets: ReadonlyArray<ReadonlyArray<Change<D>>>,
   combine: Combine<D>
 ): ReadonlyArray<Change<D>> => {
-  if (sets.length < 2) return Arr.flatten(sets)
-  const [first, second] = Arr.splitAt(sets, sets.length >> 1)
+  if (sets.length < 2) return Array.flatten(sets)
+  const [first, second] = Array.splitAt(sets, sets.length >> 1)
   return mergeChanges(mergeAll(first, combine), mergeAll(second, combine), combine)
 }

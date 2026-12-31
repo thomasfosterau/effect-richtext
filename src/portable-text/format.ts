@@ -1,9 +1,9 @@
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Equal from "effect/Equal"
 import * as Option from "effect/Option"
 import * as Order from "effect/Order"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { type AnySchema, type Attrs, type MarkType, type Node, type NodeType, Role } from "../Model.ts"
 import { markPlaying, nodePlaying } from "../model/playing.ts"
 import type { AnnotationCodec, ListTarget, NodeTarget, ObjectCodec, PortableTextOptions } from "./options.ts"
@@ -61,10 +61,10 @@ const namedTarget = (schema: AnySchema, { attrs = {}, node }: NodeTarget<any>): 
 })
 
 const defaultStyles = (schema: AnySchema): Readonly<Record<string, Target>> =>
-  Rec.getSomes({
+  Record.getSomes({
     normal: roleTarget(schema, Role.paragraph, {}),
-    ...Rec.fromEntries(
-      Arr.range(1, 6).map((level) => [`h${level}`, roleTarget(schema, Role.heading, { level })] as const)
+    ...Record.fromEntries(
+      Array.range(1, 6).map((level) => [`h${level}`, roleTarget(schema, Role.heading, { level })] as const)
     ),
     blockquote: roleTarget(schema, Role.blockquote, {})
   })
@@ -75,7 +75,7 @@ const defaultLists = (schema: AnySchema): ReadonlyArray<ListFormat> => {
   const number = roleTarget(schema, Role.orderedList, { start: 1 }, {})
   const item = roleTarget(schema, Role.listItem, {})
   const task = (isChecked: boolean) => roleTarget(schema, Role.taskItem, { isChecked })
-  return Arr.getSomes([
+  return Array.getSomes([
     Option.all({ name: Option.some("bullet"), list: bullet, item }),
     Option.all({ name: Option.some("number"), list: number, item }),
     Option.all({ name: Option.some("task"), list: bullet, item: task(true), checked: Option.some(true) }),
@@ -90,8 +90,8 @@ const namedList = (schema: AnySchema, name: string, { item, list }: ListTarget<a
 })
 
 const defaultDecorators = (schema: AnySchema): Readonly<Record<string, MarkType<any, any>>> =>
-  Rec.map(
-    Rec.getSomes({
+  Record.map(
+    Record.getSomes({
       strong: markPlaying(schema, Role.strong, {}),
       em: markPlaying(schema, Role.emphasis, {}),
       code: markPlaying(schema, Role.code, {}),
@@ -102,7 +102,7 @@ const defaultDecorators = (schema: AnySchema): Readonly<Record<string, MarkType<
 
 const text = (value: unknown): Option.Option<string> => Option.liftPredicate(value, Predicate.isString)
 const orEmpty = (key: string, value: Option.Option<string>): Readonly<Record<string, string>> =>
-  Rec.getSomes({ [key]: value })
+  Record.getSomes({ [key]: value })
 
 const defaultAnnotations = (schema: AnySchema): Readonly<Record<string, AnnotationCodec<any>>> =>
   Option.match(markPlaying(schema, Role.link, { href: "", title: Option.none() }), {
@@ -153,7 +153,7 @@ const defaultObject = <R extends Role.Any>(
   }))
 
 const defaultObjects = (schema: AnySchema): Readonly<Record<string, ObjectCodec<any>>> =>
-  Rec.getSomes({
+  Record.getSomes({
     code: defaultObject(
       schema,
       Role.codeBlock,
@@ -192,16 +192,16 @@ export const formatFor = (schema: AnySchema, options: PortableTextOptions<any>):
     schema,
     // In order of precedence when written, so given ones come first.
     styles: {
-      ...Rec.map(options.styles ?? {}, (target) => namedTarget(schema, target)),
-      ...Rec.filter(defaultStyles(schema), (_, name) => !Rec.has(options.styles ?? {}, name))
+      ...Record.map(options.styles ?? {}, (target) => namedTarget(schema, target)),
+      ...Record.filter(defaultStyles(schema), (_, name) => !Record.has(options.styles ?? {}, name))
     },
     lists: [
-      ...Rec.toEntries(lists).map(([name, target]) => namedList(schema, name, target)),
-      ...defaultLists(schema).filter(({ name }) => !Rec.has(lists, name))
+      ...Record.toEntries(lists).map(([name, target]) => namedList(schema, name, target)),
+      ...defaultLists(schema).filter(({ name }) => !Record.has(lists, name))
     ],
     decorators: {
       ...defaultDecorators(schema),
-      ...Rec.map(options.decorators ?? {}, (name: string) => schema.marks[name])
+      ...Record.map(options.decorators ?? {}, (name: string) => schema.marks[name])
     },
     annotations: { ...defaultAnnotations(schema), ...options.annotations },
     objects: { ...defaultObjects(schema), ...options.customBlocks },
@@ -218,11 +218,11 @@ export const formatFor = (schema: AnySchema, options: PortableTextOptions<any>):
 export const runs = <A>(
   items: ReadonlyArray<A>,
   isSame: (a: A, b: A) => boolean
-): ReadonlyArray<Arr.NonEmptyArray<A>> => (Arr.isReadonlyArrayNonEmpty(items) ? Arr.groupWith(items, isSame) : [])
+): ReadonlyArray<Array.NonEmptyArray<A>> => (Array.isReadonlyArrayNonEmpty(items) ? Array.groupWith(items, isSame) : [])
 
 const matches = (target: Target, node: Node<any, any>): boolean =>
   node.type === target.type &&
-  Rec.toEntries(target.match).every(([name, value]) => Equal.equals(node.attrs[name], value))
+  Record.toEntries(target.match).every(([name, value]) => Equal.equals(node.attrs[name], value))
 
 /**
  * The entry whose target asks most of a node, of those it meets.
@@ -233,10 +233,10 @@ export const findTarget = <A>(
   entries: ReadonlyArray<A>,
   checks: (entry: A) => ReadonlyArray<readonly [Target, Node<any, any>]>
 ): Option.Option<A> =>
-  Arr.head(
-    Arr.sortWith(
+  Array.head(
+    Array.sortWith(
       entries.filter((entry) => checks(entry).every(([target, node]) => matches(target, node))),
-      (entry) => -Arr.reduce(checks(entry), 0, (count, [{ match }]) => count + Rec.size(match)),
+      (entry) => -Array.reduce(checks(entry), 0, (count, [{ match }]) => count + Record.size(match)),
       Order.Number
     )
   )

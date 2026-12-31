@@ -3,11 +3,11 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 
-const encodeRanges = S.encodeSync(S.fromJsonString(S.Array(S.Int)))
+const encodeRanges = Schema.encodeSync(Schema.fromJsonString(Schema.Array(Schema.Int)))
 
 /**
  * There are several things that positions can be mapped through.
@@ -134,7 +134,8 @@ export class StepMap implements Mappable {
     if (!this.inverted) {
       // Step maps hold ranges in flat triples, so these walks stay plain loops.
       // oxlint-disable-next-line effect/imperative-loops
-      for (let i = 0; i < index; i++) diff += this.ranges[i * 3 + 2] - this.ranges[i * 3 + 1]
+      for (let position = 0; position < index; position++)
+        diff += this.ranges[position * 3 + 2] - this.ranges[position * 3 + 1]
     }
     return this.ranges[index * 3] + diff + recoverOffset(value)
   }
@@ -158,17 +159,18 @@ export class StepMap implements Mappable {
     // A plain loop: every position mapping runs it for every step map,
     // and a callback made the find-and-replace benchmark four times slower.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < this.ranges.length; i += 3) {
-      const start = this.ranges[i] - (this.inverted ? diff : 0)
+    for (let index = 0; index < this.ranges.length; index += 3) {
+      const start = this.ranges[index] - (this.inverted ? diff : 0)
       if (start > pos) break
-      const oldSize = this.ranges[i + oldIndex],
-        newSize = this.ranges[i + newIndex],
+      const oldSize = this.ranges[index + oldIndex],
+        newSize = this.ranges[index + newIndex],
         end = start + oldSize
       if (pos <= end) {
         const side = !oldSize ? assoc : pos === start ? -1 : pos === end ? 1 : assoc
         const result = start + diff + (side < 0 ? 0 : newSize)
         if (simple) return result
-        const recover = pos === (assoc < 0 ? start : end) ? Option.none() : Option.some(makeRecover(i / 3, pos - start))
+        const recover =
+          pos === (assoc < 0 ? start : end) ? Option.none() : Option.some(makeRecover(index / 3, pos - start))
         // Pure insertions delete nothing (transform 1.12.2).
         let del = 0
         if (oldSize) {
@@ -189,29 +191,29 @@ export class StepMap implements Mappable {
     const oldIndex = this.inverted ? 2 : 1,
       newIndex = this.inverted ? 1 : 2
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < this.ranges.length; i += 3) {
-      const start = this.ranges[i] - (this.inverted ? diff : 0)
+    for (let position = 0; position < this.ranges.length; position += 3) {
+      const start = this.ranges[position] - (this.inverted ? diff : 0)
       if (start > pos) break
-      const oldSize = this.ranges[i + oldIndex],
+      const oldSize = this.ranges[position + oldIndex],
         end = start + oldSize
-      if (pos <= end && i === index * 3) return true
-      diff += this.ranges[i + newIndex] - oldSize
+      if (pos <= end && position === index * 3) return true
+      diff += this.ranges[position + newIndex] - oldSize
     }
     return false
   }
 
   /** Calls the given function on each of the changed ranges included in this map. */
-  forEach(f: (oldStart: number, oldEnd: number, newStart: number, newEnd: number) => void): void {
+  forEach(transform: (oldStart: number, oldEnd: number, newStart: number, newEnd: number) => void): void {
     const oldIndex = this.inverted ? 2 : 1,
       newIndex = this.inverted ? 1 : 2
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0, diff = 0; i < this.ranges.length; i += 3) {
-      const start = this.ranges[i],
+    for (let index = 0, diff = 0; index < this.ranges.length; index += 3) {
+      const start = this.ranges[index],
         oldStart = start - (this.inverted ? diff : 0),
         newStart = start + (this.inverted ? 0 : diff)
-      const oldSize = this.ranges[i + oldIndex],
-        newSize = this.ranges[i + newIndex]
-      f(oldStart, oldStart + oldSize, newStart, newStart + newSize)
+      const oldSize = this.ranges[index + oldIndex],
+        newSize = this.ranges[index + newIndex]
+      transform(oldStart, oldStart + oldSize, newStart, newStart + newSize)
       diff += newSize - oldSize
     }
   }
@@ -230,12 +232,12 @@ export class StepMap implements Mappable {
   }
 
   /**
-   * Create a map that moves all positions by offset `n` (which may be
+   * Create a map that moves all positions by offset `count` (which may be
    * negative). This can be useful when applying steps meant for a
    * sub-document to a larger document, or vice-versa.
    */
-  static offset(n: number): StepMap {
-    return n === 0 ? StepMap.empty : new StepMap(n < 0 ? [0, -n, 0] : [0, 0, n])
+  static offset(count: number): StepMap {
+    return count === 0 ? StepMap.empty : new StepMap(count < 0 ? [0, -count, 0] : [0, 0, count])
   }
 
   /** A StepMap that contains no changed ranges. */
@@ -307,9 +309,9 @@ export class Mapping implements Mappable {
   /** Add all the step maps in a given mapping to this one (preserving mirroring information). */
   appendMapping(mapping: Mapping): void {
     const startSize = this._maps.length
-    mapping._maps.forEach((map, i) => {
-      const mirr = mapping.getMirror(i)
-      this.appendMap(map, Option.isSome(mirr) && mirr.value < i ? startSize + mirr.value : undefined)
+    mapping._maps.forEach((map, index) => {
+      const mirr = mapping.getMirror(index)
+      this.appendMap(map, Option.isSome(mirr) && mirr.value < index ? startSize + mirr.value : undefined)
     })
   }
 
@@ -318,25 +320,28 @@ export class Mapping implements Mappable {
    * offset, in this mapping (as per the second argument to
    * `appendMap`).
    */
-  getMirror(n: number): Option.Option<number> {
-    const i = this.mirror ? this.mirror.indexOf(n) : -1
-    return this.mirror && i >= 0 ? Option.some(this.mirror[i + (i % 2 ? -1 : 1)]) : Option.none()
+  getMirror(count: number): Option.Option<number> {
+    const found = this.mirror ? this.mirror.indexOf(count) : -1
+    return this.mirror && found >= 0 ? Option.some(this.mirror[found + (found % 2 ? -1 : 1)]) : Option.none()
   }
 
-  /** Record that the maps at offsets `n` and `m` mirror each other. */
-  setMirror(n: number, m: number): void {
+  /** Record that the maps at offsets `count` and `size` mirror each other. */
+  setMirror(count: number, size: number): void {
     if (!this.mirror) this.mirror = []
-    this.mirror.push(n, m)
+    this.mirror.push(count, size)
   }
 
   /** Append the inverse of the given mapping to this one. */
   appendMappingInverted(mapping: Mapping): void {
     const totalSize = this._maps.length + mapping._maps.length
     const last = mapping._maps.length - 1
-    Arr.reverse(mapping._maps).forEach((map, k) => {
-      const i = last - k,
-        mirr = mapping.getMirror(i)
-      this.appendMap(map.invert(), Option.isSome(mirr) && mirr.value > i ? totalSize - mirr.value - 1 : undefined)
+    Array.reverse(mapping._maps).forEach((map, index) => {
+      const difference = last - index,
+        mirr = mapping.getMirror(difference)
+      this.appendMap(
+        map.invert(),
+        Option.isSome(mirr) && mirr.value > difference ? totalSize - mirr.value - 1 : undefined
+      )
     })
   }
 
@@ -354,7 +359,7 @@ export class Mapping implements Mappable {
     // a long one, and callbacks over the whole array made the
     // find-and-replace benchmark four times slower.
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = this.from; i < this.to; i++) pos = this._maps[i].map(pos, assoc)
+    for (let index = this.from; index < this.to; index++) pos = this._maps[index].map(pos, assoc)
     return pos
   }
 
@@ -370,15 +375,15 @@ export class Mapping implements Mappable {
   _map(pos: number, assoc: number, simple: boolean): number | MapResult {
     let delInfo = 0
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = this.from; i < this.to; i++) {
-      const map = this._maps[i],
+    for (let index = this.from; index < this.to; index++) {
+      const map = this._maps[index],
         result = map.mapResult(pos, assoc)
       if (Option.isSome(result.recover)) {
-        const corr = this.getMirror(i)
-        if (Option.isSome(corr) && corr.value > i && corr.value < this.to) {
+        const corr = this.getMirror(index)
+        if (Option.isSome(corr) && corr.value > index && corr.value < this.to) {
           // A mirrored pair cancels out: skip to its other half.
-          i = corr.value
-          pos = this._maps[i].recover(result.recover.value)
+          index = corr.value
+          pos = this._maps[index].recover(result.recover.value)
           continue
         }
       }

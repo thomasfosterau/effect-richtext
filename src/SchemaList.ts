@@ -5,7 +5,7 @@
  * @since 0.1.0
  */
 import * as Predicate from "effect/Predicate"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import {
   Content,
   type ContentExpr,
@@ -34,7 +34,7 @@ const olDOM: DOMOutputSpec = ["ol", 0],
  * @category specs
  */
 export const orderedList = nodeSpec({
-  attrs: { order: { schema: S.Int, default: 1 } },
+  attrs: { order: { schema: Schema.Int, default: 1 } },
   roles: [
     Role.play(Role.orderedList, {
       set: (view) => ({ order: view.start }),

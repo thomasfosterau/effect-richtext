@@ -24,7 +24,8 @@ export const dataMimeTypeOf = (url: string): Option.Option<string> =>
  * percent-encoded or escaped.
  */
 export const escapeDestination = (url: string): string =>
-  url
-    .replace(/[\\()"<>]/g, "\\$&")
+  url.replace(/[\\()"<>]/g, "\\$&").replace(
     // oxlint-disable-next-line no-control-regex -- control characters are what it encodes
-    .replace(/[\u0000-\u0020\u007f]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"))
+    /[\u0000-\u0020\u007f]/g,
+    (character) => "%" + character.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")
+  )

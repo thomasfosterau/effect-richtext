@@ -4,7 +4,7 @@
 // @effect/vitest; type-only imports marked as such) and dprint formatting
 import { describe, it } from "@effect/vitest"
 import { constUndefined } from "effect/Function"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Order from "effect/Order"
 import * as Predicate from "effect/Predicate"
 import { Schema } from "@thomasfosterau/effect-richtext/compat/model"
@@ -65,8 +65,8 @@ function updateDeco(view: EditorView, add: readonly Decoration[] | null, remove?
   view.dispatch(view.state.tr.setMeta("updateDecorations", { add, remove }))
 }
 
-function classes(n: HTMLElement) {
-  return Arr.sort(n.className.split(" "), Order.String).join(" ")
+function classes(htmlElement: HTMLElement) {
+  return Array.sort(htmlElement.className.split(" "), Order.String).join(" ")
 }
 
 const mkButton = () => document.createElement("button")
@@ -119,8 +119,8 @@ describe("Decoration drawing", () => {
     const iNodes = view.dom.querySelectorAll("i")
     ist(iNodes.length, 2)
     ist(
-      Arr.sort(
-        Array.from(iNodes, (n) => n.className),
+      Array.sort(
+        globalThis.Array.from(iNodes, (htmlElement) => htmlElement.className),
         Order.String
       ).join(),
       "a,c"
@@ -129,9 +129,9 @@ describe("Decoration drawing", () => {
 
   it("draws overlapping inline decorations", () => {
     const view = tempEditor({ doc: doc(p("abcdef")), plugins: [decoPlugin(["3-5-foo", "4-6-bar", "1-7-baz"])] })
-    const baz = Array.from(view.dom.querySelectorAll<HTMLElement>(".baz"))
+    const baz = globalThis.Array.from(view.dom.querySelectorAll<HTMLElement>(".baz"))
     ist(baz.length, 5)
-    ist(Array.prototype.map.call(baz, (x) => x.textContent).join("-"), "ab-c-d-e-f")
+    ist(globalThis.Array.prototype.map.call(baz, (item) => item.textContent).join("-"), "ab-c-d-e-f")
     ist(classes(baz[1]), "baz foo")
     ist(classes(baz[2]), "bar baz foo")
     ist(classes(baz[3]), "bar baz")
@@ -139,7 +139,7 @@ describe("Decoration drawing", () => {
 
   it("draws multiple widgets", () => {
     const view = tempEditor({ doc: doc(p("foobar")), plugins: [decoPlugin(["1-widget", "4-widget", "7-widget"])] })
-    const found = Array.from(view.dom.querySelectorAll("button"))
+    const found = globalThis.Array.from(view.dom.querySelectorAll("button"))
     ist(found.length, 3)
     ist(present(found[0].nextSibling).textContent, "foo")
     ist(present(found[1].nextSibling).textContent, "bar")
@@ -397,16 +397,16 @@ describe("Decoration drawing", () => {
         horizontal_rule: () => ({
           dom: document.createElement("hr"),
           update(_, decos) {
-            current = decos.map((d) => d.spec.name).join()
+            current = decos.map((deco) => deco.spec.name).join()
             return false
           }
         })
       }
     })
-    const a = Decoration.node(5, 6, {}, { name: "a" })
-    updateDeco(view, [a], [])
+    const decoration = Decoration.node(5, 6, {}, { name: "a" })
+    updateDeco(view, [decoration], [])
     ist(current, "a")
-    updateDeco(view, [Decoration.node(5, 6, {}, { name: "b" }), Decoration.node(5, 6, {}, { name: "c" })], [a])
+    updateDeco(view, [Decoration.node(5, 6, {}, { name: "b" }), Decoration.node(5, 6, {}, { name: "c" })], [decoration])
     ist(current, "b,c")
   })
 
@@ -439,8 +439,8 @@ describe("Decoration drawing", () => {
       doc: doc(p("foo")),
       nodeViews: {
         paragraph() {
-          const p = document.createElement("p")
-          return { dom: p, contentDOM: p }
+          const element = document.createElement("p")
+          return { dom: element, contentDOM: element }
         }
       },
       plugins: [decoPlugin([Decoration.widget(2, document.createElement("img"))])]
@@ -523,22 +523,29 @@ describe("Decoration drawing", () => {
   })
 
   it("only draws inline decorations on the innermost level", () => {
-    const s = thingSchema()
+    const thingSchemaResult = thingSchema()
     const view = tempEditor({
-      doc: s.node("doc", null, [s.text("abc"), s.node("thing", null, [s.text("def")]), s.text("ghi")]),
-      decorations: (s) => DecorationSet.create(s.doc, [Decoration.inline(1, 10, { class: "dec" })])
+      doc: thingSchemaResult.node("doc", null, [
+        thingSchemaResult.text("abc"),
+        thingSchemaResult.node("thing", null, [thingSchemaResult.text("def")]),
+        thingSchemaResult.text("ghi")
+      ]),
+      decorations: (editorState) => DecorationSet.create(editorState.doc, [Decoration.inline(1, 10, { class: "dec" })])
     })
     const styled = view.dom.querySelectorAll(".dec")
     ist(styled.length, 3)
-    ist(Array.prototype.map.call(styled, (n) => n.textContent).join(), "bc,def,gh")
+    ist(globalThis.Array.prototype.map.call(styled, (node) => node.textContent).join(), "bc,def,gh")
     ist(present(styled[1].parentNode).nodeName, "STRONG")
   })
 
   it("can handle inline decorations ending on inline node boundaries", () => {
-    const s = thingSchema()
+    const thingSchemaResult = thingSchema()
     const view = tempEditor({
-      doc: s.node("doc", null, [s.node("thing", null, s.text("abc")), s.text("def")]),
-      decorations: (s) => DecorationSet.create(s.doc, [Decoration.inline(3, 5, { class: "c" })])
+      doc: thingSchemaResult.node("doc", null, [
+        thingSchemaResult.node("thing", null, thingSchemaResult.text("abc")),
+        thingSchemaResult.text("def")
+      ]),
+      decorations: (editorState) => DecorationSet.create(editorState.doc, [Decoration.inline(3, 5, { class: "c" })])
     })
     ist(view.dom.querySelectorAll(".c").length, 1)
   })

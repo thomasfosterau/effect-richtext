@@ -1,5 +1,5 @@
 import { it } from "@effect/vitest"
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Option from "effect/Option"
 import { describe, expect } from "vite-plus/test"
 import {
@@ -46,7 +46,7 @@ const para = (text: string) => schema.nodes.paragraph.createUnsafe({}, schema.te
 const docOf = (...blocks: ReadonlyArray<Node<any, any>>) => schema.nodes.doc.createUnsafe(undefined, blocks)
 
 const pieces = (text: string, tokens: ReadonlyArray<Token>) =>
-  Arr.map(tokens, (token) => [text.slice(token.from, token.to), token.className.replace("tok-", "")])
+  Array.map(tokens, (token) => [text.slice(token.from, token.to), token.className.replace("tok-", "")])
 
 const highlight = (grammar: Parameters<typeof tokenize>[0], text: string) => pieces(text, tokenize(grammar, text))
 
@@ -105,7 +105,7 @@ describe("grammars", () => {
       ["$HOME", "variable"],
       ["# done", "comment"]
     ])
-    expect(Arr.filter(highlight(sql, "Select id FROM t where x = $1"), ([, kind]) => kind === "keyword")).toEqual([
+    expect(Array.filter(highlight(sql, "Select id FROM t where x = $1"), ([, kind]) => kind === "keyword")).toEqual([
       ["Select", "keyword"],
       ["FROM", "keyword"],
       ["where", "keyword"]
@@ -160,7 +160,7 @@ describe("grammars", () => {
     ]
     samples.forEach((text) => {
       const tokens = tokenize(grammar, text)
-      const ends = Arr.reduce(tokens, 0, (previous, token) => {
+      const ends = Array.reduce(tokens, 0, (previous, token) => {
         expect(token.from).toBeGreaterThanOrEqual(previous)
         expect(token.from).toBeLessThan(token.to)
         return token.to
@@ -191,14 +191,14 @@ describe("languageOf", () => {
       '<pre data-language="rust">a</pre><pre><code class="hljs language-py">b</code></pre><pre>c</pre>',
       { document }
     )
-    expect(Arr.map(parsed.content.content, (node: Node<any, any>) => node.attrs.language)).toEqual(["rust", "py", ""])
+    expect(Array.map(parsed.content.content, (node: Node<any, any>) => node.attrs.language)).toEqual(["rust", "py", ""])
   })
 })
 
 const stateOf = (doc: Node<any, any>) =>
   EditorState.createUnsafe({ schema, doc, plugins: [codeHighlight({ highlighter })] })
 const decorations = (state: EditorState<any, any, any>) =>
-  Arr.map(getSome(codeHighlightKey.getState(state)).find(), (deco) => [
+  Array.map(getSome(codeHighlightKey.getState(state)).find(), (deco) => [
     state.doc.textBetween(deco.from, deco.to),
     deco.from
   ])
@@ -220,12 +220,12 @@ describe("editor", () => {
     ])
     // Typing in the code block re-highlights it.
     const typed = moved.applyUnsafe(moved.tr.insertTextUnsafe("const ", 10))
-    expect(Arr.map(decorations(typed), ([text]) => text)).toEqual(["const", "let", "=", "1"])
+    expect(Array.map(decorations(typed), ([text]) => text)).toEqual(["const", "let", "=", "1"])
     // Changing the language does too.
     const plain = typed.applyUnsafe(typed.tr.setNodeMarkupUnsafe(9, undefined, { language: "cobol" }))
     expect(decorations(plain)).toEqual([])
     const back = plain.applyUnsafe(plain.tr.setNodeMarkupUnsafe(9, undefined, { language: "python" }))
-    expect(Arr.map(decorations(back), ([text]) => text)).toEqual(["=", "1"])
+    expect(Array.map(decorations(back), ([text]) => text)).toEqual(["=", "1"])
   })
 
   it("leaves the decorations alone when only the selection moves", () => {

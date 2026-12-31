@@ -105,12 +105,12 @@ export class GapCursor<Sc extends AnySchema = AnySchema> extends Selection<Sc> {
         next: Node<any>
       // Scan up from this position
       // oxlint-disable-next-line effect/imperative-loops
-      for (let d = $pos.depth; ; d--) {
-        const parent = $pos.node(d)
-        if (dir > 0 ? $pos.indexAfter(d) < parent.childCount : $pos.index(d) > 0) {
-          next = child(parent, dir > 0 ? $pos.indexAfter(d) : $pos.index(d) - 1)
+      for (let delta = $pos.depth; ; delta--) {
+        const parent = $pos.node(delta)
+        if (dir > 0 ? $pos.indexAfter(delta) < parent.childCount : $pos.index(delta) > 0) {
+          next = child(parent, dir > 0 ? $pos.indexAfter(delta) : $pos.index(delta) - 1)
           break
-        } else if (d === 0) {
+        } else if (delta === 0) {
           return Option.none()
         }
         pos += dir
@@ -160,22 +160,22 @@ function needsGap(type: NodeType<any, any>): boolean {
   return type.isAtom || !!type.spec.isolating || !!type.spec.createGapCursor
 }
 
-function closedBefore($pos: ResolvedPos<any>, d = $pos.depth): boolean {
+function closedBefore($pos: ResolvedPos<any>, depth = $pos.depth): boolean {
   // Hit start of document
-  if (d < 0) return true
-  const index = $pos.index(d),
-    parent = $pos.node(d)
+  if (depth < 0) return true
+  const index = $pos.index(depth),
+    parent = $pos.node(depth)
   // At the start of this parent, look at next one
-  if (index === 0) return !!parent.type.spec.isolating || closedBefore($pos, d - 1)
+  if (index === 0) return !!parent.type.spec.isolating || closedBefore($pos, depth - 1)
   // See if the node before (or its first ancestor) is closed
   return closedAlong(child(parent, index - 1), (node) => child(node, node.childCount - 1))
 }
 
-function closedAfter($pos: ResolvedPos<any>, d = $pos.depth): boolean {
-  if (d < 0) return true
-  const index = $pos.indexAfter(d),
-    parent = $pos.node(d)
-  if (index === parent.childCount) return !!parent.type.spec.isolating || closedAfter($pos, d - 1)
+function closedAfter($pos: ResolvedPos<any>, depth = $pos.depth): boolean {
+  if (depth < 0) return true
+  const index = $pos.indexAfter(depth),
+    parent = $pos.node(depth)
+  if (index === parent.childCount) return !!parent.type.spec.isolating || closedAfter($pos, depth - 1)
   return closedAlong(child(parent, index), (node) => child(node, 0))
 }
 
@@ -251,8 +251,8 @@ function handleClick(
   if (
     Option.exists(
       Option.flatMap(
-        Option.filter(clickPos, (p) => p.inside > -1),
-        (p) => view.state.doc.nodeAt(p.inside)
+        Option.filter(clickPos, (posAtCoords) => posAtCoords.inside > -1),
+        (posAtCoords) => view.state.doc.nodeAt(posAtCoords.inside)
       ),
       (node) => NodeSelection.isSelectable(node)
     )

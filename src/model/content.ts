@@ -28,12 +28,12 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array"
+import * as Array from "effect/Array"
 import * as Match from "effect/Match"
 import * as Option from "effect/Option"
 import * as Order from "effect/Order"
 import * as Predicate from "effect/Predicate"
-import * as Rec from "effect/Record"
+import * as Record from "effect/Record"
 import { SchemaDefinitionError } from "./errors.ts"
 import { Fragment } from "./fragment.ts"
 import type { NodeType } from "./schema.ts"
@@ -113,7 +113,8 @@ const toAST = (input: ContentInput): ExprAST => (Predicate.isString(input) ? { _
  * @since 0.1.0
  * @category guards
  */
-export const isContentExpr = (u: unknown): u is ContentExpr => Predicate.isObjectOrArray(u) && TypeId in u
+export const isContentExpr = (input: unknown): input is ContentExpr =>
+  Predicate.isObjectOrArray(input) && TypeId in input
 
 /**
  * Reference a single node type or group by name.
@@ -211,22 +212,27 @@ export const format = (expr: ContentInput): string => formatAST(toAST(expr), 0)
 
 const formatAST = (ast: ExprAST, prec: number): string =>
   Match.valueTags(ast, {
-    Name: (a) => a.name,
-    Choice: (a) => {
-      const s = a.exprs.map((e) => formatAST(e, 1)).join(" | ")
-      return prec > 0 ? `(${s})` : s
+    Name: (name) => name.name,
+    Choice: (value) => {
+      const joinText = value.exprs.map((expr) => formatAST(expr, 1)).join(" | ")
+      return prec > 0 ? `(${joinText})` : joinText
     },
-    Seq: (a) => {
-      const s = a.exprs.map((e) => formatAST(e, 2)).join(" ")
-      return prec > 1 ? `(${s})` : s
+    Seq: (value) => {
+      const joinText = value.exprs.map((expr) => formatAST(expr, 2)).join(" ")
+      return prec > 1 ? `(${joinText})` : joinText
     },
-    Plus: (a) => formatAST(a.expr, 3) + "+",
-    Star: (a) => formatAST(a.expr, 3) + "*",
-    Opt: (a) => formatAST(a.expr, 3) + "?",
-    Range: (a) => formatAST(a.expr, 3) + "{" + a.min + (a.max === a.min ? "" : "," + (a.max < 0 ? "" : a.max)) + "}"
+    Plus: (plus) => formatAST(plus.expr, 3) + "+",
+    Star: (star) => formatAST(star.expr, 3) + "*",
+    Opt: (opt) => formatAST(opt.expr, 3) + "?",
+    Range: (range) =>
+      formatAST(range.expr, 3) +
+      "{" +
+      range.min +
+      (range.max === range.min ? "" : "," + (range.max < 0 ? "" : range.max)) +
+      "}"
   })
 
-const isEmptyAST = (ast: ExprAST) => Predicate.isTagged(ast, "Seq") && Arr.isReadonlyArrayEmpty(ast.exprs)
+const isEmptyAST = (ast: ExprAST) => Predicate.isTagged(ast, "Seq") && Array.isReadonlyArrayEmpty(ast.exprs)
 
 // -----------------------------------------------------------------------------
 // String parser (for Content.parse)
@@ -241,7 +247,7 @@ class TokenStream {
     if (this.tokens[0] === "") this.tokens.shift()
   }
   get next(): Option.Option<string> {
-    return Arr.get(this.tokens, this.pos)
+    return Array.get(this.tokens, this.pos)
   }
   eat(tok: string): boolean {
     if (this.tokens[this.pos] === tok) {
@@ -411,8 +417,8 @@ export class ContentMatch {
   // callbacks cost the block-moves benchmark a fifth of its speed.
   private edgeIndex(type: NodeType): number {
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = 0; i < this.next.length; i++) {
-      if (this.next[i].type === type) return i
+    for (let index = 0; index < this.next.length; index++) {
+      if (this.next[index].type === type) return index
     }
     return -1
   }
@@ -424,8 +430,8 @@ export class ContentMatch {
     if (first < 0) return Option.none()
     let cur = this.next[first].next
     // oxlint-disable-next-line effect/imperative-loops
-    for (let i = start + 1; i < end; i++) {
-      const edge = cur.edgeIndex(frag.content[i].type)
+    for (let index = start + 1; index < end; index++) {
+      const edge = cur.edgeIndex(frag.content[index].type)
       if (edge < 0) return Option.none()
       cur = cur.next[edge].next
     }
@@ -434,20 +440,20 @@ export class ContentMatch {
 
   /** @internal */
   get inlineContent(): boolean {
-    return Arr.isReadonlyArrayNonEmpty(this.next) && this.next[0].type.isInline
+    return Array.isReadonlyArrayNonEmpty(this.next) && this.next[0].type.isInline
   }
 
   /** Get the first matching node type at this match position that can be generated. */
   get defaultType(): Option.Option<NodeType> {
     return Option.map(
-      Arr.findFirst(this.next, ({ type }) => !(type.isText || type.hasRequiredAttrs())),
+      Array.findFirst(this.next, ({ type }) => !(type.isText || type.hasRequiredAttrs())),
       ({ type }) => type
     )
   }
 
   /** @internal */
   compatible(other: ContentMatch): boolean {
-    return this.next.some((a) => other.next.some((b) => a.type === b.type))
+    return this.next.some((matchEdge) => other.next.some((value) => matchEdge.type === value.type))
   }
 
   /**
@@ -465,7 +471,7 @@ export class ContentMatch {
       if (Option.isSome(finished) && (!toEnd || finished.value.validEnd)) {
         return createAndFillAll(types)
       }
-      return Arr.findFirst(match.next, ({ next, type }) => {
+      return Array.findFirst(match.next, ({ next, type }) => {
         if (type.isText || type.hasRequiredAttrs() || seen.indexOf(next) !== -1) return Option.none()
         seen.push(next)
         return search(next, types.concat(type))
@@ -503,7 +509,7 @@ export class ContentMatch {
           !type.isLeaf &&
           !type.hasRequiredAttrs() &&
           !(type.name in seen) &&
-          (Arr.isReadonlyArrayEmpty(current.path) || next.validEnd)
+          (Array.isReadonlyArrayEmpty(current.path) || next.validEnd)
         ) {
           active.push({ match: type.contentMatch, path: [...current.path, type] })
           seen[type.name] = true
@@ -520,24 +526,24 @@ export class ContentMatch {
   }
 
   /** Get the _n_th outgoing edge from this node in the content automaton. */
-  edge(n: number): Option.Option<MatchEdge> {
-    return Option.fromNullishOr(this.next[n])
+  edge(count: number): Option.Option<MatchEdge> {
+    return Option.fromNullishOr(this.next[count])
   }
 
   /** @internal */
   toString(): string {
     const seen: Array<ContentMatch> = []
-    function scan(m: ContentMatch) {
-      seen.push(m)
-      m.next.forEach(({ next }) => {
+    function scan(contentMatch: ContentMatch) {
+      seen.push(contentMatch)
+      contentMatch.next.forEach(({ next }) => {
         if (seen.indexOf(next) === -1) scan(next)
       })
     }
     scan(this)
     return seen
-      .map((m, i) => {
-        const edges = m.next.map(({ next, type }) => type.name + "->" + seen.indexOf(next))
-        return i + (m.validEnd ? "*" : " ") + " " + edges.join(", ")
+      .map((contentMatch, index) => {
+        const edges = contentMatch.next.map(({ next, type }) => type.name + "->" + seen.indexOf(next))
+        return index + (contentMatch.validEnd ? "*" : " ") + " " + edges.join(", ")
       })
       .join("\n")
   }
@@ -563,15 +569,15 @@ function resolveName(ctx: ResolveContext, name: string): ReadonlyArray<NodeType>
   const types = ctx.nodeTypes
   const type = types[name]
   if (type) return [type]
-  const result = Rec.values(types).filter((t): t is NodeType => t !== undefined && t.isInGroup(name))
-  if (Arr.isArrayEmpty(result)) fail(ctx, "No node type or group '" + name + "' found")
+  const result = Record.values(types).filter((value): value is NodeType => value !== undefined && value.isInGroup(name))
+  if (Array.isArrayEmpty(result)) fail(ctx, "No node type or group '" + name + "' found")
   return result
 }
 
 function resolve(ast: ExprAST, ctx: ResolveContext): Expr {
   return Match.valueTags(ast, {
-    Name: (a): Expr => {
-      const exprs = resolveName(ctx, a.name).map((type): Expr => {
+    Name: (name): Expr => {
+      const exprs = resolveName(ctx, name.name).map((type): Expr => {
         if (Option.isNone(ctx.inline)) ctx.inline = Option.some(type.isInline)
         else if (ctx.inline.value !== type.isInline) fail(ctx, "Mixing inline and block content")
 
@@ -579,16 +585,16 @@ function resolve(ast: ExprAST, ctx: ResolveContext): Expr {
       })
       return exprs.length === 1 ? exprs[0] : { type: "choice", exprs }
     },
-    Choice: (a): Expr => ({ type: "choice", exprs: a.exprs.map((e) => resolve(e, ctx)) }),
-    Seq: (a): Expr => ({ type: "seq", exprs: a.exprs.map((e) => resolve(e, ctx)) }),
-    Plus: (a): Expr => ({ type: "plus", expr: resolve(a.expr, ctx) }),
-    Star: (a): Expr => ({ type: "star", expr: resolve(a.expr, ctx) }),
-    Opt: (a): Expr => ({ type: "opt", expr: resolve(a.expr, ctx) }),
-    Range: (a): Expr => {
-      if (a.min < 0 || (a.max >= 0 && a.max < a.min) || !Number.isInteger(a.min)) {
-        fail(ctx, `Invalid repetition range {${a.min},${a.max}}`)
+    Choice: (value): Expr => ({ type: "choice", exprs: value.exprs.map((expr) => resolve(expr, ctx)) }),
+    Seq: (value): Expr => ({ type: "seq", exprs: value.exprs.map((expr) => resolve(expr, ctx)) }),
+    Plus: (plus): Expr => ({ type: "plus", expr: resolve(plus.expr, ctx) }),
+    Star: (star): Expr => ({ type: "star", expr: resolve(star.expr, ctx) }),
+    Opt: (opt): Expr => ({ type: "opt", expr: resolve(opt.expr, ctx) }),
+    Range: (range): Expr => {
+      if (range.min < 0 || (range.max >= 0 && range.max < range.min) || !Number.isInteger(range.min)) {
+        fail(ctx, `Invalid repetition range {${range.min},${range.max}}`)
       }
-      return { type: "range", min: a.min, max: a.max, expr: resolve(a.expr, ctx) }
+      return { type: "range", min: range.min, max: range.max, expr: resolve(range.expr, ctx) }
     }
   })
 }
@@ -619,59 +625,59 @@ function nfa(root: Expr): Array<Array<Edge>> {
     to: Option.Option<number> = Option.none(),
     term: Option.Option<NodeType> = Option.none()
   ) {
-    const e: Edge = { term, to }
-    graph[from].push(e)
-    return e
+    const entry: Edge = { term, to }
+    graph[from].push(entry)
+    return entry
   }
   function connect(edges: Array<Edge>, to: number) {
-    edges.forEach((e) => (e.to = Option.some(to)))
+    edges.forEach((entry) => (entry.to = Option.some(to)))
   }
 
   function compile(expr: Expr, from: number): Array<Edge> {
     return Match.value(expr).pipe(
       Match.discriminatorsExhaustive("type")({
-        choice: (x) => x.exprs.reduce<Array<Edge>>((out, e) => out.concat(compile(e, from)), []),
-        seq: (x) => {
-          if (Arr.isReadonlyArrayEmpty(x.exprs)) return [edge(from)]
+        choice: (item) => item.exprs.reduce<Array<Edge>>((out, entry) => out.concat(compile(entry, from)), []),
+        seq: (item) => {
+          if (Array.isReadonlyArrayEmpty(item.exprs)) return [edge(from)]
           // Each expression starts from a fresh node that the previous one's edges lead to.
-          const last = x.exprs.length - 1
+          const last = item.exprs.length - 1
           let cur = from
-          x.exprs.slice(0, last).forEach((e) => connect(compile(e, cur), (cur = node())))
-          return compile(x.exprs[last], cur)
+          item.exprs.slice(0, last).forEach((entry) => connect(compile(entry, cur), (cur = node())))
+          return compile(item.exprs[last], cur)
         },
-        star: (x) => {
+        star: (star) => {
           const loop = node()
           edge(from, Option.some(loop))
-          connect(compile(x.expr, loop), loop)
+          connect(compile(star.expr, loop), loop)
           return [edge(loop)]
         },
-        plus: (x) => {
+        plus: (plus) => {
           const loop = node()
-          connect(compile(x.expr, from), loop)
-          connect(compile(x.expr, loop), loop)
+          connect(compile(plus.expr, from), loop)
+          connect(compile(plus.expr, loop), loop)
           return [edge(loop)]
         },
-        opt: (x) => [edge(from)].concat(compile(x.expr, from)),
-        range: (x) => {
+        opt: (opt) => [edge(from)].concat(compile(opt.expr, from)),
+        range: (range) => {
           let cur = from
-          times(x.min, () => {
+          times(range.min, () => {
             const next = node()
-            connect(compile(x.expr, cur), next)
+            connect(compile(range.expr, cur), next)
             cur = next
           })
-          if (x.max === -1) {
-            connect(compile(x.expr, cur), cur)
+          if (range.max === -1) {
+            connect(compile(range.expr, cur), cur)
           } else {
-            times(x.max - x.min, () => {
+            times(range.max - range.min, () => {
               const next = node()
               edge(cur, Option.some(next))
-              connect(compile(x.expr, cur), next)
+              connect(compile(range.expr, cur), next)
               cur = next
             })
           }
           return [edge(cur)]
         },
-        name: (x) => [edge(from, Option.none(), Option.some(x.value))]
+        name: (name) => [edge(from, Option.none(), Option.some(name.value))]
       })
     )
   }
@@ -680,7 +686,8 @@ function nfa(root: Expr): Array<Array<Edge>> {
 const descending: Order.Order<number> = Order.flip(Order.Number)
 
 // Run `f` `n` times.
-const times = (n: number, f: () => void): void => Array.from({ length: n }).forEach(f)
+const times = (count: number, transform: () => void): void =>
+  globalThis.Array.from({ length: count }).forEach(transform)
 
 // Get the set of nodes reachable by null edges from `node`. Omit
 // nodes with only a single null-out-edge, since they may lead to
@@ -692,15 +699,15 @@ const createAndFillAll = (types: ReadonlyArray<NodeType>): Option.Option<Fragmen
 function nullFrom(graph: Array<Array<Edge>>, node: number): ReadonlyArray<number> {
   const result: Array<number> = []
   scan(node)
-  return Arr.sort(result, descending)
+  return Array.sort(result, descending)
 
-  function scan(n: number): void {
-    const edges = graph[n]
+  function scan(count: number): void {
+    const edges = graph[count]
     if (edges.length === 1 && Option.isNone(edges[0].term) && Option.isSome(edges[0].to)) {
       scan(edges[0].to.value)
       return
     }
-    result.push(n)
+    result.push(count)
     edges.forEach(({ term, to }) => {
       if (Option.isNone(term) && Option.isSome(to) && result.indexOf(to.value) === -1) scan(to.value)
     })
@@ -721,15 +728,15 @@ function dfa(graph: Array<Array<Edge>>): ContentMatch {
         if (Option.isNone(edge.term) || Option.isNone(edge.to)) return
         const term = edge.term.value
         let set = out.find((entry) => entry[0] === term)?.[1]
-        nullFrom(graph, edge.to.value).forEach((n) => {
+        nullFrom(graph, edge.to.value).forEach((count) => {
           if (!set) out.push([term, (set = [])])
-          if (set.indexOf(n) === -1) set.push(n)
+          if (set.indexOf(count) === -1) set.push(count)
         })
       })
     })
     const state = (labeled[states.join(",")] = new ContentMatch(states.indexOf(graph.length - 1) > -1))
     out.forEach(([type, set]) => {
-      const targets = Arr.sort(set, descending)
+      const targets = Array.sort(set, descending)
       state.next.push({ type, next: labeled[targets.join(",")] || explore(targets) })
     })
     return state
@@ -739,9 +746,9 @@ function dfa(graph: Array<Array<Edge>>): ContentMatch {
 function checkForDeadEnds(match: ContentMatch, source: string) {
   const work = [match]
   // Visits every state reachable from `match`, appending to `work` as it goes.
-  const check = (i: number): void => {
-    if (i === work.length) return
-    const state = work[i]
+  const check = (index: number): void => {
+    if (index === work.length) return
+    const state = work[index]
     state.next.forEach(({ next }) => {
       if (work.indexOf(next) === -1) work.push(next)
     })
@@ -755,7 +762,7 @@ function checkForDeadEnds(match: ContentMatch, source: string) {
           "')"
       })
     }
-    check(i + 1)
+    check(index + 1)
   }
   check(0)
 }

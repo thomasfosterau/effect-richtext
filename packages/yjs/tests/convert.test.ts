@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
-import * as S from "effect/Schema"
+import * as Schema from "effect/Schema"
 import * as SchemaGetter from "effect/SchemaGetter"
 import { Content, DocSchema, type Node } from "@thomasfosterau/effect-richtext/Model"
 import { tableNodes } from "@thomasfosterau/effect-richtext/Tables"
@@ -75,10 +75,10 @@ describe("conversion", () => {
   })
 
   it.effect("keeps marks that overlap, nulls that aren't the default, and encoded attributes", () => {
-    const Upper = S.String.pipe(
-      S.decodeTo(S.String, {
-        decode: SchemaGetter.transform((s: string) => s.toUpperCase()),
-        encode: SchemaGetter.transform((s: string) => s.toLowerCase())
+    const Upper = Schema.String.pipe(
+      Schema.decodeTo(Schema.String, {
+        decode: SchemaGetter.transform((text: string) => text.toUpperCase()),
+        encode: SchemaGetter.transform((text: string) => text.toLowerCase())
       })
     )
     const custom = DocSchema.makeUnsafe({
@@ -87,13 +87,13 @@ describe("conversion", () => {
         paragraph: {
           content: Content.zeroOrMore("text"),
           attrs: {
-            align: { schema: S.NullOr(S.String), default: "left" },
+            align: { schema: Schema.NullOr(Schema.String), default: "left" },
             tag: { schema: Upper, default: "NONE" }
           }
         },
         text: {}
       },
-      marks: { comment: { attrs: { id: S.Int }, excludes: "" } }
+      marks: { comment: { attrs: { id: Schema.Int }, excludes: "" } }
     })
     const { paragraph } = custom.nodes
     const comment = (id: number) => custom.marks.comment.createUnsafe({ id })
@@ -165,7 +165,7 @@ describe("conversion", () => {
       Yjs.toFragment(next, fragment)
       const after = fragment.toArray()
       assert.deepStrictEqual(
-        [after[0], after[1], after[3]].map((element, i) => element === before[i]),
+        [after[0], after[1], after[3]].map((element, index) => element === before[index]),
         [true, true, true]
       )
       assert.isTrue((yield* Yjs.fromFragment(schema, fragment)).eq(next))

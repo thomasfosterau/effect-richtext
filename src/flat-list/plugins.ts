@@ -166,8 +166,8 @@ export const createSafariInputMethodWorkaroundPlugin = (): Plugin => createImeSp
  * @category serializers
  */
 export const joinListElements = <T extends Element | DocumentFragment>(parent: T): T => {
-  for (let i = 0; i < parent.childNodes.length; i++) {
-    const child = parent.children.item(i)
+  for (let index = 0; index < parent.childNodes.length; index++) {
+    const child = parent.children.item(index)
     if (!child) continue
     if (child.tagName === "UL" || child.tagName === "OL") {
       let next = child.nextElementSibling

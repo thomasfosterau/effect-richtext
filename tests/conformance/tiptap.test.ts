@@ -333,7 +333,7 @@ describe("TipTap", () => {
         addProseMirrorPlugins: () => [
           new compatState.Plugin({
             key: new compatState.PluginKey("counter"),
-            state: { init: () => 0, apply: (tr, n: number) => (tr.docChanged ? n + 1 : n) },
+            state: { init: () => 0, apply: (tr, count: number) => (tr.docChanged ? count + 1 : count) },
             view: () => ({
               update: () => {
                 applied++
@@ -421,9 +421,9 @@ describe("TipTap", () => {
 
     it("renders placeholder decorations", () => {
       const editor = make({ extensions: [Starter, Placeholder.configure({ placeholder: "Write…" })] })
-      const p = editor.view.dom.querySelector("p")
-      expect(p?.getAttribute("data-placeholder")).toBe("Write…")
-      expect(p?.classList.contains("is-editor-empty")).toBe(true)
+      const htmlParagraphElement = editor.view.dom.querySelector("p")
+      expect(htmlParagraphElement?.getAttribute("data-placeholder")).toBe("Write…")
+      expect(htmlParagraphElement?.classList.contains("is-editor-empty")).toBe(true)
     })
 
     it("counts characters", () => {
