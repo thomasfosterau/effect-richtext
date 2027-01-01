@@ -54,7 +54,7 @@
     "yjs": "catalog:"
   },
   "peerDependencies": {
-    "@thomasfosterau/effect-richtext": ">=0.15.3 <1.0.0",
+    "@thomasfosterau/effect-richtext": ">=0.15.4 <1.0.0",
     "effect": "catalog:peers",
     "y-protocols": "catalog:peers",
     "yjs": "catalog:peers"
