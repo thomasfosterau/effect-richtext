@@ -1,5 +1,11 @@
 # @thomasfosterau/effect-richtext
 
+## 0.15.3
+
+### Patch Changes
+
+- [#320](https://github.com/thomasfosterau/effect-richtext/pull/320) [`c3cfe0c`](https://github.com/thomasfosterau/effect-richtext/commit/c3cfe0c61abbde19305bca3618a80c75386cd9cc) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - The Markdown serializer no longer lets a value end the construct it is written in, which could let raw HTML through. In link and image titles and code block info strings, backslashes and character references are escaped, and line breaks (and backticks in an info string) are written as references, so these read back as they were. A line break in inline code is written as a space, which is how Markdown reads it, and a carriage return in text counts as a line break.
+
 ## 0.15.2
 
 ### Patch Changes
