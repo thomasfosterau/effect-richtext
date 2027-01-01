@@ -226,8 +226,16 @@ const isHTML = (el: SElement): boolean => el.namespaceURI === HTML_NS
 const isText = (node: SNode | null): node is SText => node !== null && node.nodeType === 3
 const isElement = (node: SParent): node is SElement => node.nodeType === 1
 const tableSections: ReadonlySet<string> = new Set(["table", "tbody", "thead", "tfoot"])
-const tableScope: ReadonlySet<string> = new Set(["table", "html"])
+const tableScope: ReadonlySet<string> = new Set(["table", "template", "html"])
+// Elements whose end tag also closes the cell, caption or button it is in.
+const tableParts: ReadonlySet<string> = new Set(["table", "tbody", "thead", "tfoot", "tr", "td", "th", "caption"])
 const noBoundaries: ReadonlySet<string> = new Set()
+
+// The elements an end tag named `name` can't close past.
+const endTagScope = (name: string): ReadonlySet<string> => {
+  if (name === "template") return noBoundaries
+  return tableParts.has(name) ? tableScope : scopeBoundaries
+}
 
 const tagName = /<([^\s/>]+)/y
 const tagClose = /[\s/]*>/y
@@ -473,13 +481,11 @@ class TreeBuilder {
 
   // The open element an end tag named `name` closes, or -1.
   findClosable(name: string): number {
-    const closesRowParts = ["tr", "tbody", "thead", "tfoot"].includes(name)
+    const boundaries = endTagScope(name)
     for (let index = this.open.length - 1; index >= 0; index--) {
       const el = this.open[index]
-      const local = el.localName
-      if (local.toLowerCase() === name) return index
-      const boundary = isHTML(el) && scopeBoundaries.has(local)
-      if (boundary && !(closesRowParts && (local === "td" || local === "th"))) return -1
+      if (el.localName.toLowerCase() === name) return index
+      if (isHTML(el) && boundaries.has(el.localName)) return -1
     }
     return -1
   }
