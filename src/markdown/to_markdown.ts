@@ -489,6 +489,24 @@ const numericEntity = (char: string): string => (unreferenceable.test(char) ? ch
 
 const encodeEntities = (text: string): string => globalThis.Array.from(text, numericEntity).join("")
 
+const lineEnding = /\r\n?|\n/g
+
+// Titles and info strings read escapes and references, so those are escaped.
+const escapeAttribute = (text: string): string => text.replace(/\\|&(?=#?[A-Za-z0-9]+;)/g, "\\$&")
+
+// A link's or image's title: an unescaped quote or a blank line would end it.
+const quotedTitle = (title: string): string =>
+  ` "${escapeAttribute(title)
+    .replace(/"/g, '\\"')
+    .replace(/[\n\r]/g, numericEntity)}"`
+
+// A code block's info string: a line ending would end it, and a fence with a backtick after it isn't one.
+const infoString = (info: string): string => escapeAttribute(info).replace(/[\n\r`]/g, numericEntity)
+
+// A code span reads a line ending as a space, and a blank line would end its paragraph.
+const codeSpanText = (mark: Mark<any, any>, text: string): string =>
+  isCodeMark(mark) ? text.replace(lineEnding, " ") : text
+
 const moveMarkToFront = (
   marks: ReadonlyArray<Mark<any, any>>,
   start: number,
@@ -570,10 +588,7 @@ const fenceFor = (text: string): string => {
 }
 
 const linkDestination = (href: string, title: Option.Option<string>): string =>
-  "(" +
-  escapeDestination(href) +
-  Option.match(title, { onNone: () => "", onSome: (text) => ` "${text.replace(/"/g, '\\"')}"` }) +
-  ")"
+  "(" + escapeDestination(href) + Option.match(title, { onNone: () => "", onSome: quotedTitle }) + ")"
 
 // A hard break is written only when something other than hard breaks
 // follows it in its textblock.
@@ -645,7 +660,7 @@ export const defaultRoleSerializers: RoleSerializers = {
     }),
     nodeRole(Role.codeBlock, (state, node, { language }) => {
       const fence = fenceFor(node.textContent)
-      state.write(fence + Option.getOrElse(language, () => "") + "\n")
+      state.write(fence + infoString(Option.getOrElse(language, () => "")) + "\n")
       state.text(node.textContent, false)
       state.write("\n")
       state.write(fence)
@@ -661,7 +676,7 @@ export const defaultRoleSerializers: RoleSerializers = {
           state.esc(Option.getOrElse(alt, () => "")) +
           "](" +
           escapeDestination(src) +
-          Option.match(title, { onNone: () => "", onSome: (text) => ' "' + text.replace(/"/g, '\\"') + '"' }) +
+          Option.match(title, { onNone: () => "", onSome: quotedTitle }) +
           ")"
       )
     }),
@@ -745,7 +760,7 @@ export const defaultMarkdownSerializer: MarkdownSerializer = new MarkdownSeriali
     code_block(state, node) {
       const fence = fenceFor(node.textContent)
 
-      state.write(fence + (node.attrs.params || "") + "\n")
+      state.write(fence + infoString(node.attrs.params || "") + "\n")
       state.text(node.textContent, false)
       // Add a newline to the current content before adding closing marker
       state.write("\n")
@@ -782,7 +797,7 @@ export const defaultMarkdownSerializer: MarkdownSerializer = new MarkdownSeriali
           state.esc(node.attrs.alt || "") +
           "](" +
           escapeDestination(node.attrs.src) +
-          (node.attrs.title ? ' "' + node.attrs.title.replace(/"/g, '\\"') + '"' : "") +
+          (node.attrs.title ? quotedTitle(node.attrs.title) : "") +
           ")"
       )
     },
@@ -817,10 +832,7 @@ export const defaultMarkdownSerializer: MarkdownSerializer = new MarkdownSeriali
         state.inAutolink = false
         return inAutolink
           ? ">"
-          : "](" +
-              escapeDestination(mark.attrs.href) +
-              (mark.attrs.title ? ` "${mark.attrs.title.replace(/"/g, '\\"')}"` : "") +
-              ")"
+          : "](" + escapeDestination(mark.attrs.href) + (mark.attrs.title ? quotedTitle(mark.attrs.title) : "") + ")"
       },
       mixable: true
     },
@@ -994,7 +1006,7 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
 
   /** Add the given text to the document. When escape is not `false`, it will be escaped. */
   text(text: string, escape = true): void {
-    const lines = text.split("\n")
+    const lines = text.split(lineEnding)
     lines.forEach((line, index) => {
       // Text written at the start of a source line (after a hard break, or
       // on a later line of the same text) is read as line-start text.
@@ -1306,7 +1318,9 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
     if (noEsc && Option.isSome(inner) && rendered.isTextNode()) {
       const code = inner.value
       this.text(
-        this.markString(code, true, parent, index) + rendered.text + this.markString(code, false, parent, index + 1),
+        this.markString(code, true, parent, index) +
+          codeSpanText(code, rendered.text) +
+          this.markString(code, false, parent, index + 1),
         false
       )
     } else {
@@ -1336,7 +1350,7 @@ export class MarkdownSerializerState<Sc extends AnySchema = AnySchema> {
       if (noEsc && Option.isSome(inner) && node.isTextNode()) {
         this.text(
           this.markString(inner.value, true, parent, index) +
-            node.text +
+            codeSpanText(inner.value, node.text) +
             this.markString(inner.value, false, parent, index + 1),
           false
         )
