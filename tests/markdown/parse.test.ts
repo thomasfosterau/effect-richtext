@@ -29,6 +29,11 @@ const roundTrip = (document: Node<any>) =>
 
 const image = (alt: string) => schema.nodeUnsafe("image", { src: "x", alt })
 
+const titled = (title: string) =>
+  doc(p(link({ href: "x", title }, "a")), p(schema.nodeUnsafe("image", { src: "x", title, alt: "b" })))
+
+const fenced = (params: string) => doc(schema.nodeUnsafe("code_block", { params }, [schema.textUnsafe("<i>")]))
+
 const linkedImage = () => em(strong(link({ href: "https://x.org" }, img({ src: "x.png", alt: "" }))))
 
 const callback = (level: number, text: string) => schema.nodeUnsafe("heading", { level }, [schema.textUnsafe(text)])
@@ -121,6 +126,22 @@ describe("markdown", () => {
   it("can handle link titles", () => {
     same('[a](x.html "title \\"quoted\\"")', doc(p(link({ href: "x.html", title: 'title "quoted"' }, "a"))))
   })
+
+  // Each value used to end its own construct, leaving the rest as live Markdown.
+  it("keeps a title inside its quotes", () => {
+    same('[a](x "\\\\\\"><i>")\n\n![b](x "\\\\\\"><i>")', titled('\\"><i>'))
+    same('[a](x "1&#10;&#10;<i>")\n\n![b](x "1&#10;&#10;<i>")', titled("1\n\n<i>"))
+    same('[a](x "\\&quot;")\n\n![b](x "\\&quot;")', titled("&quot;"))
+  })
+
+  it("keeps a code block's info string on its line", () => {
+    same("```js&#10;&#96;&#96;&#96;\n<i>\n```", fenced("js\n```"))
+    same("```a\\\\b\n<i>\n```", fenced("a\\b"))
+  })
+
+  it("keeps a blank line in inline code inside the code", () => serialize(doc(p(code("a\r\n\n# b"))), "`a  # b`"))
+
+  it("indents a line after a carriage return", () => serialize(doc(ul(li(pre("a\r# b")))), "* ```\n  a\n  # b\n  ```"))
 
   it("doesn't escape underscores in link", () => {
     same("[link](http://foo.com/a_b_c)", doc(p(link({ href: "http://foo.com/a_b_c" }, "link"))))
