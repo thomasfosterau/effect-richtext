@@ -1,5 +1,11 @@
 # @thomasfosterau/effect-richtext
 
+## 0.15.4
+
+### Patch Changes
+
+- [#322](https://github.com/thomasfosterau/effect-richtext/pull/322) [`b64273d`](https://github.com/thomasfosterau/effect-richtext/commit/b64273d81a77f992f73e9fa8a944ef5cbe5a0e3c) Thanks [@thomasfosterau](https://github.com/thomasfosterau)! - `Html.makeDocument()`'s parser closes a table at `</table>` when its last cell or caption was left open, as browsers do. What followed the table used to end up inside that cell.
+
 ## 0.15.3
 
 ### Patch Changes
